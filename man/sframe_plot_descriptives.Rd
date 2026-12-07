@@ -7,38 +7,70 @@
 sframe_plot_descriptives(x, data, palette = c("web", "print"))
 }
 \arguments{
-\item{x}{An \code{sframe_descriptives_report} object from \code{\link[=descriptives_report]{descriptives_report()}}.}
+\item{x}{An \code{sframe_descriptives_report} object from \code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}}.}
 
-\item{data}{The same data.frame passed to \code{\link[=descriptives_report]{descriptives_report()}}. Required:
-\code{x} only carries the summary table, not the raw values the violins need.}
+\item{data}{The same data.frame passed to \code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}}.
+Required, because the violins need the raw values and \code{x} carries the
+summary table.}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object, or \code{NULL} if none of the report's variables have
 enough data to draw.
 }
 \description{
-One violin per variable in a \code{\link[=descriptives_report]{descriptives_report()}} table, built from
-the underlying response data rather than from the summary skewness and
-kurtosis numbers, so the reader sees the actual shape (asymmetry,
-multimodality, tails) instead of reading it off a bar height. Each
-variable is standardised (z-scored) before plotting so variables on
-different original scales (a 5-point Likert item next to a 0-100 slider)
-share one comparable y-axis. Standardising is a linear transform and does
-not change skewness. Each violin's subtitle-free panel keeps the
-variable's skewness value in its axis label. Grouped \code{descriptives_report()}
+One violin per variable in an \code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}} table, built from
+the underlying response data, so the reader sees the shape that the
+skewness and kurtosis numbers summarise: asymmetry, multimodality and
+tails. When the variables sit on different original scales (a 5-point
+Likert item next to a 0-100 slider), each is standardised (z-scored) so
+they share one comparable y-axis. A single variable, or several on the same
+scale, is plotted in its own units. Standardising is a linear transform and
+does not change skewness. Each variable's axis label gives its skewness.
+Grouped \code{sframe_descriptives_results()}
 output (one row per variable per \code{split_by} group) is faceted by group.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  demo <- sframe_demo_data()
-  dr <- descriptives_report(demo$responses, variables = c("sat_1", "sat_2"))
+  demo <- sframe_demo("likert_scale")
+  dr <- sframe_descriptives_results(demo$responses,
+                                    variables = c("org_1", "org_2", "org_3", "org_4"))
   sframe_plot_descriptives(dr, demo$responses)
 }
 }
 }
 \seealso{
-\code{\link[=descriptives_report]{descriptives_report()}}
+\code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

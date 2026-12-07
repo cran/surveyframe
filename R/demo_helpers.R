@@ -1,144 +1,10 @@
 # demo_helpers.R
 
-#' Load bundled surveyframe demo data
-#'
-#' Loads the bundled tourism-services `.sframe` instrument and simulated
-#' response dataset used in package examples and statistical workflow demos.
-#'
-#' @return A list with `instrument`, `responses`, `instrument_path`, and
-#'   `responses_path`.
-#' @export
-#' @examples
-#' demo <- sframe_demo_data()
-#' sf_meta(demo$instrument)$title
-#' nrow(demo$responses)
-sframe_demo_data <- function() {
-  instrument_path <- system.file(
-    "extdata", "tourism_services_demo.sframe",
-    package = "surveyframe"
-  )
-
-  responses_path <- system.file(
-    "extdata", "tourism_services_responses.csv",
-    package = "surveyframe"
-  )
-
-  if (!nzchar(instrument_path) || !file.exists(instrument_path)) {
-    rlang::abort(
-      "Bundled demo instrument not found. Please reinstall surveyframe.",
-      class = "sframe_error"
-    )
-  }
-
-  if (!nzchar(responses_path) || !file.exists(responses_path)) {
-    rlang::abort(
-      "Bundled demo response file not found. Please reinstall surveyframe.",
-      class = "sframe_error"
-    )
-  }
-
-  instrument <- read_sframe(instrument_path)
-
-  responses <- read_responses(
-    responses_path,
-    instrument,
-    respondent_id = "respondent_id",
-    submitted_at = "submitted_at",
-    meta_cols = "started_at"
-  )
-
-  list(
-    instrument = instrument,
-    responses = responses,
-    instrument_path = instrument_path,
-    responses_path = responses_path
-  )
-}
-
-#' Load the input-types demo backing SurveyBuilder and SurveyStudio
-#'
-#' Loads the bundled `.sframe` instrument and simulated response dataset that
-#' cover all main survey input types supported by surveyframe. This is a
-#' different demo from the 22-item teaching library behind [sframe_demo()]:
-#' where [sframe_demo()] demonstrates one analysis method per call,
-#' this one exists to exercise every input control SurveyBuilder and
-#' SurveyStudio support in a single instrument, and is what backs
-#' [launch_builder_demo()], [launch_studio_demo()], and
-#' [launch_dashboard_demo()].
-#'
-#' @return A list with `instrument`, `responses`, `instrument_path`, and
-#'   `responses_path`.
-#' @export
-#' @seealso [sframe_demo()] for the 22-item teaching library instead.
-#' @examples
-#' demo <- sframe_input_types_demo_data()
-#' sf_meta(demo$instrument)$title
-#' nrow(demo$responses)
-sframe_input_types_demo_data <- function() {
-  instrument_path <- system.file(
-    "extdata", "surveyframe_input_types_demo.sframe",
-    package = "surveyframe"
-  )
-
-  responses_path <- system.file(
-    "extdata", "surveyframe_input_types_responses.csv",
-    package = "surveyframe"
-  )
-
-  if (!nzchar(instrument_path) || !file.exists(instrument_path)) {
-    rlang::abort(
-      "Bundled input-types demo instrument not found. Please reinstall surveyframe.",
-      class = "sframe_error"
-    )
-  }
-
-  if (!nzchar(responses_path) || !file.exists(responses_path)) {
-    rlang::abort(
-      "Bundled input-types demo response file not found. Please reinstall surveyframe.",
-      class = "sframe_error"
-    )
-  }
-
-  instrument <- read_sframe(instrument_path)
-
-  responses <- read_responses(
-    x = responses_path,
-    instrument = instrument,
-    respondent_id = "respondent_id",
-    submitted_at = "submitted_at",
-    meta_cols = "started_at",
-    strict = TRUE
-  )
-
-  list(
-    instrument = instrument,
-    responses = responses,
-    instrument_path = instrument_path,
-    responses_path = responses_path
-  )
-}
-
-#' Launch SurveyBuilder with the bundled input-types demo preloaded
-#'
-#' Opens a temporary copy of the SurveyBuilder with the bundled input-types
-#' instrument already injected into the JavaScript state. The demo questions,
-#' scales, and analysis plan are visible immediately, with no manual
-#' file-load step required.
-#'
-#' @param open Logical. When `TRUE` (the default), the pre-populated builder
-#'   HTML is opened in the system's default web browser.
-#'
-#' @return Invisibly returns a list with `builder_path`, `demo_file`, and
-#'   `responses_path`.
-#' @export
-#' @examples
-#' demo <- sframe_input_types_demo_data()
-#' nrow(demo$responses)
-#' \dontrun{
-#' launch_builder_demo()
-#' }
-launch_builder_demo <- function(open = TRUE) {
-  demo <- sframe_input_types_demo_data()
+# Writes a temporary copy of the SurveyBuilder with a demo instrument injected
+# into its JavaScript state, so the questions, scales and analysis plan show
+# at once, and returns its path. Used by launch_builder(demo =).
+sframe_builder_demo_html <- function(name) {
+  demo <- sframe_demo(name, preview = FALSE)
 
   # Build a plain-list serialisation payload (strips R S3 classes)
   payload <- sframe_serialization_payload(demo$instrument)
@@ -165,7 +31,7 @@ launch_builder_demo <- function(open = TRUE) {
         start_label      = "Start Survey"
       ),
       thankyou        = list(
-        message      = "Thank you for completing this survey.",
+        message      = "Thank you for participating.",
         redirect_url = "",
         show_download = FALSE
       ),
@@ -230,90 +96,47 @@ launch_builder_demo <- function(open = TRUE) {
   # Write to a per-session temp file
   demo_dir <- file.path(tempdir(), "surveyframe-builder-demo")
   dir.create(demo_dir, recursive = TRUE, showWarnings = FALSE)
-  demo_builder_path <- file.path(demo_dir, "survey_builder_demo.html")
+  demo_builder_path <- file.path(demo_dir, paste0("survey_builder_", name, ".html"))
   writeLines(builder_html, demo_builder_path, useBytes = FALSE)
+  demo_builder_path
+}
 
-  if (isTRUE(open)) {
-    utils::browseURL(paste0("file://", normalizePath(demo_builder_path)))
+# Writes a temporary copy of the SurveyBuilder that opens the given instrument
+# on load, through openSframeText(), the route the builder's own Open button
+# takes. So the file is checked as an opened file is, and the fields the
+# builder does not edit (study, designs, amendments, references) are carried
+# to its next save. Used by launch_builder(instrument =).
+sframe_builder_instrument_html <- function(instrument) {
+  sframe_check_instrument(instrument)
+  instrument <- as_sframe(validate_sframe(instrument, strict = TRUE))
+  payload <- sframe_serialization_payload(instrument)
+  sframe_check_na_schema(payload)
+  payload$hash$value <- sframe_hash_payload(payload)
+  text <- sframe_payload_json(payload, pretty = FALSE)
+  # A JavaScript string literal, with </ escaped so the text cannot close the
+  # script element it sits in.
+  literal <- gsub("</", "<\\/", as.character(jsonlite::toJSON(text, auto_unbox = TRUE)),
+                  fixed = TRUE)
+
+  src_path <- system.file("builder", "survey_builder.html", package = "surveyframe")
+  if (!nzchar(src_path) || !file.exists(src_path)) {
+    rlang::abort("SurveyBuilder HTML not found. Please reinstall surveyframe.",
+                 class = "sframe_error")
   }
+  html <- paste(readLines(src_path, encoding = "UTF-8", warn = FALSE), collapse = "\n")
+  init_marker <- "chkAutoSave();"
+  if (!grepl(init_marker, html, fixed = TRUE)) {
+    rlang::abort("Could not open the instrument in survey_builder.html. Please reinstall surveyframe.",
+                 class = "sframe_error")
+  }
+  html <- sub(init_marker, paste0(
+    "try{localStorage.removeItem('sf_as');}catch(e){}\n", init_marker,
+    "\nopenSframeText(", literal, ");"), html, fixed = TRUE)
 
-  invisible(list(
-    builder_path   = demo_builder_path,
-    demo_file      = demo$instrument_path,
-    responses_path = demo$responses_path
-  ))
-}
-
-#' Launch SurveyStudio with the bundled input-types demo
-#'
-#' Opens SurveyStudio with the bundled input-types questionnaire and simulated
-#' response data already loaded. The browser is opened automatically by
-#' default.
-#'
-#' @param screen Initial studio screen. Defaults to `"preview"` so the demo
-#'   content is immediately visible.
-#' @param port TCP port for the Shiny server.
-#' @param host Host address for the Shiny server.
-#' @param launch.browser Whether to open the browser automatically. Defaults
-#'   to `TRUE` for this demo helper.
-#'
-#' @return Called for its side effect.
-#' @export
-#' @examples
-#' demo <- sframe_input_types_demo_data()
-#' nrow(demo$responses)
-#' \dontrun{
-#' launch_studio_demo()
-#' }
-launch_studio_demo <- function(
-    screen = "preview",
-    port = NULL,
-    host = "127.0.0.1",
-    launch.browser = TRUE
-) {
-  demo <- sframe_input_types_demo_data()
-
-  launch_studio(
-    instrument     = demo$instrument,
-    responses      = demo$responses,
-    screen         = screen,
-    port           = port,
-    host           = host,
-    launch.browser = launch.browser
-  )
-}
-
-#' Launch the response dashboard with the bundled input-types demo
-#'
-#' Opens the dashboard with the bundled input-types questionnaire and 120
-#' simulated responses already loaded. The browser is opened automatically by
-#' default.
-#'
-#' @param port TCP port for the Shiny server.
-#' @param host Host address for the Shiny server.
-#' @param launch.browser Whether to open the browser automatically. Defaults
-#'   to `TRUE` for this demo helper.
-#'
-#' @return Called for its side effect.
-#' @export
-#' @examples
-#' demo <- sframe_input_types_demo_data()
-#' nrow(demo$responses)
-#' \dontrun{
-#' launch_dashboard_demo()
-#' }
-launch_dashboard_demo <- function(
-    port = NULL,
-    host = "127.0.0.1",
-    launch.browser = TRUE
-) {
-  demo <- sframe_input_types_demo_data()
-
-  launch_dashboard(
-    instrument     = demo$instrument,
-    responses      = demo$responses,
-    port           = port,
-    host           = host,
-    launch.browser = launch.browser
-  )
+  dir <- file.path(tempdir(), "surveyframe-builder-instrument")
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  slug <- gsub("[^A-Za-z0-9]+", "_", instrument$meta$title %||% "instrument")
+  path <- file.path(dir, paste0("survey_builder_", substr(slug, 1, 40), ".html"))
+  writeLines(html, path, useBytes = FALSE)
+  path
 }

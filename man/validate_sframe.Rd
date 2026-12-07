@@ -7,7 +7,7 @@
 validate_sframe(instrument, strict = TRUE)
 }
 \arguments{
-\item{instrument}{An \code{sframe} object created by \code{\link[=sf_instrument]{sf_instrument()}}.}
+\item{instrument}{An \code{sframe} object created by \code{\link[=sframe_instrument]{sframe_instrument()}}.}
 
 \item{strict}{Logical. When \code{TRUE} (default), any detected problem raises
 an error of class \code{sframe_validation_error}. When \code{FALSE}, problems are
@@ -36,6 +36,9 @@ reserved metadata name such as \code{submitted_at}. A scale's score is stored
 in a column named by its ID, so a shared name would overwrite data
 \item Items with missing labels
 \item Items referencing a missing \code{choice_set} in the instrument
+\item A scale listing an item it cannot score: a text, long-text, date,
+multiple-choice, ranking, matrix or comparison item. A scale scores
+\code{likert}, \code{single_choice}, \code{numeric}, \code{slider} and \code{rating} items.
 \item Items referencing a missing \code{scale_id} in the instrument
 \item Items marked \code{reverse = TRUE} without a \code{scale_id}
 \item Choice sets referenced by items but not present in the instrument
@@ -46,13 +49,26 @@ number of items, and weights that are not positive finite numbers
 \item Branching rules referencing item IDs not present in the instrument
 \item \code{\%in\%} branching rules whose \code{value} no evaluator can consume
 \item Attention checks referencing item IDs not present in the instrument
+\item A choice code with white space at the start or end, such as \code{" 1"}
+\item A scale \code{method} other than \code{"mean"} or \code{"sum"}, a choice set whose
+\code{values} and \code{labels} differ in length, a branching rule whose operator
+is unknown or missing or that depends on its own item, and a research question
+whose \code{alpha} or \code{options$alpha} is not a number between 0 and 1
 \item Analysis plan roles referencing missing variables or models
 \item Model specifications referencing missing indicators or constructs
 }
+
+The following are reported as notes, which \code{\link[=sframe_notes]{sframe_notes()}} returns and which leave
+the instrument valid, since SurveyBuilder saved them before 0.4.3: branching
+rules that depend on each other in a cycle, a check whose pass values are
+not codes of its item's choice set, an item whose \code{scale_id} names a
+scale that does not list it, and a scale item's choice set with numeric
+codes outside 1 evenly spaced run (1 to 5 and 99 for "do not know"), which
+\code{\link[=score_scales]{score_scales()}} reads as missing.
 }
 \section{Changed in 0.4.0}{
 
-Earlier versions returned two different things depending on \code{strict}: the
+Earlier versions returned 2 different things depending on \code{strict}: the
 instrument itself, invisibly, when \code{strict = TRUE}, and a bare unclassed
 list when \code{strict = FALSE}. A validator should report a diagnostic, so
 both paths now return an \link{sframe_validation} object, and they return it
@@ -64,28 +80,46 @@ in \code{\link[=as_sframe]{as_sframe()}}.
 
 \examples{
 # Build a minimal valid instrument and validate it
-cs    <- sf_choices("ag5", 1:5,
-           c("Strongly disagree", "Disagree", "Neutral",
-             "Agree", "Strongly agree"))
-item  <- sf_item("sat_1", "The service met my expectations.",
-                 type = "likert", choice_set = "ag5", scale_id = "sat")
-scale <- sf_scale("sat", "Satisfaction", items = "sat_1")
-instr <- sf_instrument("Demo Survey", components = list(cs, item, scale))
+cs <- sframe_choice_set("ag5", 1:5,
+                        c("Strongly disagree", "Disagree", "Neutral",
+                          "Agree", "Strongly agree"))
+item <- sframe_item("sat_1", "The service met my expectations.",
+                    type = "likert", choice_set = "ag5", scale_id = "sat")
+scale <- sframe_scale("sat", "Satisfaction", items = "sat_1")
+instr <- sframe_instrument("Demo Survey", components = list(cs, item, scale))
 
 # The result prints its own diagnostic
 validate_sframe(instr, strict = FALSE)
 
 # Explore it with dedicated methods rather than reaching in with `$`
 v <- validate_sframe(instr, strict = FALSE)
-sf_is_valid(v)
-sf_problems(v)
+sframe_is_valid(v)
+sframe_problems(v)
 summary(v)
 
 # Recover the validated instrument
 validated <- as_sframe(validate_sframe(instr, strict = TRUE))
-isTRUE(sf_meta(validated)$validated)
+isTRUE(sframe_meta(validated)$validated)
 }
 \seealso{
-\link{sframe_validation}, \code{\link[=as_sframe]{as_sframe()}}, \code{\link[=sf_problems]{sf_problems()}},
-\code{\link[=sf_is_valid]{sf_is_valid()}}, \code{\link[=sf_instrument]{sf_instrument()}}, \code{\link[=write_sframe]{write_sframe()}}
+\link{sframe_validation}, \code{\link[=as_sframe]{as_sframe()}}, \code{\link[=sframe_problems]{sframe_problems()}},
+\code{\link[=sframe_is_valid]{sframe_is_valid()}}, \code{\link[=sframe_instrument]{sframe_instrument()}}, \code{\link[=write_sframe]{write_sframe()}}
+
+Other Design functions:
+\code{\link[=as_sframe]{as_sframe()}},
+\code{\link[=launch_builder]{launch_builder()}},
+\code{\link[=read_sframe]{read_sframe()}},
+\code{\link[=sframe_attention_check]{sframe_attention_check()}},
+\code{\link[=sframe_author]{sframe_author()}},
+\code{\link[=sframe_branch]{sframe_branch()}},
+\code{\link[=sframe_choice_set]{sframe_choice_set()}},
+\code{\link[=sframe_conjoint_design]{sframe_conjoint_design()}},
+\code{\link[=sframe_get_study]{sframe_get_study()}},
+\code{\link[=sframe_instrument]{sframe_instrument()}},
+\code{\link[=sframe_item]{sframe_item()}},
+\code{\link[=sframe_sampling_methods]{sframe_sampling_methods()}},
+\code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link{sframe_validation}},
+\code{\link[=write_sframe]{write_sframe()}}
 }
+\concept{Design functions}

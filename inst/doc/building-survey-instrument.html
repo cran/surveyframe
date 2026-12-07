@@ -365,14 +365,14 @@ worked-study vignette.</p>
 <h2>Choice sets</h2>
 <p>Choice sets define reusable response options. Items reference them
 through <code>choice_set</code>.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>likert5 <span class="ot">&lt;-</span> <span class="fu">sf_choices</span>(</span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>likert5 <span class="ot">&lt;-</span> <span class="fu">sframe_choice_set</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="st">&quot;likert5&quot;</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">values =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>,</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;Strongly disagree&quot;</span>, <span class="st">&quot;Disagree&quot;</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>             <span class="st">&quot;Neither agree nor disagree&quot;</span>, <span class="st">&quot;Agree&quot;</span>, <span class="st">&quot;Strongly agree&quot;</span>)</span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>)</span>
 <span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>visitor <span class="ot">&lt;-</span> <span class="fu">sf_choices</span>(<span class="st">&quot;visitor&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;first_time&quot;</span>, <span class="st">&quot;repeat&quot;</span>),</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>visitor <span class="ot">&lt;-</span> <span class="fu">sframe_choice_set</span>(<span class="st">&quot;visitor&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;first_time&quot;</span>, <span class="st">&quot;repeat&quot;</span>),</span>
 <span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>                      <span class="fu">c</span>(<span class="st">&quot;First-time visitor&quot;</span>, <span class="st">&quot;Repeat visitor&quot;</span>))</span></code></pre></div>
 </div>
 <div id="items-and-item-types" class="section level2">
@@ -382,37 +382,37 @@ through <code>choice_set</code>.</p>
 carry <code>required = TRUE</code>. Item IDs should stay stable, because
 response columns reuse them and the analysis plan refers to them. These
 items measure perceived value (DMPV) and tourist satisfaction (TS).</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>intro <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>intro <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="st">&quot;intro&quot;</span>, <span class="st">&quot;About your trip&quot;</span>,</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">type          =</span> <span class="st">&quot;section_break&quot;</span>,</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">section_intro =</span> <span class="st">&quot;Please rate your experience of digital booking and your visit.&quot;</span></span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>)</span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>dmpv_1 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;dmpv_1&quot;</span>, <span class="st">&quot;The destination&#39;s online content was trustworthy.&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>dmpv_1 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;dmpv_1&quot;</span>, <span class="st">&quot;The destination&#39;s online content was trustworthy.&quot;</span>,</span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;DMPV&quot;</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>dmpv_2 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;dmpv_2&quot;</span>, <span class="st">&quot;The online information was consistent across platforms.&quot;</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>dmpv_2 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;dmpv_2&quot;</span>, <span class="st">&quot;The online information was consistent across platforms.&quot;</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;DMPV&quot;</span>)</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>dmpv_3 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;dmpv_3&quot;</span>, <span class="st">&quot;The digital channels offered good value for money.&quot;</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>dmpv_3 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;dmpv_3&quot;</span>, <span class="st">&quot;The digital channels offered good value for money.&quot;</span>,</span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;DMPV&quot;</span>)</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>dmpv_4 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;dmpv_4&quot;</span>, <span class="st">&quot;I was aware of the destination through digital channels.&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>dmpv_4 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;dmpv_4&quot;</span>, <span class="st">&quot;I was aware of the destination through digital channels.&quot;</span>,</span>
 <span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;DMPV&quot;</span>)</span>
 <span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>ts_1 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;ts_1&quot;</span>, <span class="st">&quot;The trip met my expectations.&quot;</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>ts_1 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;ts_1&quot;</span>, <span class="st">&quot;The trip met my expectations.&quot;</span>,</span>
 <span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;TS&quot;</span>)</span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>ts_2 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;ts_2&quot;</span>, <span class="st">&quot;My overall travel experience was satisfying.&quot;</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>ts_2 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;ts_2&quot;</span>, <span class="st">&quot;My overall travel experience was satisfying.&quot;</span>,</span>
 <span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;TS&quot;</span>)</span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>ts_3 <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;ts_3&quot;</span>, <span class="st">&quot;I felt comfortable at the destination.&quot;</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>ts_3 <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;ts_3&quot;</span>, <span class="st">&quot;I felt comfortable at the destination.&quot;</span>,</span>
 <span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;likert&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>, <span class="at">scale_id =</span> <span class="st">&quot;TS&quot;</span>)</span>
 <span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a>visitor_type <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;visitor_type&quot;</span>, <span class="st">&quot;I am a&quot;</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a>visitor_type <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;visitor_type&quot;</span>, <span class="st">&quot;I am a&quot;</span>,</span>
 <span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;visitor&quot;</span>)</span>
 <span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a>repeat_change <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(</span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a>repeat_change <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(</span>
 <span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a>  <span class="st">&quot;repeat_change&quot;</span>, <span class="st">&quot;What changed most since your previous visit?&quot;</span>,</span>
 <span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;textarea&quot;</span>, <span class="at">required =</span> <span class="cn">FALSE</span></span>
 <span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a>)</span>
 <span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a></span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>attention <span class="ot">&lt;-</span> <span class="fu">sf_item</span>(<span class="st">&quot;attention&quot;</span>, <span class="st">&quot;For quality control, please select Agree.&quot;</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>attention <span class="ot">&lt;-</span> <span class="fu">sframe_item</span>(<span class="st">&quot;attention&quot;</span>, <span class="st">&quot;For quality control, please select Agree.&quot;</span>,</span>
 <span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>, <span class="at">required =</span> <span class="cn">TRUE</span>, <span class="at">choice_set =</span> <span class="st">&quot;likert5&quot;</span>)</span></code></pre></div>
 </div>
 <div id="scales-reverse-coding-and-minimum-valid-items" class="section level2">
@@ -420,16 +420,16 @@ items measure perceived value (DMPV) and tourist satisfaction (TS).</p>
 <p>A scale records item membership, the scoring method, any
 reverse-coded items, and the minimum number of valid items needed to
 compute a score.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>dmpv <span class="ot">&lt;-</span> <span class="fu">sf_scale</span>(<span class="st">&quot;DMPV&quot;</span>, <span class="st">&quot;Digital marketing perceived value&quot;</span>,</span>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>dmpv <span class="ot">&lt;-</span> <span class="fu">sframe_scale</span>(<span class="st">&quot;DMPV&quot;</span>, <span class="st">&quot;Digital marketing perceived value&quot;</span>,</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="at">items =</span> <span class="fu">c</span>(<span class="st">&quot;dmpv_1&quot;</span>, <span class="st">&quot;dmpv_2&quot;</span>, <span class="st">&quot;dmpv_3&quot;</span>, <span class="st">&quot;dmpv_4&quot;</span>), <span class="at">method =</span> <span class="st">&quot;mean&quot;</span>, <span class="at">min_valid =</span> <span class="dv">3</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>ts <span class="ot">&lt;-</span> <span class="fu">sf_scale</span>(<span class="st">&quot;TS&quot;</span>, <span class="st">&quot;Tourist satisfaction&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>ts <span class="ot">&lt;-</span> <span class="fu">sframe_scale</span>(<span class="st">&quot;TS&quot;</span>, <span class="st">&quot;Tourist satisfaction&quot;</span>,</span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">items =</span> <span class="fu">c</span>(<span class="st">&quot;ts_1&quot;</span>, <span class="st">&quot;ts_2&quot;</span>, <span class="st">&quot;ts_3&quot;</span>), <span class="at">method =</span> <span class="st">&quot;mean&quot;</span>, <span class="at">min_valid =</span> <span class="dv">2</span>)</span></code></pre></div>
 </div>
 <div id="attention-checks" class="section level2">
 <h2>Attention checks</h2>
 <p>Checks keep the quality-control logic with the instrument.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>attention_check <span class="ot">&lt;-</span> <span class="fu">sf_check</span>(</span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>attention_check <span class="ot">&lt;-</span> <span class="fu">sframe_attention_check</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;attention_agree&quot;</span>, <span class="at">item_id =</span> <span class="st">&quot;attention&quot;</span>, <span class="at">type =</span> <span class="st">&quot;attention&quot;</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">pass_values =</span> <span class="dv">4</span>, <span class="at">fail_action =</span> <span class="st">&quot;flag&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Instructional attention check&quot;</span></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>)</span></code></pre></div>
@@ -439,7 +439,7 @@ compute a score.</p>
 <p>A branch shows or hides an item based on an earlier answer. Branch a
 dedicated follow-up, not an item from a shared scale, or groups may
 receive different versions of the scale being compared.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>repeat_branch <span class="ot">&lt;-</span> <span class="fu">sf_branch</span>(</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>repeat_branch <span class="ot">&lt;-</span> <span class="fu">sframe_branch</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">item_id    =</span> <span class="st">&quot;repeat_change&quot;</span>,</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">depends_on =</span> <span class="st">&quot;visitor_type&quot;</span>,</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">operator   =</span> <span class="st">&quot;==&quot;</span>,</span>
@@ -449,8 +449,8 @@ receive different versions of the scale being compared.</p>
 </div>
 <div id="the-analysis-plan" class="section level2">
 <h2>The analysis plan</h2>
-<p>Each block binds a research question to a technique and to the
-variables that fill each role. A reliability check expects
+<p>Each entry binds a research question to a method and to the variables
+named in its <code>roles</code>. A reliability check expects
 <code>items</code>. A group comparison expects a <code>group</code> and
 an <code>outcome</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>analysis_plan <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
@@ -465,12 +465,12 @@ an <code>outcome</code>.</p>
 </div>
 <div id="assemble-the-instrument" class="section level2">
 <h2>Assemble the instrument</h2>
-<p><code>sf_instrument()</code> takes the questions through
+<p><code>sframe_instrument()</code> takes the questions through
 <code>components</code> and the research design through
 <code>analysis_plan</code> and <code>models</code>. The model is added
-with <code>add_model()</code>, which checks each indicator against the
-instrument items.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">sf_instrument</span>(</span>
+with <code>sframe_add_model()</code>, which checks each indicator
+against the instrument items.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">sframe_instrument</span>(</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="at">title       =</span> <span class="st">&quot;Digital marketing study (teaching slice)&quot;</span>,</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">version     =</span> <span class="st">&quot;1.0.0&quot;</span>,</span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">description =</span> <span class="st">&quot;A slice of the published Thailand study for teaching the constructors.&quot;</span>,</span>
@@ -485,17 +485,17 @@ instrument items.</p>
 <span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>  <span class="at">analysis_plan =</span> analysis_plan</span>
 <span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>)</span>
 <span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a></span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>ts_model <span class="ot">&lt;-</span> <span class="fu">sf_model</span>(</span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>ts_model <span class="ot">&lt;-</span> <span class="fu">sframe_model_spec</span>(</span>
 <span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>  <span class="at">id    =</span> <span class="st">&quot;ts_cfa&quot;</span>,</span>
 <span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  <span class="at">label =</span> <span class="st">&quot;Satisfaction measurement model&quot;</span>,</span>
 <span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>  <span class="at">type  =</span> <span class="st">&quot;cfa&quot;</span>,</span>
 <span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>  <span class="at">constructs =</span> <span class="fu">list</span>(</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>    <span class="fu">sf_construct</span>(<span class="st">&quot;DMPV&quot;</span>, <span class="st">&quot;Perceived value&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;dmpv_1&quot;</span>, <span class="st">&quot;dmpv_2&quot;</span>, <span class="st">&quot;dmpv_3&quot;</span>, <span class="st">&quot;dmpv_4&quot;</span>)),</span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>    <span class="fu">sf_construct</span>(<span class="st">&quot;TS&quot;</span>,   <span class="st">&quot;Tourist satisfaction&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;ts_1&quot;</span>, <span class="st">&quot;ts_2&quot;</span>, <span class="st">&quot;ts_3&quot;</span>))</span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>    <span class="fu">sframe_construct</span>(<span class="st">&quot;DMPV&quot;</span>, <span class="st">&quot;Perceived value&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;dmpv_1&quot;</span>, <span class="st">&quot;dmpv_2&quot;</span>, <span class="st">&quot;dmpv_3&quot;</span>, <span class="st">&quot;dmpv_4&quot;</span>)),</span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>    <span class="fu">sframe_construct</span>(<span class="st">&quot;TS&quot;</span>,   <span class="st">&quot;Tourist satisfaction&quot;</span>, <span class="fu">c</span>(<span class="st">&quot;ts_1&quot;</span>, <span class="st">&quot;ts_2&quot;</span>, <span class="st">&quot;ts_3&quot;</span>))</span>
 <span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>  )</span>
 <span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>)</span>
 <span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a></span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">add_model</span>(instr, ts_model)</span></code></pre></div>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">sframe_add_model</span>(instr, ts_model)</span></code></pre></div>
 </div>
 <div id="validate-the-instrument" class="section level2">
 <h2>Validate the instrument</h2>
@@ -505,43 +505,95 @@ the result, and use the accessors to get at the parts.</p>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; &lt;sframe validation&gt;</span></span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt;   Instrument:  Digital marketing study (teaching slice) (1.0.0)</span></span>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt;   Status:      valid</span></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;   Checks:      28 run, 0 with problems</span></span></code></pre></div>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;   Checks:      32 run, 0 with problems</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>validation <span class="ot">&lt;-</span> <span class="fu">validate_sframe</span>(instr, <span class="at">strict =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">sf_is_valid</span>(validation)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">sframe_is_valid</span>(validation)</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">sf_problems</span>(validation)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">sframe_problems</span>(validation)</span>
 <span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div>
 <p>In production, strict validation stops with a structured error when
 anything is wrong. When it passes, <code>as_sframe()</code> recovers the
 instrument with its validated stamp set.</p>
 <div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">as_sframe</span>(<span class="fu">validate_sframe</span>(instr))</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">sf_meta</span>(instr)<span class="sc">$</span>validated</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">sframe_meta</span>(instr)<span class="sc">$</span>validated</span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div id="cite-the-sources-the-instrument-draws-on" class="section level2">
+<h2>Cite the sources the instrument draws on</h2>
+<p>An instrument rests on published work: the source of each scale, and
+the method behind each research question.
+<code>sframe_reference()</code> records a work as CSL-JSON, the format
+Zotero, Mendeley and pandoc share, and <code>cited_by</code> says where
+the instrument cites it: <code>&quot;instrument&quot;</code> as a whole, or
+<code>&quot;item:&lt;id&gt;&quot;</code>, <code>&quot;scale:&lt;id&gt;&quot;</code>,
+<code>&quot;plan:&lt;research question id&gt;&quot;</code> or
+<code>&quot;model:&lt;id&gt;&quot;</code>.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>cronbach <span class="ot">&lt;-</span> <span class="fu">sframe_reference</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="at">id =</span> <span class="st">&quot;cronbach_1951&quot;</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">&quot;Coefficient alpha and the internal structure of tests&quot;</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">author =</span> <span class="st">&quot;Cronbach, L. J.&quot;</span>, <span class="at">year =</span> <span class="dv">1951</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">container =</span> <span class="st">&quot;Psychometrika&quot;</span>, <span class="at">volume =</span> <span class="st">&quot;16&quot;</span>, <span class="at">issue =</span> <span class="st">&quot;3&quot;</span>, <span class="at">pages =</span> <span class="st">&quot;297-334&quot;</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="at">cited_by =</span> <span class="st">&quot;plan:M1&quot;</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>)</span></code></pre></div>
+<p>A reference copied from Google Scholar, Zotero or a journal page
+arrives as BibTeX, and <code>read_bibtex()</code> reads it with base R
+alone.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>likert <span class="ot">&lt;-</span> <span class="fu">read_bibtex</span>(<span class="at">text =</span> <span class="st">&quot;@article{likert_1932,</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="st">  author  = {Likert, Rensis},</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="st">  title   = {A technique for the measurement of attitudes},</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="st">  journal = {Archives of Psychology},</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="st">  year    = {1932}, volume = {22}, number = {140}, pages = {1--55}</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="st">}&quot;</span>, <span class="at">cited_by =</span> <span class="st">&quot;instrument&quot;</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>instr <span class="ot">&lt;-</span> <span class="fu">sframe_add_references</span>(instr, cronbach, likert)</span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">sframe_get_references</span>(instr))</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;cronbach_1951&quot; &quot;likert_1932&quot;</span></span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">sframe_get_references</span>(instr, <span class="at">cited_by =</span> <span class="st">&quot;plan:M1&quot;</span>))</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a><span class="co">#&gt; [1] &quot;cronbach_1951&quot;</span></span></code></pre></div>
+<p><code>validate_sframe()</code> checks that every key is unique and
+that each <code>cited_by</code> target exists. The references travel
+inside the <code>.sframe</code> file. Citing a source is disclosure,
+outside the design, so the content hash that <code>amend_sframe()</code>
+records leaves <code>references</code> out, and a source can be added to
+a published instrument directly.</p>
+<p><code>render_report()</code> cites each work in text, as author and
+year, and lists every work once, in a References section at the end.
+That list holds the instrument’s own references and the references of
+every method the plan ran, formatted by pandoc in APA 7th edition, which
+ships with the package, or in any Citation Style Language file given as
+<code>csl =</code>. A written interpretation can cite a work as
+<code>[@key]</code>, and <code>references =</code> adds works cited
+there. <code>render_results()</code> lists its references once at the
+end in the same way. In SurveyBuilder, the References tab of Survey
+settings takes pasted BibTeX or a typed reference, and SurveyStudio has
+a References screen that does the same.</p>
 </div>
 <div id="write-and-read-.sframe-files" class="section level2">
 <h2>Write and read <code>.sframe</code> files</h2>
 <p>The <code>.sframe</code> file is the portable instrument file. It
 keeps the validated metadata, the analysis plan, and the model in one
 place.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>path <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.sframe&quot;</span>)</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">write_sframe</span>(instr, path, <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>loaded <span class="ot">&lt;-</span> <span class="fu">read_sframe</span>(path)</span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="fu">inherits</span>(loaded, <span class="st">&quot;sframe&quot;</span>)</span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="fu">sf_meta</span>(loaded)<span class="sc">$</span>title</span>
-<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Digital marketing study (teaching slice)&quot;</span></span>
-<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">sf_plan</span>(loaded))</span>
-<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="fu">length</span>(loaded<span class="sc">$</span>models)</span>
-<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>path <span class="ot">&lt;-</span> <span class="fu">tempfile</span>(<span class="at">fileext =</span> <span class="st">&quot;.sframe&quot;</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">write_sframe</span>(instr, path, <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>loaded <span class="ot">&lt;-</span> <span class="fu">read_sframe</span>(path)</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="fu">inherits</span>(loaded, <span class="st">&quot;sframe&quot;</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="fu">sframe_meta</span>(loaded)<span class="sc">$</span>title</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Digital marketing study (teaching slice)&quot;</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">sframe_plan</span>(loaded))</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="fu">length</span>(loaded<span class="sc">$</span>models)</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">sframe_get_references</span>(loaded))</span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div>
 </div>
 <div id="gui-option" class="section level2">
 <h2>GUI option</h2>
 <p>The same instrument, plan, and model can be authored in
 SurveyBuilder, which saves a <code>.sframe</code> file for use in R.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">launch_builder</span>()</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">launch_builder_demo</span>(<span class="at">open =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">launch_builder</span>()</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">launch_builder</span>(<span class="at">demo =</span> <span class="st">&quot;input_types&quot;</span>, <span class="at">open =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
 </div>
 
 

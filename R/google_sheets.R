@@ -60,7 +60,7 @@
 #'
 #' @examples
 #' instr <- read_sframe(
-#'   system.file("extdata", "tourism_services_demo.sframe",
+#'   system.file("extdata", "demos", "two_group.sframe",
 #'               package = "surveyframe")
 #' )
 #' script <- export_google_sheet(
@@ -68,7 +68,8 @@
 #'   sheet_url = "https://docs.google.com/spreadsheets/d/demo",
 #'   output_dir = tempdir()
 #' )
-#' file.exists(script)
+#' sframe_show(script)
+#' @family Collect functions
 export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
   sframe_check_instrument(instrument)
   if (!dir.exists(output_dir)) {
@@ -80,10 +81,6 @@ export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
 
   # Fix C2: matrix items post one column per sub-item (item_id__sub); expand headers
   # 0.3.3: display-only items collect no data, so they get no sheet column
-  response_items <- Filter(
-    function(i) !identical(i$type %in% c("section_break", "text_block"), TRUE),
-    instrument$items
-  )
   # 0.4.0: this was the 4th place deriving the same expansion columns, after
   # read_responses() and validate_sframe(), and those 2 had already drifted
   # apart once, which is what made a real builder export fail validation.
@@ -94,11 +91,7 @@ export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
   #
   # The fallback to the bare item id is kept. An expandable item with no
   # usable choice set still needs one column rather than none.
-  item_headers <- unlist(lapply(response_items, function(i) {
-    cols <- sframe_item_expansion_columns(instrument, list(i))
-    if (length(cols) > 0L) cols else i$id
-  }), use.names = FALSE)
-  col_headers <- c("respondent_id", "started_at", "submitted_at", item_headers)
+  col_headers <- sframe_response_template_columns(instrument)
   headers_js <- jsonlite::toJSON(col_headers, auto_unbox = TRUE)
   sheet_url_js <- jsonlite::toJSON(sheet_url %||% "", auto_unbox = TRUE)
   sheet_url_comment <- gsub("[\r\n]+", " ", sheet_url %||% "", perl = TRUE)
@@ -128,9 +121,11 @@ export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
   writeLines(script, out_path)
 
   message(
-    "Apps Script written to: ", out_path, "\n",
+    sframe_path_line("Apps Script written", out_path), "\n",
     "Follow the setup instructions inside the file to deploy it."
   )
+  sframe_next_stage("Once deployed, answers arrive in the sheet.",
+                    "read them with read_sheet_responses().")
   invisible(out_path)
 }
 
@@ -154,9 +149,9 @@ export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
 #'   included.
 #'
 #' @return A `data.frame` validated against the instrument, ready for
-#'   [quality_report()], [score_scales()], and [reliability_report()].
+#'   [sframe_quality_results()], [score_scales()] and [sframe_reliability_results()].
 #' @export
-#' @seealso [export_google_sheet()], [read_responses()], [quality_report()]
+#' @seealso [export_google_sheet()], [read_responses()], [sframe_quality_results()]
 #'
 #' @examples
 #' \dontrun{
@@ -164,8 +159,9 @@ export_google_sheet <- function(instrument, sheet_url, output_dir = ".") {
 #'   sheet_id   = "your-sheet-id",
 #'   instrument = instr
 #' )
-#' qr <- quality_report(responses, instr, respondent_id = "respondent_id")
+#' qr <- sframe_quality_results(responses, instr, respondent_id = "respondent_id")
 #' }
+#' @family Responses functions
 read_sheet_responses <- function(
     sheet_id,
     instrument,

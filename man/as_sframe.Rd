@@ -18,15 +18,33 @@ An \code{sframe} object. When the validation passed, its
 \description{
 Recovers the \code{sframe} instrument from a validation diagnostic. This is the
 migration path for code that used the \code{strict = TRUE} return of
-\code{\link[=validate_sframe]{validate_sframe()}} as an instrument, which it no longer is.
+\code{\link[=validate_sframe]{validate_sframe()}} as an instrument after its class has changed.
 }
 \examples{
-item  <- sf_item("q1", "How satisfied are you?", type = "text")
-instr <- sf_instrument("Demo", components = list(item))
+item  <- sframe_item("q1", "How satisfied are you?", type = "text")
+instr <- sframe_instrument("Demo", components = list(item))
 
 validated <- as_sframe(validate_sframe(instr, strict = TRUE))
-isTRUE(sf_meta(validated)$validated)
+isTRUE(sframe_meta(validated)$validated)
 }
 \seealso{
 \code{\link[=validate_sframe]{validate_sframe()}}, \link{sframe_validation}
+
+Other Design functions:
+\code{\link[=launch_builder]{launch_builder()}},
+\code{\link[=read_sframe]{read_sframe()}},
+\code{\link[=sframe_attention_check]{sframe_attention_check()}},
+\code{\link[=sframe_author]{sframe_author()}},
+\code{\link[=sframe_branch]{sframe_branch()}},
+\code{\link[=sframe_choice_set]{sframe_choice_set()}},
+\code{\link[=sframe_conjoint_design]{sframe_conjoint_design()}},
+\code{\link[=sframe_get_study]{sframe_get_study()}},
+\code{\link[=sframe_instrument]{sframe_instrument()}},
+\code{\link[=sframe_item]{sframe_item()}},
+\code{\link[=sframe_sampling_methods]{sframe_sampling_methods()}},
+\code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link{sframe_validation}},
+\code{\link[=validate_sframe]{validate_sframe()}},
+\code{\link[=write_sframe]{write_sframe()}}
 }
+\concept{Design functions}

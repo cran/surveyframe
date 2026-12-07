@@ -9,7 +9,7 @@ render_results(
   instrument,
   output_file = NULL,
   output_path = NULL,
-  citation_format = c("apa", "ama", "vancouver"),
+  citation_format = "apa",
   title = NULL,
   interpretations = NULL
 )
@@ -24,17 +24,19 @@ NULL, a temporary file is written and its path returned.}
 
 \item{output_path}{Character or NULL. Alias for \code{output_file}.}
 
-\item{citation_format}{Character. Reference format. One of \code{"apa"},
-\code{"ama"}, or \code{"vancouver"}. Defaults to \code{"apa"}.}
+\item{citation_format}{Character. The reference format, \code{"apa"} (APA 7),
+the only one the report writes. \code{"ama"} and \code{"vancouver"} were accepted
+before 0.4.3 and never applied, so they are refused with a message.}
 
 \item{title}{Character or NULL. Report title. Defaults to the instrument
-title with " -- Results" appended.}
+title with \code{" -- Results"} appended.}
 
 \item{interpretations}{Named list or NULL. Written interpretations keyed
-by analysis-plan block id, added after the results are known. A block
-with an entry shows that text in its Interpretation section in place
-of the pre-declared prompt fallback. Blocks without an entry render
-exactly as they do when this argument is NULL. Interpretations are
+by research question id, added after the results are known. A research question
+with an entry shows that text in its Interpretation section, labelled
+as written after the results. The hypotheses and planned decision rule
+a research question declared print before its result, with or without an entry.
+Interpretations are
 report content only and are never written into the instrument.}
 }
 \value{
@@ -43,16 +45,16 @@ The output file path, invisibly.
 \description{
 Generates a self-contained HTML report from the output of
 \code{\link[=run_analysis_plan]{run_analysis_plan()}}. Each section corresponds to one research question
-and includes the APA-formatted statistical result, an interpretation space,
+and includes the APA-formatted statistical result, an interpretation space
 and a reference list.
 }
 \examples{
 instr <- read_sframe(
-  system.file("extdata", "tourism_services_demo.sframe",
+  system.file("extdata", "demos", "two_group.sframe",
               package = "surveyframe")
 )
 responses <- read_responses(
-  system.file("extdata", "tourism_services_responses.csv",
+  system.file("extdata", "demos", "two_group_responses.csv",
               package = "surveyframe"),
   instr,
   respondent_id = "respondent_id",
@@ -63,9 +65,23 @@ responses <- read_responses(
 results <- run_analysis_plan(responses, instr)
 out <- render_results(results, instr,
                       output_file = tempfile(fileext = ".html"))
-file.exists(out)
+sframe_show(out)
 }
 }
 \seealso{
 \code{\link[=run_analysis_plan]{run_analysis_plan()}}, \code{\link[=render_report]{render_report()}}
+
+Other Report functions:
+\code{\link[=render_report]{render_report()}},
+\code{\link[=sframe_analysis_qmd]{sframe_analysis_qmd()}},
+\code{\link[=sframe_codebook]{sframe_codebook()}},
+\code{\link[=sframe_format_result]{sframe_format_result()}},
+\code{\link[=sframe_registration_answers]{sframe_registration_answers()}},
+\code{\link[=sframe_report_data]{sframe_report_data()}},
+\code{\link[=sframe_report_section]{sframe_report_section()}},
+\code{\link[=sframe_report_source]{sframe_report_source()}},
+\code{\link{sframe_reports}},
+\code{\link[=sframe_save_figures]{sframe_save_figures()}},
+\code{\link[=sframe_show]{sframe_show()}}
 }
+\concept{Report functions}

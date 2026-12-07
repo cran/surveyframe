@@ -8,24 +8,24 @@ crits <- c("service", "location", "price", "delivery")
 vendors <- c("Alpha", "Basilica", "Coral")
 
 demo_instrument <- function() {
-  sf_instrument(
+  sframe_instrument(
     title = "Hotel supplier selection",
     version = "1.0.0",
     components = list(
-      sf_item("crit_pairs", "Compare each pair of criteria",
+      sframe_item("crit_pairs", "Compare each pair of criteria",
               type = "pairwise_comparison",
               comparison_items = crits, comparison_scale = "saaty"),
-      sf_item("crit_points", "Divide 100 points across the criteria",
+      sframe_item("crit_points", "Divide 100 points across the criteria",
               type = "criteria_weight", comparison_items = crits),
-      sf_item("crit_influence", "How strongly does each factor influence?",
+      sframe_item("crit_influence", "How strongly does each factor influence?",
               type = "pairwise_comparison",
               comparison_items = c("service", "price"),
               comparison_scale = "influence"),
-      sf_choices("q5", values = 1:5,
+      sframe_choice_set("q5", values = 1:5,
                  labels = c("Very poor", "Poor", "Fair", "Good", "Excellent")),
-      sf_item("rate_service", "Rate each supplier: service", type = "matrix",
+      sframe_item("rate_service", "Rate each supplier: service", type = "matrix",
               matrix_items = vendors, choice_set = "q5"),
-      sf_item("rate_price", "Rate each supplier: value", type = "matrix",
+      sframe_item("rate_price", "Rate each supplier: value", type = "matrix",
               matrix_items = vendors, choice_set = "q5")
     )
   )
@@ -36,7 +36,7 @@ demo_instrument <- function() {
 # ---------------------------------------------------------------------------
 
 test_that("saaty items expand to one column per unordered pair", {
-  item <- sf_item("p", "Compare", type = "pairwise_comparison",
+  item <- sframe_item("p", "Compare", type = "pairwise_comparison",
                   comparison_items = c("a", "b", "c"))
   cols <- sframe_comparison_columns(item)
   expect_equal(length(cols), 3)  # n(n-1)/2 = 3
@@ -44,7 +44,7 @@ test_that("saaty items expand to one column per unordered pair", {
 })
 
 test_that("influence items expand to one column per ordered pair", {
-  item <- sf_item("p", "Influence", type = "pairwise_comparison",
+  item <- sframe_item("p", "Influence", type = "pairwise_comparison",
                   comparison_items = c("a", "b", "c"),
                   comparison_scale = "influence")
   cols <- sframe_comparison_columns(item)
@@ -53,7 +53,7 @@ test_that("influence items expand to one column per ordered pair", {
 })
 
 test_that("criteria_weight items expand to one column per criterion", {
-  item <- sf_item("w", "Allocate", type = "criteria_weight",
+  item <- sframe_item("w", "Allocate", type = "criteria_weight",
                   comparison_items = c("a", "b"))
   expect_equal(sframe_comparison_columns(item), c("w__a", "w__b"))
 })
@@ -158,7 +158,10 @@ test_that("geometric aggregation preserves reciprocity, arithmetic does not", {
   expect_true(all(abs(geo$matrix * t(geo$matrix) - 1) < 1e-12))
   expect_equal(geo$n_respondents, 2)
 
-  arith <- sframe_aggregate_judgements(list(m1, m2), "arithmetic")
+  expect_warning(
+    arith <- sframe_aggregate_judgements(list(m1, m2), "arithmetic"),
+    class = "sframe_design_warning"
+  )
   expect_equal(arith$matrix["a", "b"], 4)          # (3 + 5) / 2
   expect_equal(arith$matrix["b", "a"], (1 / 3 + 1 / 5) / 2)
   # The arithmetic mean is not reciprocal: 4 * 0.2667 = 1.067, not 1.
@@ -349,12 +352,12 @@ test_that("the rated matrix aggregates the item__alternative columns", {
 })
 
 test_that("rated criteria must list the same alternatives", {
-  study <- sf_instrument(
+  study <- sframe_instrument(
     title = "Mismatch", components = list(
-      sf_choices("q5", values = 1:2, labels = c("No", "Yes")),
-      sf_item("a", "A", type = "matrix", matrix_items = c("x", "y"),
+      sframe_choice_set("q5", values = 1:2, labels = c("No", "Yes")),
+      sframe_item("a", "A", type = "matrix", matrix_items = c("x", "y"),
               choice_set = "q5"),
-      sf_item("b", "B", type = "matrix", matrix_items = c("x", "z"),
+      sframe_item("b", "B", type = "matrix", matrix_items = c("x", "z"),
               choice_set = "q5")
     )
   )
@@ -424,12 +427,12 @@ test_that("every dimension mismatch is named exactly", {
   m <- list(c(1, 2), c(3, 4), c(5, 6))
   expect_error(
     sframe_decision_options(list(matrix = m, alternatives = c("a", "b"))),
-    "names 2 alternative\\(s\\) but `options\\$matrix` has 3 row\\(s\\)",
+    "names 2 alternatives but `options\\$matrix` has 3 rows",
     class = "sframe_validation_error"
   )
   expect_error(
     sframe_decision_options(list(matrix = m, criteria = c("x", "y", "z"))),
-    "names 3 criterion/criteria but `options\\$matrix` has 2 column\\(s\\)",
+    "names 3 criteria but `options\\$matrix` has 2 columns",
     class = "sframe_validation_error"
   )
   expect_error(
@@ -462,4 +465,26 @@ test_that("options without a matrix pass through untouched", {
   expect_true(opts$cr_filter)
   expect_null(opts$matrix)
   expect_equal(length(sframe_decision_options(NULL)), 0)
+})
+
+test_that("arithmetic aggregation of reciprocal matrices warns and notes it", {
+  m1 <- matrix(c(1, 3, 1 / 3, 1), 2, 2)
+  m2 <- matrix(c(1, 5, 1 / 5, 1), 2, 2)
+  expect_warning(
+    res <- sframe_aggregate_judgements(list(m1, m2), method = "arithmetic"),
+    class = "sframe_design_warning"
+  )
+  expect_match(res$note, "geometric", fixed = TRUE)
+  expect_gt(abs(res$matrix[1, 2] * res$matrix[2, 1] - 1), 1e-6)
+
+  geo <- sframe_aggregate_judgements(list(m1, m2))
+  expect_null(geo$note)
+
+  # DEMATEL-style influence matrices are not reciprocal: no warning.
+  d1 <- matrix(c(0, 2, 3, 0), 2, 2)
+  d2 <- matrix(c(0, 4, 1, 0), 2, 2)
+  expect_no_warning(
+    dem <- sframe_aggregate_judgements(list(d1, d2), method = "arithmetic")
+  )
+  expect_null(dem$note)
 })

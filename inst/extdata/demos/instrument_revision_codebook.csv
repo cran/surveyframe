@@ -1,6 +1,11 @@
 "item_id","item_label","type","scale_id","value","value_label"
 "attendee_type","Have you attended this event before?","single_choice",,"first_time","This is my first time"
 "attendee_type","Have you attended this event before?","single_choice",,"returning","I have attended before"
-"age","How old are you?","numeric",,,
-"attended_on","Which day did you attend?","date",,,
+"age","How old are you?","numeric",,,"Accepted values 18 to 99"
+"attended_on","Which day did you attend? If you came on more than one day, choose the first.","date",,,
+"attention","To show you are reading each question, please choose Agree.","likert",,"1","Strongly disagree"
+"attention","To show you are reading each question, please choose Agree.","likert",,"2","Disagree"
+"attention","To show you are reading each question, please choose Agree.","likert",,"3","Neither agree nor disagree"
+"attention","To show you are reading each question, please choose Agree.","likert",,"4","Agree"
+"attention","To show you are reading each question, please choose Agree.","likert",,"5","Strongly agree"
 "suggestion","What is the single thing you would change about next year?","text",,,

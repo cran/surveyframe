@@ -1,4 +1,8 @@
 ## ----setup, include = FALSE---------------------------------------------------
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -12,26 +16,26 @@ has_igraph     <- requireNamespace("igraph", quietly = TRUE)
 knitr::opts_chunk$set(fig.width = 7, fig.height = 4.2, dpi = 96)
 
 ## ----instrument---------------------------------------------------------------
-satisfaction_cs <- sf_choices(
+satisfaction_cs <- sframe_choice_set(
   "agree5", values = 1:5,
   labels = c("Strongly disagree", "Disagree", "Neutral",
              "Agree", "Strongly agree")
 )
-branch_cs <- sf_choices(
+branch_cs <- sframe_choice_set(
   "branch", values = c("north", "south"),
   labels = c("North branch", "South branch")
 )
 
-instr <- sf_instrument(
+instr <- sframe_instrument(
   title = "Hospitality feedback",
   version = "1.0.0",
   components = list(
     satisfaction_cs, branch_cs,
-    sf_item("satisfaction", "Overall, I was satisfied with my visit.",
+    sframe_item("satisfaction", "Overall, I was satisfied with my visit.",
             type = "likert", choice_set = "agree5"),
-    sf_item("branch", "Which branch did you visit?",
+    sframe_item("branch", "Which branch did you visit?",
             type = "single_choice", choice_set = "branch_cs"),
-    sf_item("comments", "What stood out about your visit, good or bad?",
+    sframe_item("comments", "What stood out about your visit, good or bad?",
             type = "textarea")
   )
 )
@@ -85,20 +89,20 @@ kable(head(responses, 4), row.names = FALSE,
       caption = "The first 4 simulated responses.")
 
 ## ----clean--------------------------------------------------------------------
-cleaned <- clean_text_responses(responses, "comments", instrument = instr)
+cleaned <- sframe_clean_text(responses, "comments", instrument = instr)
 length(cleaned)
 head(attr(cleaned, "respondent"))
 
 ## ----term-freq----------------------------------------------------------------
-terms <- term_frequency(cleaned, top_n = 10)
+terms <- sframe_term_frequency(cleaned, top_n = 10)
 kable(terms, row.names = FALSE, caption = "The 10 most frequent terms.")
 
 ## ----ngram-freq---------------------------------------------------------------
-bigrams <- ngram_frequency(cleaned, n = 2, top_n = 8)
+bigrams <- sframe_ngram_frequency(cleaned, n = 2, top_n = 8)
 kable(bigrams, row.names = FALSE, caption = "The 8 most frequent bigrams.")
 
 ## ----plan-term----------------------------------------------------------------
-sf_plan(instr) <- list(
+sframe_plan(instr) <- list(
   list(id = "RQ1",
        research_question = "What themes recur in the open-ended comments?",
        family = "text", method = "term_freq",
@@ -132,11 +136,11 @@ kable(results[["RQ2"]]$table, row.names = FALSE,
 results[["RQ2"]]$plot
 
 ## ----context------------------------------------------------------------------
-kwic <- term_context(cleaned, term = "wait", window = 5)
+kwic <- sframe_term_context(cleaned, term = "wait", window = 5)
 kable(kwic, row.names = FALSE, caption = 'Every occurrence of "wait" in context.')
 
 ## ----cooccurrence-------------------------------------------------------------
-sf_plan(instr) <- c(sf_plan(instr), list(list(
+sframe_plan(instr) <- c(sframe_plan(instr), list(list(
   id = "RQ3",
   research_question = "Which terms tend to appear together in the same comment?",
   family = "text", method = "co_occurrence",
@@ -152,7 +156,7 @@ kable(head(results[["RQ3"]]$table, 8), row.names = FALSE,
 results[["RQ3"]]$plot
 
 ## ----network, eval = has_igraph-----------------------------------------------
-sf_plan(instr) <- c(sf_plan(instr), list(list(
+sframe_plan(instr) <- c(sframe_plan(instr), list(list(
   id = "RQ4",
   research_question = "Do the frequent terms form distinct thematic clusters?",
   family = "text", method = "co_occurrence_network",
@@ -173,7 +177,7 @@ results[["RQ4"]]$plot
 #     "Install igraph to see the clustered network._")
 
 ## ----sentiment, eval = has_tidytext-------------------------------------------
-sf_plan(instr) <- c(sf_plan(instr), list(list(
+sframe_plan(instr) <- c(sframe_plan(instr), list(list(
   id = "RQ5",
   research_question = "Is sentiment in the comments more positive or negative, and does it differ by branch?",
   family = "text", method = "tidy_sentiment",
@@ -191,9 +195,9 @@ results[["RQ5"]]$plot
 
 ## ----sentiment-cloud, fig.alt = "Comparison word cloud: negative-sentiment terms to the left of centre in red, positive-sentiment terms to the right in teal, each sized and shaded by frequency.", eval = has_tidytext && has_ggplot----
 instr_cloud <- instr
-plan <- sf_plan(instr_cloud)
+plan <- sframe_plan(instr_cloud)
 plan[[which(vapply(plan, `[[`, "", "id") == "RQ5")]]$options <- list(wordcloud = TRUE)
-sf_plan(instr_cloud) <- plan
+sframe_plan(instr_cloud) <- plan
 
 result_cloud <- run_analysis_plan(responses, instr_cloud, plots = TRUE)
 result_cloud[["RQ5"]]$plot
@@ -203,7 +207,7 @@ result_cloud[["RQ5"]]$plot
 #     "Install tidytext to see the sentiment breakdown._")
 
 ## ----dfm, eval = has_quanteda-------------------------------------------------
-sf_plan(instr) <- c(sf_plan(instr), list(list(
+sframe_plan(instr) <- c(sframe_plan(instr), list(list(
   id = "RQ6",
   research_question = "What does the document-feature matrix of the comments look like?",
   family = "text", method = "quanteda_dfm",
@@ -222,7 +226,7 @@ kable(head(results[["RQ6"]]$top_features, 8), row.names = FALSE,
 #     "Install quanteda to see the document-feature matrix._")
 
 ## ----stm, eval = has_stm && has_tidytext--------------------------------------
-sf_plan(instr) <- c(sf_plan(instr), list(list(
+sframe_plan(instr) <- c(sframe_plan(instr), list(list(
   id = "RQ7",
   research_question = "What topics organise the open-ended comments?",
   family = "text", method = "stm_topics",
@@ -239,7 +243,7 @@ results[["RQ7"]]$apa
 results[["RQ7"]]$plot
 
 ## ----quotes, eval = has_stm && has_tidytext-----------------------------------
-quotes <- extract_quotes(results[["RQ7"]], text = cleaned, n_quotes = 2)
+quotes <- sframe_extract_quotes(results[["RQ7"]], text = cleaned, n_quotes = 2)
 kable(quotes, row.names = FALSE,
       caption = "The 2 most representative comments per topic.")
 

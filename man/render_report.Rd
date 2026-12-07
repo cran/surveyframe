@@ -9,24 +9,47 @@ render_report(
   data = NULL,
   output_file = NULL,
   output_path = NULL,
-  format = c("html", "pdf"),
-  include_quality = TRUE,
-  include_reliability = TRUE,
-  include_codebook = TRUE,
-  include_missing = TRUE,
-  include_descriptives = TRUE,
-  include_analysis = TRUE,
-  include_models = TRUE,
+  format = c("html", "pdf", "docx", "odt", "qmd"),
+  include_quality = NULL,
+  include_reliability = NULL,
+  include_codebook = NULL,
+  include_missing = NULL,
+  include_descriptives = NULL,
+  include_analysis = NULL,
+  include_models = NULL,
+  include_study = NULL,
+  include_distributions = NULL,
+  include_references = NULL,
+  include_provenance = NULL,
+  include_reproducibility = NULL,
   plot_palette = c("web", "print"),
   interpretations = NULL,
-  show_code = TRUE
+  show_code = TRUE,
+  references = NULL,
+  csl = NULL,
+  title = NULL,
+  authors = NULL,
+  figures = getOption("surveyframe.figures"),
+  figure_dir = NULL,
+  open = interactive(),
+  sections = getOption("surveyframe.report_sections", "standard")
 )
 }
 \arguments{
 \item{instrument}{An \code{sframe} object.}
 
-\item{data}{A \code{tibble} or \code{data.frame} of responses, or NULL to generate a
-codebook-only report.}
+\item{data}{A \code{tibble} or \code{data.frame} of responses, or \code{NULL} for the
+pre-analysis plan: a document to submit to OSF, Zenodo or an ethics
+committee before collecting data. It holds a title page with the
+instrument's hash and how to verify it, the study, the participant
+information, the questionnaire in order with its branching in words,
+the scales and their scoring, each research question with its
+hypotheses, method in words, reference, variables, significance level
+and decision rule, the models and amendments, and the references. It
+states only what was planned: what a preregistration also asks for and
+the instrument does not hold is named in a message, and listed on
+SurveyStudio's Report screen under Before you register. Quarto writes it
+in every format, and the built-in engine writes a plain HTML version.}
 
 \item{output_file}{Character or NULL. The output file path. When NULL, a
 temporary file is written and its path returned.}
@@ -34,69 +57,224 @@ temporary file is written and its path returned.}
 \item{output_path}{Character or NULL. Alias for \code{output_file}. If both are
 supplied, \code{output_file} takes precedence.}
 
-\item{format}{Character. Output format: \code{"html"} (default) or \code{"pdf"}.
-PDF output renders the HTML report and prints it through
-\code{\link[pagedown:chrome_print]{pagedown::chrome_print()}}, which requires the pagedown package (in
-Suggests) and a local Chrome or Chromium installation. The HTML path
-is unchanged.}
+\item{format}{Character. Output format: \code{"html"} (default), \code{"pdf"},
+\code{"docx"} (Word), \code{"odt"} (OpenDocument) or \code{"qmd"} (the Quarto source). Word and OpenDocument go
+through Quarto, styled by bundled APA 7 reference documents (Times New
+Roman 12, double spacing, APA headings), and stop with a message when
+Quarto is not found. PDF goes through Quarto and LaTeX when a LaTeX
+engine is found (TinyTeX, or xelatex or lualatex on the PATH),
+through the Typst Quarto bundles otherwise, and without Quarto prints the
+built-in HTML page through \code{\link[pagedown:chrome_print]{pagedown::chrome_print()}}, which needs the
+pagedown package (in Suggests) and a local Chrome or Chromium. The
+returned path's \code{"converter"} attribute names the route:
+\code{"quarto-latex"}, \code{"quarto-typst"}, \code{"pagedown"} or \code{"quarto"} for
+Word and OpenDocument. Every route renders offline.
+\code{"qmd"} writes the Quarto source of the report as a folder, named by
+\code{output_file} (a trailing \code{.qmd} is dropped), which must be new or empty:
+\code{report.qmd}, the \code{.sframe}, \code{responses.csv}, the bibliography and its
+style, the results record and \code{manifest.json}, and no \verb{_quarto.yml}. Open
+\code{report.qmd} in RStudio or Positron and render it. It recomputes every
+number from the folder's files and checks them, through
+\code{\link[=sframe_report_source]{sframe_report_source()}}. Writing the folder needs no Quarto.}
 
-\item{include_quality}{Logical. Whether to include the data quality report.
-Requires \code{data}. Defaults to \code{TRUE}.}
+\item{include_quality}{Logical or NULL. Whether to include the data
+quality report. Requires \code{data}. \code{NULL} (default) follows \code{sections}:
+off in standard, on in full.}
 
-\item{include_reliability}{Logical. Whether to include reliability
-diagnostics. Requires \code{data}. Defaults to \code{TRUE}.}
+\item{include_reliability}{Logical or NULL. Whether to include
+reliability diagnostics. Requires \code{data}. \code{NULL} (default): on.}
 
-\item{include_codebook}{Logical. Whether to include the instrument codebook.
-Defaults to \code{TRUE}.}
+\item{include_codebook}{Logical or NULL. Whether to include the
+instrument codebook. \code{NULL} (default) follows \code{sections}.}
 
-\item{include_missing}{Logical. Whether to include the missing-data report.
-Requires \code{data}. Defaults to \code{TRUE}.}
+\item{include_missing}{Logical or NULL. Whether to include the
+missing-data report. Requires \code{data}. \code{NULL} (default) follows
+\code{sections}.}
 
-\item{include_descriptives}{Logical. Whether to include descriptive
-statistics. Requires \code{data}. Defaults to \code{TRUE}.}
+\item{include_descriptives}{Logical or NULL. Whether to include
+descriptive statistics. Requires \code{data}. \code{NULL} (default): on. In
+standard, the table leaves out the items a descriptive or frequency
+research question already reports, and names those research
+questions; when nothing is left the section is left out.}
 
-\item{include_analysis}{Logical. Whether to include analysis-plan results
-when \code{data} are supplied and the instrument has an \code{analysis_plan}.}
+\item{include_analysis}{Logical or NULL. Whether to include
+analysis-plan results when \code{data} are supplied and the instrument has
+an \code{analysis_plan}. \code{NULL} (default): on.}
 
-\item{include_models}{Logical. Whether to include saved model JSON and
-generated syntax blocks. Defaults to \code{TRUE}.}
+\item{include_models}{Logical or NULL. Whether to include saved model
+JSON and generated syntax. \code{NULL} (default) follows \code{sections}.}
+
+\item{include_study}{Logical or NULL. Whether to open the report with the
+study: its problem, the sample, and its objectives with the research
+questions that serve them. \code{NULL} (default) follows \code{include_analysis}
+when that is set, and is on otherwise.}
+
+\item{include_distributions}{Logical or NULL. Whether to include the
+response distribution charts. Requires \code{data}. \code{NULL} (default)
+follows \code{sections}, and is off when \code{include_descriptives} is \code{FALSE}.}
+
+\item{include_references}{Logical or NULL. Whether to list the references
+cited at the end of the main text. Citations in the text stay. \code{NULL}
+(default): on.}
+
+\item{include_provenance}{Logical or NULL. Whether to include the
+provenance appendix: the hashes of the instrument, the responses and
+the results record. \code{NULL} (default) follows \code{sections}, except for
+\code{format = "qmd"}: a report source folder always has it, since it says
+there whether the numbers still match. The top of every report gives
+the instrument's short hash either way.}
+
+\item{include_reproducibility}{Logical or NULL. Whether to include the
+reproducibility appendix: the instrument version and hash, the engine,
+the analysis seed and the amendments. \code{NULL} (default) follows
+\code{sections}.}
 
 \item{plot_palette}{One of \code{"web"} (brand colours, for on-screen reading)
-or \code{"print"} (black, grey, and white, for a journal-ready or
+or \code{"print"} (black, grey and white, for a journal-ready or
 print-friendly report). Applied to every chart the report embeds.
-See \code{sframe_brand()}.}
+See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 
 \item{interpretations}{Named list or NULL. Written interpretations keyed
-by analysis-plan block id, added after the results are known. When a
-block has an entry, its report section shows the pre-declared decision
-rule under a "Planned decision rule" label followed by the written
-text under an "Interpretation" label. Blocks without an entry render
-exactly as they do when this argument is NULL. Interpretations are
+by research question id, added after the results are known. Each
+research question's section prints the hypotheses and planned decision rule it
+declared before its result, with or without an entry. An entry prints
+after the result and its chart, as a paragraph with no label, in place
+of any interpretation the research question holds. Interpretations are
 report content only and are never written into the instrument.}
 
 \item{show_code}{Logical. Whether each result carries a folded "Show R code"
-block with the statistical call that produced it, built by
-\code{\link[=analysis_syntax]{analysis_syntax()}} from the same resolved specification the analysis ran.
-Defaults to \code{TRUE}. A method \code{\link[=analysis_syntax]{analysis_syntax()}} does not cover shows no
-block, rather than a guess at the call.}
+section with the statistical call that produced it, built by
+\code{\link[=sframe_syntax_result]{sframe_syntax_result()}} from the same resolved specification the analysis ran.
+Defaults to \code{TRUE}. A method \code{\link[=sframe_syntax_result]{sframe_syntax_result()}} does not cover shows no
+such section.}
+
+\item{references}{Optional further \code{\link[=sframe_reference]{sframe_reference()}} records, for example
+the works a host cites in the written interpretations, which are cited
+in text as \verb{[@id]}. The instrument's own references
+(\code{\link[=sframe_add_references]{sframe_add_references()}}) and the methods' references are always included.}
+
+\item{csl}{The citation style of the references: a bundled style name,
+\code{"apa"} (APA 7, the default), \code{"chicago-author-date"}, \code{"harvard"}
+(Cite Them Right), \code{"ieee"} or \code{"mla"}, or the path to a Citation
+Style Language (\code{.csl}) file, such as one saved from
+https://www.zotero.org/styles. Styles are never fetched from the network.
+The style's name and sha256 go into the results record and the
+manifest, and a \code{.qmd} report folder holds a copy named for it, so a
+rerun uses that copy. The built-in engine formats APA 7 only and says so
+when another style is asked for. An unknown name stops with a message
+listing the 5 bundled names.}
+
+\item{title}{Character or \code{NULL}. The report's title. Defaults to the
+instrument's title.}
+
+\item{authors}{Character vector or \code{NULL}. The report's authors, shown under
+the title. Defaults to the instrument's authors, and is left out when
+there are none.}
+
+\item{figures}{List or \code{NULL}. Size, resolution and format for every figure
+in the report: any of \code{width} and \code{height} in inches, \code{dpi} and \code{format},
+\code{"png"} or \code{"svg"} inside the report. For example
+\code{list(width = 6.5, height = 4, dpi = 300)}. Absent entries keep each
+engine's own default. Defaults to the \code{surveyframe.figures} option, so a
+host can set it once with \code{options(surveyframe.figures = list(dpi = 300))}.}
+
+\item{figure_dir}{Character or \code{NULL}. A directory to write each analysis
+plan chart into as its own file, through \code{\link[=sframe_save_figures]{sframe_save_figures()}}, at the
+size, resolution and format in \code{figures}, where \code{format} may also be
+\code{"tiff"}, \code{"jpeg"} or \code{"pdf"}. Needs \code{data}. Defaults to 300 dpi at
+6.5 by 4 inches where \code{figures} names none.}
+
+\item{open}{Logical. Whether to show the finished report: in the viewer
+pane of RStudio, Positron or VS Code, and in the web browser otherwise.
+Defaults to \code{TRUE} in an interactive session and \code{FALSE} in a script.
+Nothing opens during a knitr or Quarto render.}
+
+\item{sections}{\code{"standard"} (default) or \code{"full"}: which sections a
+report has when their \verb{include_*} argument is left \code{NULL}. Standard is
+the report a student writes: the study, descriptives, reliability and
+validity, the results and the references. Full adds the quality and
+missing-data reports, the response distributions, the codebook, the
+saved models, and the provenance and reproducibility appendices. An
+\verb{include_*} argument set to \code{TRUE} or \code{FALSE} overrides either. The
+option \code{surveyframe.report_sections} sets the default for a session.}
 }
 \value{
 The output file path, invisibly.
 }
 \description{
-Generates an HTML report that includes the instrument codebook, data
-quality summary, reliability diagnostics, and analysis-plan content.
-When Quarto and the bundled template are available, the report is rendered
-through Quarto. Otherwise, surveyframe writes an internal HTML fallback so
-the reporting workflow still runs on machines without Quarto.
+Writes the study's report as HTML, Word, PDF or OpenDocument: the study,
+data quality, descriptives, reliability and validity, the result of each
+research question, the codebook and the references, with a record of the
+files it was made from. Quarto is the report engine. Where Quarto is not
+installed yet, surveyframe still writes a plain results page with the
+numbers, tables, charts and APA result lines, under a banner that links to
+the Quarto installation page; the full report needs Quarto.
 }
+\section{Which Quarto}{
+
+The first copy of Quarto that runs \code{quarto --version} is used, searched in
+this order: the executable named by the \code{QUARTO_PATH} environment
+variable, \code{quarto} on the PATH, \code{RSTUDIO_QUARTO} (set inside RStudio), the
+copy bundled with RStudio, then the copy bundled with Positron. RStudio and
+Positron do not put their copies on the PATH, so a report rendered outside
+them found none before 0.4.3. \code{QUARTO_PATH} takes the path of the
+executable itself, as in the quarto package. The Quarto report gives the
+version used and where it was found, and the returned path carries the
+executable as its \code{"quarto"} attribute. \code{options(surveyframe.use_quarto = FALSE)} uses the built-in engine whatever is installed.
+Quarto 1.7.0 or later supplies Typst 0.12 or later, which keeps a long
+table's number and title together at a page break. An older Quarto copy
+continues to render and reports that this caption may split across pages.
+}
+
+\section{Markdown in text fields}{
+
+A research question, H0, H1, decision rule, interpretation, study problem
+or deviation report may hold Markdown: bold, italic, bulleted and numbered
+lists, links, \verb{[@key]} citations, \verb{~sub~}, \verb{^sup^}, footnotes \verb{^[...]} and
+equations, \verb{$...$} inline and \verb{$$...$$} display (an opening \code{$} needs a
+non-space on its right and a closing \code{$} a non-space on its left and no
+digit after it, so "costs $5 and $10" stays prose). The \code{.sframe} keeps
+the text as typed. The Quarto report renders it, with equations as
+MathML, which needs no script or network. The built-in page renders it
+with commonmark and prints each equation's TeX in monospace. Shortcodes,
+raw blocks, \code{:::} fences, heading lines, a \verb{---} line and HTML tags print
+as typed, R code in a field is never run, and \verb{@word} is a citation only
+when \code{word} is the key of a reference the report holds.
+}
+
+\section{Results record, manifest and provenance}{
+
+Beside every report \code{render_report()} writes 2 files named after it. For
+\code{report.html} they are \code{report_results.json}, the plan results as
+canonical JSON (sorted keys, full precision, no timestamp, so the same
+instrument and responses give the same file), and \code{report_manifest.json},
+the sha256 of the instrument content, the responses, the results record and
+the report as generated, with the surveyframe and R versions and the time.
+A report edited later, as a Word copy is meant to be, no longer matches
+its recorded hash, while the results record still does. The Provenance
+section at the top of the report gives the instrument hash and whether
+\code{\link[=read_sframe]{read_sframe()}} verified it, the number of amendments, the responses sha256
+and the results record's sha256. The responses are hashed as JSON by
+column, so the same values give the same hash in any file format.
+}
+
+\section{References}{
+
+The Quarto report cites in text, author and year, and lists every work it
+cites once, in a References section at the end, formatted by pandoc's
+citation processor in the chosen style. That covers the methods' own
+references, the sources the instrument cites for its items, scales, research
+questions and models, and \code{references}. The built-in HTML engine, used when
+Quarto is unavailable, lists the methods' references the same way.
+}
+
 \examples{
 instr <- read_sframe(
-  system.file("extdata", "tourism_services_demo.sframe",
+  system.file("extdata", "demos", "two_group.sframe",
               package = "surveyframe")
 )
 responses <- read_responses(
-  system.file("extdata", "tourism_services_responses.csv",
+  system.file("extdata", "demos", "two_group_responses.csv",
               package = "surveyframe"),
   instr,
   respondent_id = "respondent_id",
@@ -115,9 +293,23 @@ out <- tryCatch(
   ),
   finally = options(old)
 )
-file.exists(out)
+sframe_show(out)
 }
 }
 \seealso{
-\code{\link[=codebook_report]{codebook_report()}}, \code{\link[=quality_report]{quality_report()}}, \code{\link[=reliability_report]{reliability_report()}}
+\code{\link[=sframe_codebook]{sframe_codebook()}}, \code{\link[=sframe_quality_results]{sframe_quality_results()}}, \code{\link[=sframe_reliability_results]{sframe_reliability_results()}}
+
+Other Report functions:
+\code{\link[=render_results]{render_results()}},
+\code{\link[=sframe_analysis_qmd]{sframe_analysis_qmd()}},
+\code{\link[=sframe_codebook]{sframe_codebook()}},
+\code{\link[=sframe_format_result]{sframe_format_result()}},
+\code{\link[=sframe_registration_answers]{sframe_registration_answers()}},
+\code{\link[=sframe_report_data]{sframe_report_data()}},
+\code{\link[=sframe_report_section]{sframe_report_section()}},
+\code{\link[=sframe_report_source]{sframe_report_source()}},
+\code{\link{sframe_reports}},
+\code{\link[=sframe_save_figures]{sframe_save_figures()}},
+\code{\link[=sframe_show]{sframe_show()}}
 }
+\concept{Report functions}

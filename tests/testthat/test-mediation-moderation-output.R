@@ -1,4 +1,4 @@
-# Batch 4 #28 and #29: both runners retain information their own prompt asks a
+# Both runners retain information their own prompt asks a
 # reader to report, and neither the table nor the report carried it.
 #
 # #28. The mediation table gives Direct, Indirect and Total with no variable
@@ -33,7 +33,7 @@ mod_result <- function() {
     d, list(predictor = "x", moderator = "w", outcome = "y"))
 }
 
-test_that("28: the mediation table names its paths and its variables", {
+test_that("The mediation table names its paths and its variables", {
   res <- med_result()
   tbl <- surveyframe:::sframe_result_table(res)
   expect_true(is.data.frame(tbl))
@@ -51,24 +51,24 @@ test_that("28: the mediation table names its paths and its variables", {
   expect_true(any(grepl("Indirect", tbl$Effect, fixed = TRUE)))
   expect_true(any(grepl("Total", tbl$Effect, fixed = TRUE)))
   # an interval on the indirect effect alone, where one is available
-  expect_true(any(nzchar(tbl[["95% CI"]])))
+  expect_true(any(!is.na(tbl[["95% CI LL"]])))
 })
 
-test_that("28: two models with the same product read differently", {
+test_that("Two models with the same product read differently", {
   res <- med_result()
   tbl <- surveyframe:::sframe_result_table(res)
-  a_row <- as.numeric(tbl$Estimate[grepl("^a ", tbl$Effect)])
-  b_row <- as.numeric(tbl$Estimate[grepl("^b ", tbl$Effect)])
+  a_row <- as.numeric(tbl$B[grepl("^a ", tbl$Effect)])
+  b_row <- as.numeric(tbl$B[grepl("^b ", tbl$Effect)])
   # both paths are reported with their own sign, so a positive product built
   # from 2 negatives cannot be mistaken for one built from 2 positives. The
-  # table rounds for display, so this is the rounded value.
-  expect_lt(abs(a_row - res$a_path), 0.01)
-  expect_lt(abs(b_row - res$b_path), 0.01)
+  # table holds the unrounded value; the report rounds it.
+  expect_lt(abs(a_row - res$a_path), 1e-6)
+  expect_lt(abs(b_row - res$b_path), 1e-6)
   expect_equal(sign(a_row), sign(res$a_path))
   expect_equal(sign(b_row), sign(res$b_path))
 })
 
-test_that("29: the moderation result carries its conditional slopes as a table", {
+test_that("The moderation result carries its conditional slopes as a table", {
   res <- mod_result()
   expect_true(is.data.frame(res$conditional_effects))
   # the supplementary table the report renders, with the moderator's own values
@@ -80,10 +80,39 @@ test_that("29: the moderation result carries its conditional slopes as a table",
   expect_equal(nrow(sup$table), nrow(res$conditional_effects))
 })
 
-test_that("29: the report renders the conditional slopes", {
+test_that("The report renders the conditional slopes", {
   src <- sframe_source_text("R", "reporting.R")
-  qmd <- sframe_installed_text("inst", "templates",
-                                   "report.qmd")
+  # The template's results section, in the package.
+  qmd <- sframe_source_text("R", "report_sections.R")
   expect_match(src, "sframe_result_supplement", fixed = TRUE)
-  expect_match(qmd, "sframe_result_supplement", fixed = TRUE)
+  # The template prints the supplement render_report() attached (decision 6).
+  expect_match(qmd, "r$supplement", fixed = TRUE)
+})
+
+test_that("The mediation and moderation tables name variables by their labels", {
+  # Found by the demo audit: the paths read "a (workload -> stress)" and the
+  # caption "Conditional effect of workload at values of support", ids beside
+  # a coefficient table that already showed labels.
+  demo <- sframe_demo("mediation_moderation")
+  res <- run_analysis_plan(demo$responses, demo$instrument)
+  lk <- surveyframe:::sframe_label_lookup(demo$instrument)
+
+  med <- Filter(function(r) identical(r$test, "mediation"), res)[[1]]
+  ids <- as.character(unlist(med$vars))
+  expect_true(all(ids %in% names(lk)))
+  effect <- paste(med$table$Effect, collapse = " ")
+  for (v in ids) {
+    expect_true(grepl(lk[[v]], effect, fixed = TRUE))
+    rest <- gsub(lk[[v]], "", effect, fixed = TRUE)
+    expect_false(grepl(paste0("\\b", v, "\\b"), rest, perl = TRUE))
+  }
+
+  mod <- Filter(function(r) identical(r$test, "moderation"), res)[[1]]
+  sup <- surveyframe:::sframe_result_supplement(mod)
+  shown <- paste(c(sup$caption, names(sup$table)), collapse = " ")
+  for (v in as.character(unlist(mod$vars))[2:3]) {
+    expect_true(grepl(lk[[v]], shown, fixed = TRUE))
+    rest <- gsub(lk[[v]], "", shown, fixed = TRUE)
+    expect_false(grepl(paste0("\\b", v, "\\b"), rest, perl = TRUE))
+  }
 })

@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "af1ed49de1f4fa9fe434725058e7751091979796ac8353058c01f4cd23d888a9"
+    "value": "868a7258c2dd8a03e24f7957a816f2c43c8b9b96a854e5b18adbc80f9cd91096",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Who attends the most?",
     "version": "1.0.0",
-    "description": "Three groups, a second factor, and a covariate.",
-    "authors": null,
+    "description": "A comparison of engagement across 3 attendee roles, with attendance format as a second factor and age as a covariate.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:44Z"
@@ -36,14 +37,18 @@
       "label": "How old are you?",
       "type": "numeric",
       "required": false,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 18,
+      "slider_max": 99
     },
     {
       "id": "sessions_attended",
       "label": "How many sessions did you attend?",
       "type": "numeric",
       "required": true,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 0,
+      "slider_max": 20
     }
   ],
   "choices": [
@@ -75,8 +80,13 @@
         "group": "attendee_role",
         "outcome": "sessions_attended"
       },
+      "objective": "O1",
+      "hypotheses": {
+        "null": "Mean sessions attended are equal across the 3 roles.",
+        "alternative": "Mean sessions attended differ for at least 1 role."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -86,15 +96,20 @@
     },
     {
       "id": "RQ2",
-      "research_question": "The same question without assuming normality.",
+      "research_question": "Do the 3 attendee roles differ in sessions attended according to a Kruskal-Wallis test?",
       "family": "group_comparison",
       "method": "kruskal_wallis",
       "roles": {
         "group": "attendee_role",
         "outcome": "sessions_attended"
       },
+      "objective": "O1",
+      "hypotheses": {
+        "null": "Sessions attended have the same distribution across roles.",
+        "alternative": "Sessions attended differ in distribution for at least 1 role."
+      },
+      "decision_rule": "Reject H0 if p < .05 on this rank-based test, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -112,8 +127,13 @@
         "factor2": "format",
         "outcome": "sessions_attended"
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "Neither role, format nor their interaction affects sessions attended.",
+        "alternative": "Role, format or their interaction affects sessions attended."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -131,8 +151,13 @@
         "covariates": "age",
         "outcome": "sessions_attended"
       },
+      "objective": "O3",
+      "hypotheses": {
+        "null": "Adjusted for age, mean sessions attended are equal across roles.",
+        "alternative": "Adjusted for age, mean sessions attended differ for at least 1 role."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -142,5 +167,38 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Who attends the most?",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "Organisers suspect students, practitioners and academics engage differently, and need to know whether that holds once format and age are taken into account.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Compare sessions attended across the 3 roles."
+      },
+      {
+        "id": "O2",
+        "text": "Test whether role and format together affect sessions attended."
+      },
+      {
+        "id": "O3",
+        "text": "Test whether the role difference holds once age is adjusted for."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of an industry conference",
+      "method": "stratified",
+      "planned_n": 90
+    }
+  }
 }

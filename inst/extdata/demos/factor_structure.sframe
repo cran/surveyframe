@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "5d0029b9b68b01d53f844ab9813dd5977ae5dca0901cc734701a6770bbe55488"
+    "value": "6f3721ab85ecaa7510cf027934abececdc5e89d598c00fd04f7deb5597b6673d",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
-    "title": "Two things attendees judge",
+    "title": "Employee engagement at work",
     "version": "1.0.0",
-    "description": "Eight items, 2 factors, and whether the data supports that.",
-    "authors": null,
+    "description": "An employee engagement survey of 8 items, written to measure 2 things employees judge: how their work is organised, and the content of their work.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:48Z"
@@ -17,7 +18,7 @@
   "items": [
     {
       "id": "org_1",
-      "label": "The event ran to time.",
+      "label": "My work is planned well in advance.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -26,7 +27,7 @@
     },
     {
       "id": "org_2",
-      "label": "It was easy to find my way around.",
+      "label": "I know where to find what I need to do my job.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -35,7 +36,7 @@
     },
     {
       "id": "org_3",
-      "label": "Staff were helpful.",
+      "label": "My tasks are shared out fairly in my team.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -44,7 +45,7 @@
     },
     {
       "id": "org_4",
-      "label": "The venue suited the event.",
+      "label": "My workplace suits the work I do.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -53,7 +54,7 @@
     },
     {
       "id": "con_1",
-      "label": "The sessions were relevant to my work.",
+      "label": "My work is relevant to my goals.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -62,7 +63,7 @@
     },
     {
       "id": "con_2",
-      "label": "The material went deep enough.",
+      "label": "My work challenges me enough.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -71,7 +72,7 @@
     },
     {
       "id": "con_3",
-      "label": "The speakers knew their subject.",
+      "label": "My work makes good use of my skills.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -80,7 +81,7 @@
     },
     {
       "id": "con_4",
-      "label": "The handouts were useful.",
+      "label": "My work is interesting.",
       "type": "likert",
       "required": false,
       "choice_set": "agree5",
@@ -100,14 +101,14 @@
   "scales": [
     {
       "id": "organisation",
-      "label": "Perceived organisation",
+      "label": "How my work is organised",
       "items": ["org_1", "org_2", "org_3", "org_4"],
       "method": "mean",
       "min_valid": null
     },
     {
       "id": "content",
-      "label": "Perceived content quality",
+      "label": "The content of my work",
       "items": ["con_1", "con_2", "con_3", "con_4"],
       "method": "mean",
       "min_valid": null
@@ -133,8 +134,9 @@
           "con_4"
         ]
       },
+      "objective": "O1",
+      "decision_rule": "Proceed when KMO is .60 or above and Bartlett's test has p < .05.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -144,7 +146,7 @@
     },
     {
       "id": "RQ2",
-      "research_question": "How many factors, and which items load where?",
+      "research_question": "What factor structure do the items form?",
       "family": "measurement",
       "method": "efa_solution",
       "roles": {
@@ -159,8 +161,9 @@
           "con_4"
         ]
       },
+      "objective": "O2",
+      "decision_rule": "Retain the factors parallel analysis supports, and read loadings of .40 or above.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -170,5 +173,34 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Employee engagement at work",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "An organisation's engagement survey assumes 2 dimensions, and it needs to check that its employees' answers support that before reporting 2 scores.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Check that the data are suitable for factor analysis."
+      },
+      {
+        "id": "O2",
+        "text": "Find the factor structure the items form."
+      }
+    ],
+    "sampling": {
+      "population": "Employees of one organisation",
+      "method": "census",
+      "planned_n": 200
+    }
+  }
 }

@@ -1,6 +1,6 @@
 # tests/testthat/test-statistics-runners.R
 #
-# Numeric statistics runners, batch 2 findings 13, 14, 22, 23, 24 and 25, each
+# Numeric statistics runners, each
 # pinned against a reference calculation written here.
 #
 # 13. ANCOVA exported a sequential table with group before the covariates, so
@@ -9,7 +9,7 @@
 # 14. Partial correlation took its p value from an ordinary Pearson test on
 #     n - 2 degrees of freedom while printing n - 2 - k. Spearman ranked the
 #     residuals, where the variables must be ranked before residualising.
-# 22. sample_size_plan() returned 64 or 50 per group for t tests and ANOVA,
+# 22. sframe_sample_size_plan() returned 64 or 50 per group for t tests and ANOVA,
 #     whatever alpha and power were requested, and printed both anyway.
 # 23. The Firth likelihood-ratio statistic was half the reference value.
 # 24. Two-way ANOVA gave the residual row a partial eta squared of 0.5.
@@ -26,7 +26,7 @@ ancova_data <- function(n = 90) {
   data.frame(group = group, cov1 = cov1, cov2 = cov2, y = y)[keep, ]
 }
 
-test_that("13: the ANCOVA group test is adjusted for the covariates", {
+test_that("The ANCOVA group test is adjusted for the covariates", {
   d <- ancova_data()
   res <- sframe_run_ancova(d, list(group = "group", outcome = "y",
                                    covariates = c("cov1", "cov2")))
@@ -39,7 +39,7 @@ test_that("13: the ANCOVA group test is adjusted for the covariates", {
   expect_equal(row$p, ref$`Pr(>F)`[2], tolerance = 1e-8)
 })
 
-test_that("13: the slope check includes an interaction with every covariate", {
+test_that("The slope check includes an interaction with every covariate", {
   d <- ancova_data()
   res <- sframe_run_ancova(d, list(group = "group", outcome = "y",
                                    covariates = c("cov1", "cov2")))
@@ -65,7 +65,7 @@ partial_reference <- function(d, controls, rank_first) {
   list(r = r, df = df, p = 2 * stats::pt(-abs(t), df))
 }
 
-test_that("14: partial Pearson inference uses n - 2 - k degrees of freedom", {
+test_that("Partial Pearson inference uses n - 2 - k degrees of freedom", {
   d <- partial_data()
   res <- sframe_run_partial_correlation(
     d, list(x = "x", y = "y", controls = c("z1", "z2")))
@@ -76,7 +76,7 @@ test_that("14: partial Pearson inference uses n - 2 - k degrees of freedom", {
   expect_equal(res$df, ref$df)
 })
 
-test_that("14: partial Spearman ranks the variables before residualising", {
+test_that("Partial Spearman ranks the variables before residualising", {
   d <- partial_data()
   res <- sframe_run_partial_correlation(
     d, list(x = "x", y = "y", controls = c("z1", "z2")),
@@ -87,41 +87,41 @@ test_that("14: partial Spearman ranks the variables before residualising", {
   expect_equal(res$p, ref$p, tolerance = 1e-10)
 })
 
-test_that("14: an unsupported method is reported", {
+test_that("An unsupported method is reported", {
   res <- sframe_run_partial_correlation(
     partial_data(), list(x = "x", y = "y", controls = "z1"),
     options = list(method = "kendall"))
   expect_false(is.null(res$error))
 })
 
-test_that("22: t-test planning follows alpha, power and effect size", {
-  plan <- sample_size_plan("t_test", d = 0.5, alpha = 0.05, power = 0.80)
+test_that("t-test planning follows alpha, power and effect size", {
+  plan <- sframe_sample_size_plan("t_test", d = 0.5, alpha = 0.05, power = 0.80)
   per_group <- ceiling(stats::power.t.test(delta = 0.5, sd = 1, sig.level = 0.05,
                                            power = 0.80)$n)
   expect_identical(as.integer(plan$estimated_n), as.integer(2 * per_group))
 
   # alpha alone moves the estimate, and to the exact reference value
-  strict_alpha <- sample_size_plan("t_test", d = 0.5, alpha = 0.01, power = 0.80)
+  strict_alpha <- sframe_sample_size_plan("t_test", d = 0.5, alpha = 0.01, power = 0.80)
   ref_alpha <- 2 * ceiling(stats::power.t.test(delta = 0.5, sd = 1, sig.level = 0.01,
                                                power = 0.80)$n)
   expect_identical(as.integer(strict_alpha$estimated_n), as.integer(ref_alpha))
   expect_gt(strict_alpha$estimated_n, plan$estimated_n)
 })
 
-test_that("22: ANOVA planning follows alpha, power and Cohen's f", {
-  plan <- sample_size_plan("anova", f = 0.25, groups = 3L, alpha = 0.05, power = 0.80)
+test_that("ANOVA planning follows alpha, power and Cohen's f", {
+  plan <- sframe_sample_size_plan("anova", f = 0.25, groups = 3L, alpha = 0.05, power = 0.80)
   per_group <- ceiling(stats::power.anova.test(
     groups = 3, between.var = 0.25^2 * 3 / 2, within.var = 1,
     sig.level = 0.05, power = 0.80)$n)
   expect_identical(as.integer(plan$estimated_n), as.integer(3 * per_group))
 })
 
-test_that("22: an assumed effect size is stated", {
-  plan <- sample_size_plan("t_test")
+test_that("An assumed effect size is stated", {
+  plan <- sframe_sample_size_plan("t_test")
   expect_match(paste(plan$warnings, collapse = " "), "0.5")
 })
 
-test_that("23: the Firth likelihood-ratio statistic is twice the log-likelihood gain", {
+test_that("The Firth likelihood-ratio statistic is twice the log-likelihood gain", {
   skip_if_not_installed("logistf")
   set.seed(9)
   d <- data.frame(x = stats::rnorm(40))
@@ -133,7 +133,7 @@ test_that("23: the Firth likelihood-ratio statistic is twice the log-likelihood 
                tolerance = 1e-10)
 })
 
-test_that("24: the residual row of a two-way ANOVA carries no effect size", {
+test_that("The residual row of a two-way ANOVA carries no effect size", {
   set.seed(4)
   d <- data.frame(a = rep(c("x", "y"), 20), b = rep(c("p", "q"), each = 20),
                   y = stats::rnorm(40))
@@ -143,14 +143,14 @@ test_that("24: the residual row of a two-way ANOVA carries no effect size", {
   expect_true(all(!is.na(res$table$partial_eta_sq[res$table$effect != "Residuals"])))
 })
 
-test_that("25: rendered p values keep their precision", {
-  instr <- sf_instrument(title = "Render", components = list(
-    sf_item("g", "Group", "text")))
+test_that("Rendered p values keep their precision", {
+  instr <- sframe_instrument(title = "Render", components = list(
+    sframe_item("g", "Group", "text")))
   instr$analysis_plan <- list(list(id = "b1", research_question = "Q",
                                    variables = "g", test = "frequency",
                                    alpha = 0.05, citations = character(0),
                                    interpretation = "", result = NULL))
-  testthat::local_mocked_bindings(sframe_run_frequency = function(data, vars, weights = NULL) {
+  testthat::local_mocked_bindings(sframe_run_frequency = function(data, vars, weights = NULL, instrument = NULL) {
     list(test = "frequency", apa = "x",
          table = data.frame(effect = c("A", "B", "C"), F = c(9.1, 3.2, 20),
                             p = c(0.004, 0.0437, 0.00001)))
@@ -159,22 +159,22 @@ test_that("25: rendered p values keep their precision", {
   out <- render_results(res, instr, output_file = tempfile(fileext = ".html"))
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
 
-  expect_match(html, "<td>0.004</td>", fixed = TRUE)
-  expect_match(html, "<td>0.044</td>", fixed = TRUE)
-  expect_match(html, "<td>&lt;.001</td>", fixed = TRUE)
+  expect_match(html, "<td class=\"num\">.004</td>", fixed = TRUE)
+  expect_match(html, "<td class=\"num\">.044</td>", fixed = TRUE)
+  expect_match(html, "<td class=\"num\">&lt;.001</td>", fixed = TRUE)
   expect_false(grepl("<td>0</td>", html, fixed = TRUE))
 })
 
 test_that("render_results() puts each value in its own table cell", {
   # htmltools_escape() pastes a vector into one string, so every results table
   # was written with a whole row in a single cell, headers included.
-  instr <- sf_instrument(title = "Cells", components = list(
-    sf_item("g", "Group", "text")))
+  instr <- sframe_instrument(title = "Cells", components = list(
+    sframe_item("g", "Group", "text")))
   instr$analysis_plan <- list(list(id = "b1", research_question = "Q",
                                    variables = "g", test = "frequency",
                                    alpha = 0.05, citations = character(0),
                                    interpretation = "", result = NULL))
-  testthat::local_mocked_bindings(sframe_run_frequency = function(data, vars, weights = NULL) {
+  testthat::local_mocked_bindings(sframe_run_frequency = function(data, vars, weights = NULL, instrument = NULL) {
     list(test = "frequency", apa = "x",
          table = data.frame(level = c("a", "b"), n = c(9, 12)))
   })
@@ -182,7 +182,8 @@ test_that("render_results() puts each value in its own table cell", {
   out <- render_results(res, instr, output_file = tempfile(fileext = ".html"))
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
 
-  expect_match(html, "<th>level</th><th>n</th>", fixed = TRUE)
-  expect_match(html, "<tr><td>a</td><td>9</td></tr>", fixed = TRUE)
-  expect_match(html, "<tr><td>b</td><td>12</td></tr>", fixed = TRUE)
+  # A column of numbers is set flush right (class num), the words flush left.
+  expect_match(html, "<th>Level</th><th class=\"num\"><em>n</em></th>", fixed = TRUE)
+  expect_match(html, "<tr><td>a</td><td class=\"num\">9</td></tr>", fixed = TRUE)
+  expect_match(html, "<tr><td>b</td><td class=\"num\">12</td></tr>", fixed = TRUE)
 })

@@ -1,13 +1,13 @@
 # git_link.R
 #
 # A content hash identifies an instrument's content. It gives no diff, author,
-# timestamp or reason for a change. Git records those, so link_git_commit()
+# timestamp or reason for a change. Git records those, so sframe_link_git_commit()
 # points at Git. Given the tracked file's path, it also compares the instrument
 # with the file as committed, and reports that comparison as `verified`.
 # Without a path it is a pointer to HEAD and nothing more.
 #
 # Git is optional. No package here depends on it existing, and it is not a
-# hard or Suggests dependency -- link_git_commit() shells out with system2()
+# hard or Suggests dependency -- sframe_link_git_commit() shells out with system2()
 # and degrades to an informative, non-error return value when git is
 # unavailable or the path isn't a repository, so the rest of the package
 # works identically whether or not the researcher uses git at all.
@@ -48,8 +48,7 @@ sframe_git_run <- function(args, repo_path) {
 #'
 #' Git is entirely optional. When `repo_path` is not inside a Git
 #' repository, or the `git` executable is not on the `PATH`, this returns a
-#' clear, non-error result with `linked = FALSE` rather than aborting --
-#' the rest of surveyframe never requires Git.
+#' result with `linked = FALSE`, and the call still succeeds. The rest of surveyframe never requires Git.
 #'
 #' @param instrument An `sframe` object.
 #' @param repo_path Character. Path to check for a Git repository. Defaults
@@ -60,16 +59,17 @@ sframe_git_run <- function(args, repo_path) {
 #'
 #' @return A list with `linked` (logical), and when `linked` is `TRUE`,
 #'   `commit` (the full commit SHA), `message` (the commit's subject line),
-#'   `path`, and `verified` (logical). `reason` explains an unlinked result
+#'   `path` and `verified` (logical). `reason` explains an unlinked result
 #'   (`"git not found"` or `"not a git repository"`) or an unverified one.
 #' @export
 #' @seealso [amend_sframe()], [write_sframe()]
 #'
 #' @examples
-#' item  <- sf_item("q1", "How satisfied are you?", type = "text")
-#' instr <- sf_instrument("Demo", components = list(item))
-#' link_git_commit(instr, repo_path = tempdir())
-link_git_commit <- function(instrument, repo_path = ".", path = NULL) {
+#' item  <- sframe_item("q1", "How satisfied are you?", type = "text")
+#' instr <- sframe_instrument("Demo", components = list(item))
+#' sframe_link_git_commit(instr, repo_path = tempdir())
+#' @family Amendments functions
+sframe_link_git_commit <- function(instrument, repo_path = ".", path = NULL) {
   sframe_check_instrument(instrument)
 
   if (!sframe_git_available()) {
@@ -107,9 +107,15 @@ link_git_commit <- function(instrument, repo_path = ".", path = NULL) {
   stored <- tryCatch(
     jsonlite::fromJSON(committed$output, simplifyVector = FALSE)$hash$value,
     error = function(e) NULL)
-  current <- sframe_hash_value(as_sframe(validate_sframe(instrument, strict = TRUE)))
+  checked <- as_sframe(validate_sframe(instrument, strict = TRUE))
+  current <- sframe_hash_value(checked)
   if (identical(stored, current)) {
     out$verified <- TRUE
+  } else if (is.character(stored) && length(stored) == 1L &&
+             stored %in% sframe_old_form_values(function() sframe_hash_value(checked))) {
+    # Committed with a hash in the 0.4.3 development form or an earlier one.
+    out$verified <- TRUE
+    sframe_inform_locale_order(paste0("'", path, "' as committed at HEAD"))
   } else {
     out$reason <- sprintf("the instrument differs from '%s' as committed at HEAD", path)
   }

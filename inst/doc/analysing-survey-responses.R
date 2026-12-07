@@ -1,4 +1,8 @@
 ## ----setup, include = FALSE---------------------------------------------------
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -20,7 +24,7 @@ results_table <- function(results) {
 }
 
 ## ----load---------------------------------------------------------------------
-demo      <- sframe_demo_data()
+demo      <- sframe_demo("tourism_services")
 instr     <- demo$instrument
 responses <- demo$responses
 
@@ -39,12 +43,14 @@ responses <- read_responses(
 dim(responses)
 
 ## ----screening----------------------------------------------------------------
-mr <- missing_data_report(responses, instr)
-kable(as.data.frame(mr), digits = 2,
+mr <- sframe_missing_data_results(responses, instr)
+mr_items <- as.data.frame(mr)[, c("variable", "missing_n", "missing_prop", "valid_n")]
+mr_items$missing_prop <- 100 * mr_items$missing_prop
+kable(mr_items, digits = 1, row.names = FALSE,
       col.names = c("Variable", "Missing (n)", "Missing (%)", "Valid (n)"),
       caption = "Item-level missingness")
 
-qr <- quality_report(
+qr <- sframe_quality_results(
   responses, instr,
   respondent_id = "respondent_id",
   submitted_at  = "submitted_at",
@@ -78,21 +84,21 @@ for (s in score_cols) {
 par(op)
 
 ## ----assumptions--------------------------------------------------------------
-assumption_report(
+sframe_assumption_results(
   scored,
   predictors = c("digital_marketing", "service_quality", "sustainability"),
   outcome    = "satisfaction"
 )
 
 ## ----plan---------------------------------------------------------------------
-sf_plan(instr) <- list(
+sframe_plan(instr) <- list(
   list(id = "RQ1",
        research_question = "Is digital marketing perception associated with satisfaction?",
        family = "association", method = "correlation_pearson",
        roles = list(x = "digital_marketing", y = "satisfaction"),
        options = list(alpha = 0.05)),
   list(id = "RQ2",
-       research_question = "Do the three perception scales predict satisfaction?",
+       research_question = "Do the 3 perception scales predict satisfaction?",
        family = "regression", method = "regression_linear",
        roles = list(predictors = c("digital_marketing", "service_quality", "sustainability"),
                     dependent = "satisfaction"),

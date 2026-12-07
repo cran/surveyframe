@@ -3,7 +3,7 @@ lang: en-GB
 title: "Building a survey instrument: questions, plan, and model"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Building a survey instrument: questions, plan, and model}
+  %\VignetteIndexEntry{05 Building a survey instrument: questions, plan, and model}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -46,14 +46,14 @@ Choice sets define reusable response options. Items reference them through
 `choice_set`.
 
 ```{r choices}
-likert5 <- sf_choices(
+likert5 <- sframe_choice_set(
   "likert5",
   values = 1:5,
   labels = c("Strongly disagree", "Disagree",
              "Neither agree nor disagree", "Agree", "Strongly agree")
 )
 
-visitor <- sf_choices("visitor", c("first_time", "repeat"),
+visitor <- sframe_choice_set("visitor", c("first_time", "repeat"),
                       c("First-time visitor", "Repeat visitor"))
 ```
 
@@ -65,37 +65,37 @@ stable, because response columns reuse them and the analysis plan refers to
 them. These items measure perceived value (DMPV) and tourist satisfaction (TS).
 
 ```{r items}
-intro <- sf_item(
+intro <- sframe_item(
   "intro", "About your trip",
   type          = "section_break",
   section_intro = "Please rate your experience of digital booking and your visit."
 )
 
-dmpv_1 <- sf_item("dmpv_1", "The destination's online content was trustworthy.",
+dmpv_1 <- sframe_item("dmpv_1", "The destination's online content was trustworthy.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "DMPV")
-dmpv_2 <- sf_item("dmpv_2", "The online information was consistent across platforms.",
+dmpv_2 <- sframe_item("dmpv_2", "The online information was consistent across platforms.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "DMPV")
-dmpv_3 <- sf_item("dmpv_3", "The digital channels offered good value for money.",
+dmpv_3 <- sframe_item("dmpv_3", "The digital channels offered good value for money.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "DMPV")
-dmpv_4 <- sf_item("dmpv_4", "I was aware of the destination through digital channels.",
+dmpv_4 <- sframe_item("dmpv_4", "I was aware of the destination through digital channels.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "DMPV")
 
-ts_1 <- sf_item("ts_1", "The trip met my expectations.",
+ts_1 <- sframe_item("ts_1", "The trip met my expectations.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "TS")
-ts_2 <- sf_item("ts_2", "My overall travel experience was satisfying.",
+ts_2 <- sframe_item("ts_2", "My overall travel experience was satisfying.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "TS")
-ts_3 <- sf_item("ts_3", "I felt comfortable at the destination.",
+ts_3 <- sframe_item("ts_3", "I felt comfortable at the destination.",
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "TS")
 
-visitor_type <- sf_item("visitor_type", "I am a",
+visitor_type <- sframe_item("visitor_type", "I am a",
   type = "single_choice", required = TRUE, choice_set = "visitor")
 
-repeat_change <- sf_item(
+repeat_change <- sframe_item(
   "repeat_change", "What changed most since your previous visit?",
   type = "textarea", required = FALSE
 )
 
-attention <- sf_item("attention", "For quality control, please select Agree.",
+attention <- sframe_item("attention", "For quality control, please select Agree.",
   type = "single_choice", required = TRUE, choice_set = "likert5")
 ```
 
@@ -105,10 +105,10 @@ A scale records item membership, the scoring method, any reverse-coded items,
 and the minimum number of valid items needed to compute a score.
 
 ```{r scales}
-dmpv <- sf_scale("DMPV", "Digital marketing perceived value",
+dmpv <- sframe_scale("DMPV", "Digital marketing perceived value",
   items = c("dmpv_1", "dmpv_2", "dmpv_3", "dmpv_4"), method = "mean", min_valid = 3)
 
-ts <- sf_scale("TS", "Tourist satisfaction",
+ts <- sframe_scale("TS", "Tourist satisfaction",
   items = c("ts_1", "ts_2", "ts_3"), method = "mean", min_valid = 2)
 ```
 
@@ -117,7 +117,7 @@ ts <- sf_scale("TS", "Tourist satisfaction",
 Checks keep the quality-control logic with the instrument.
 
 ```{r checks}
-attention_check <- sf_check(
+attention_check <- sframe_attention_check(
   id = "attention_agree", item_id = "attention", type = "attention",
   pass_values = 4, fail_action = "flag", label = "Instructional attention check"
 )
@@ -130,7 +130,7 @@ follow-up, not an item from a shared scale, or groups may receive
 different versions of the scale being compared.
 
 ```{r branch}
-repeat_branch <- sf_branch(
+repeat_branch <- sframe_branch(
   item_id    = "repeat_change",
   depends_on = "visitor_type",
   operator   = "==",
@@ -141,8 +141,8 @@ repeat_branch <- sf_branch(
 
 ## The analysis plan
 
-Each block binds a research question to a technique and to the variables that
-fill each role. A reliability check expects `items`. A group comparison expects
+Each entry binds a research question to a method and to the variables named
+in its `roles`. A reliability check expects `items`. A group comparison expects
 a `group` and an `outcome`.
 
 ```{r plan}
@@ -159,12 +159,12 @@ analysis_plan <- list(
 
 ## Assemble the instrument
 
-`sf_instrument()` takes the questions through `components` and the research
+`sframe_instrument()` takes the questions through `components` and the research
 design through `analysis_plan` and `models`. The model is added with
-`add_model()`, which checks each indicator against the instrument items.
+`sframe_add_model()`, which checks each indicator against the instrument items.
 
 ```{r assemble}
-instr <- sf_instrument(
+instr <- sframe_instrument(
   title       = "Digital marketing study (teaching slice)",
   version     = "1.0.0",
   description = "A slice of the published Thailand study for teaching the constructors.",
@@ -179,17 +179,17 @@ instr <- sf_instrument(
   analysis_plan = analysis_plan
 )
 
-ts_model <- sf_model(
+ts_model <- sframe_model_spec(
   id    = "ts_cfa",
   label = "Satisfaction measurement model",
   type  = "cfa",
   constructs = list(
-    sf_construct("DMPV", "Perceived value", c("dmpv_1", "dmpv_2", "dmpv_3", "dmpv_4")),
-    sf_construct("TS",   "Tourist satisfaction", c("ts_1", "ts_2", "ts_3"))
+    sframe_construct("DMPV", "Perceived value", c("dmpv_1", "dmpv_2", "dmpv_3", "dmpv_4")),
+    sframe_construct("TS",   "Tourist satisfaction", c("ts_1", "ts_2", "ts_3"))
   )
 )
 
-instr <- add_model(instr, ts_model)
+instr <- sframe_add_model(instr, ts_model)
 ```
 
 ## Validate the instrument
@@ -203,8 +203,8 @@ validate_sframe(instr, strict = FALSE)
 
 ```{r validate-explore}
 validation <- validate_sframe(instr, strict = FALSE)
-sf_is_valid(validation)
-sf_problems(validation)
+sframe_is_valid(validation)
+sframe_problems(validation)
 ```
 
 In production, strict validation stops with a structured error when anything
@@ -213,8 +213,59 @@ validated stamp set.
 
 ```{r strict}
 instr <- as_sframe(validate_sframe(instr))
-sf_meta(instr)$validated
+sframe_meta(instr)$validated
 ```
+
+## Cite the sources the instrument draws on
+
+An instrument rests on published work: the source of each scale, and the
+method behind each research question. `sframe_reference()` records a work as CSL-JSON,
+the format Zotero, Mendeley and pandoc share, and `cited_by` says where the
+instrument cites it: `"instrument"` as a whole, or `"item:<id>"`,
+`"scale:<id>"`, `"plan:<research question id>"` or `"model:<id>"`.
+
+```{r references}
+cronbach <- sframe_reference(
+  id = "cronbach_1951",
+  title = "Coefficient alpha and the internal structure of tests",
+  author = "Cronbach, L. J.", year = 1951,
+  container = "Psychometrika", volume = "16", issue = "3", pages = "297-334",
+  cited_by = "plan:M1"
+)
+```
+
+A reference copied from Google Scholar, Zotero or a journal page arrives as
+BibTeX, and `read_bibtex()` reads it with base R alone.
+
+```{r bibtex}
+likert <- read_bibtex(text = "@article{likert_1932,
+  author  = {Likert, Rensis},
+  title   = {A technique for the measurement of attitudes},
+  journal = {Archives of Psychology},
+  year    = {1932}, volume = {22}, number = {140}, pages = {1--55}
+}", cited_by = "instrument")
+
+instr <- sframe_add_references(instr, cronbach, likert)
+names(sframe_get_references(instr))
+names(sframe_get_references(instr, cited_by = "plan:M1"))
+```
+
+`validate_sframe()` checks that every key is unique and that each `cited_by`
+target exists. The references travel inside the `.sframe` file. Citing a
+source is disclosure, outside the design, so the content hash that
+`amend_sframe()` records leaves `references` out, and a source can be added
+to a published instrument directly.
+
+`render_report()` cites each work in text, as author and year, and lists every
+work once, in a References section at the end. That list holds the
+instrument's own references and the references of every method the plan
+ran, formatted by pandoc in APA 7th edition, which ships with the package, or
+in any Citation Style Language file given as `csl = `. A written
+interpretation can cite a work as `[@key]`, and `references = ` adds works
+cited there. `render_results()` lists its references once at the end in the
+same way. In SurveyBuilder, the References tab of Survey settings takes
+pasted BibTeX or a typed reference, and SurveyStudio has a References
+screen that does the same.
 
 ## Write and read `.sframe` files
 
@@ -227,9 +278,10 @@ write_sframe(instr, path, overwrite = TRUE)
 
 loaded <- read_sframe(path)
 inherits(loaded, "sframe")
-sf_meta(loaded)$title
-length(sf_plan(loaded))
+sframe_meta(loaded)$title
+length(sframe_plan(loaded))
 length(loaded$models)
+length(sframe_get_references(loaded))
 ```
 
 ## GUI option
@@ -239,5 +291,5 @@ saves a `.sframe` file for use in R.
 
 ```{r gui, eval = FALSE}
 launch_builder()
-launch_builder_demo(open = FALSE)
+launch_builder(demo = "input_types", open = FALSE)
 ```

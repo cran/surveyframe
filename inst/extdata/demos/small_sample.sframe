@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "46b94f9a882b9fafdc4b9c67c38bbcd7731e7936399804a1e56ca6e22c8b9772"
+    "value": "9e62dde6a6a15521306555e7dbc4f91005c71f653f282613b0222c870b1ea255",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "A pilot with 18 attendees",
     "version": "1.0.0",
-    "description": "What a defensible answer looks like when n is below 30.",
-    "authors": null,
+    "description": "A pilot study with 18 participants, answering the main study's questions with methods suited to a small sample.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:55Z"
@@ -28,7 +29,9 @@
       "label": "How many sessions did you attend?",
       "type": "numeric",
       "required": true,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 0,
+      "slider_max": 20
     },
     {
       "id": "will_return",
@@ -68,8 +71,13 @@
         "group": "format",
         "outcome": "sessions_attended"
       },
+      "objective": "O1",
+      "hypotheses": {
+        "null": "Sessions attended have the same distribution in both formats.",
+        "alternative": "Sessions attended tend to be higher in one format."
+      },
+      "decision_rule": "Reject H0 if p < .05 on this rank-based test, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -86,8 +94,13 @@
         "row": "format",
         "column": "will_return"
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "Format and returning are independent.",
+        "alternative": "Format and returning are associated."
+      },
+      "decision_rule": "Reject H0 if the exact p < .05.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -104,8 +117,13 @@
         "predictors": "sessions_attended",
         "dependent": "will_return"
       },
+      "objective": "O3",
+      "hypotheses": {
+        "null": "Sessions attended do not change the odds of returning.",
+        "alternative": "Sessions attended change the odds of returning."
+      },
+      "decision_rule": "Reject H0 if the penalised likelihood p < .05, and report the odds ratio with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -115,5 +133,38 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "A pilot with 18 attendees",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "Before a full study, a pilot must show whether the main comparisons are worth testing, with too few people for large-sample methods.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Compare the 2 formats on sessions attended."
+      },
+      {
+        "id": "O2",
+        "text": "Test whether format is associated with returning."
+      },
+      {
+        "id": "O3",
+        "text": "Test whether sessions attended predict returning."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of a pilot event",
+      "method": "convenience",
+      "planned_n": 18
+    }
+  }
 }

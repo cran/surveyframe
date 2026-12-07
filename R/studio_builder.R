@@ -6,12 +6,13 @@ sframe_builder_as_choice <- function(choice) {
     return(choice)
   }
 
-  sf_choices(
+  sframe_choice_set(
     id = choice$id,
     values = choice$values,
     labels = choice$labels,
     allow_other = isTRUE(choice$allow_other),
-    randomise = isTRUE(choice$randomise)
+    randomise = isTRUE(choice$randomise),
+    ordered = isTRUE(choice$ordered)
   )
 }
 
@@ -20,16 +21,16 @@ sframe_builder_as_item <- function(item) {
     return(item)
   }
 
-  # Every field sf_item() accepts is forwarded. A hand-kept list of fields
+  # Every field sframe_item() accepts is forwarded. A hand-kept list of fields
   # dropped date limits, comparison items and the comparison scale, and would
-  # drop any field added to sf_item() later.
-  fields <- intersect(names(item), names(formals(sf_item)))
+  # drop any field added to sframe_item() later.
+  fields <- intersect(names(item), names(formals(sframe_item)))
   args <- item[fields]
   args <- args[!vapply(args, is.null, logical(1))]
   args$type <- args$type %||% "text"
   args$required <- isTRUE(item$required)
   args$reverse <- isTRUE(item$reverse)
-  do.call(sf_item, args)
+  do.call(sframe_item, args)
 }
 
 # Applies the fields SurveyStudio's item form holds to an existing item,
@@ -43,6 +44,7 @@ sframe_builder_update_item <- function(existing, edits) {
   type_fields <- list(
     matrix = "matrix_items",
     slider = c("slider_min", "slider_max", "slider_step"),
+    numeric = c("slider_min", "slider_max"),
     rating = c("rating_max", "rating_icon"),
     date = c("date_min", "date_max"),
     section_break = "section_intro",
@@ -65,7 +67,7 @@ sframe_builder_as_scale <- function(scale) {
     return(scale)
   }
 
-  sf_scale(
+  sframe_scale(
     id = scale$id,
     label = scale$label,
     items = scale$items %||% character(0),
@@ -81,7 +83,7 @@ sframe_builder_as_branch <- function(branch) {
     return(branch)
   }
 
-  sf_branch(
+  sframe_branch(
     item_id = branch$item_id,
     depends_on = branch$depends_on,
     operator = branch$operator %||% "==",
@@ -95,7 +97,7 @@ sframe_builder_as_check <- function(check) {
     return(check)
   }
 
-  sf_check(
+  sframe_attention_check(
     id = check$id,
     item_id = check$item_id,
     type = check$type %||% "attention",
@@ -110,11 +112,12 @@ sframe_builder_as_check <- function(check) {
 #'
 #' @return A list containing empty metadata, choice, item, scale, branching,
 #'   and check collections suitable for SurveyStudio.
-#' @export
+#' @noRd
 #' @examples
 #' state <- sframe_builder_empty_state()
 #' state$meta$title
 #' length(state$items)
+#' @family SurveyStudio helpers
 sframe_builder_empty_state <- function() {
   list(
     meta = list(
@@ -132,7 +135,8 @@ sframe_builder_empty_state <- function() {
     analysis_plan = list(),
     models = list(),
     render = list(),
-    designs = list()
+    designs = list(),
+    references = list()
   )
 }
 
@@ -142,12 +146,13 @@ sframe_builder_empty_state <- function() {
 #'
 #' @return A builder state list. Component classes are restored so the state
 #'   can be edited or validated by SurveyStudio.
-#' @export
+#' @noRd
 #' @examples
-#' demo <- sframe_demo_data()
+#' demo <- sframe_demo("likert_scale")
 #' state <- sframe_builder_state_from_instrument(demo$instrument)
 #' length(state$items)
 #' length(state$scales)
+#' @family SurveyStudio helpers
 sframe_builder_state_from_instrument <- function(instrument = NULL) {
   if (is.null(instrument)) {
     return(sframe_builder_empty_state())
@@ -180,13 +185,19 @@ sframe_builder_state_from_instrument <- function(instrument = NULL) {
     # Carried through so a round trip via the builder (any observer or flow
     # that rebuilds rv$instrument from rv$builder, e.g. SurveyStudio's
     # standing draft_result() sync) does not silently drop a previously
-    # disclosed amendment log. sf_instrument() itself takes no amendments
+    # disclosed amendment log. sframe_instrument() itself takes no amendments
     # argument; it is reattached after composing, in
     # sframe_builder_compose_instrument().
     amendments = instrument$amendments %||% list(),
     # Conjoint designs have no Studio editor, and are carried through untouched
     # so a rebuild keeps them. They were dropped here.
     designs = instrument$designs %||% list(),
+    # References too, edited on Studio's References screen. The rebuild
+    # dropped them, and since the amendment hash leaves references out,
+    # nothing refused the export that lost them.
+    references = instrument$references %||% list(),
+    # The study is edited in the builder, and kept through a rebuild.
+    study = instrument$study,
     # What the instrument was when read from a file, reattached on compose, so
     # a Studio edit of a loaded file is still recognised as a revision.
     origin = attr(instrument, "sframe_origin")
@@ -205,6 +216,8 @@ sframe_builder_compose_instrument <- function(
     render = list(),
     amendments = list(),
     designs = list(),
+    references = list(),
+    study = NULL,
     origin = NULL
 ) {
   choices <- lapply(choices, sframe_builder_as_choice)
@@ -236,26 +249,28 @@ sframe_builder_compose_instrument <- function(
     })
   }
 
-  instrument <- sf_instrument(
+  instrument <- sframe_instrument(
     title = meta$title %||% "Untitled Survey",
     version = meta$version %||% "0.1.0",
     description = meta$description %||% NULL,
     authors = meta$authors %||% NULL,
     languages = meta$languages %||% "en",
     components = c(choices, items, scales, branching, checks,
-                   designs %||% list()),
+                   designs %||% list(),
+                   sframe_flatten_references(list(references %||% list()))),
     analysis_plan = analysis_plan,
     models = models,
-    render = render %||% list()
+    render = render %||% list(),
+    study = study
   )
 
-  # sf_instrument() stamps a fresh created_at, which is right for a new
+  # sframe_instrument() stamps a fresh created_at, which is right for a new
   # instrument and wrong for one being rebuilt from an existing state.
   if (!is.null(meta$created_at)) {
     instrument$meta$created_at <- as.character(meta$created_at)[1]
   }
 
-  # sf_instrument() has no amendments argument (see its own definition); a
+  # sframe_instrument() has no amendments argument (see its own definition); a
   # freshly built instrument legitimately has none, but one round-tripped
   # through the builder from an already-amended instrument must keep its
   # disclosed history rather than silently losing it here.
@@ -285,30 +300,33 @@ sframe_builder_revision_problem <- function(instrument) {
 #'
 #' @param meta List of instrument metadata.
 #' @param choices,items,scales,branching,checks Lists of draft components.
-#' @param analysis_plan List of draft analysis-plan blocks.
+#' @param analysis_plan List of draft research questions.
 #' @param models List of draft model specifications.
 #' @param render List of rendering settings (welcome, header/logo, thankyou,
 #'   theme) carried from the loaded instrument so previews and exports match.
-#' @param amendments List of previously disclosed amendment entries, carried
+#' @param amendments List of previously recorded amendment entries, carried
 #'   through unchanged so a draft round trip does not drop them.
 #' @param designs List of conjoint designs, carried through unchanged, since
 #'   Studio has no editor for them.
+#' @param references List of [sframe_reference()] records, as edited on Studio's
+#'   References screen.
 #' @param origin The load record of an instrument read with [read_sframe()],
 #'   from the builder state, or `NULL`. Carried onto the draft so an edit of a
 #'   loaded file is recognised as a revision.
 #'
 #' @return A list with `valid`, `problems`, `instrument`, and
 #'   `revision_problem`: the reason [write_sframe()] would refuse the draft as
-#'   an undisclosed revision, or `NULL`.
-#' @export
+#'   a change not recorded as an amendment, or `NULL`.
+#' @noRd
 #' @examples
-#' demo  <- sframe_demo_data()
+#' demo  <- sframe_demo("likert_scale")
 #' state <- sframe_builder_state_from_instrument(demo$instrument)
 #' draft <- sframe_builder_validate_draft(
 #'   meta = state$meta, choices = state$choices, items = state$items,
 #'   scales = state$scales, branching = state$branching, checks = state$checks
 #' )
 #' draft$valid
+#' @family SurveyStudio helpers
 sframe_builder_validate_draft <- function(
     meta,
     choices = list(),
@@ -321,6 +339,8 @@ sframe_builder_validate_draft <- function(
     render = list(),
     amendments = list(),
     designs = list(),
+    references = list(),
+    study = NULL,
     origin = NULL
 ) {
   instrument <- sframe_builder_compose_instrument(
@@ -335,6 +355,8 @@ sframe_builder_validate_draft <- function(
     render = render,
     amendments = amendments,
     designs = designs,
+    references = references,
+    study = study,
     origin = origin
   )
 
@@ -358,7 +380,7 @@ sframe_builder_validate_draft <- function(
   if (length(dup_choices) > 0) {
     problems <- c(
       problems,
-      paste0("Duplicate choice set IDs: ", paste(unique(dup_choices), collapse = ", "))
+      paste0("Duplicate answer option set IDs: ", paste(unique(dup_choices), collapse = ", "))
     )
   }
 

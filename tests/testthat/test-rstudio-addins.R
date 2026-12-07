@@ -6,7 +6,7 @@
 #
 # That last one is the point of the file. The implementation guide's original
 # skeleton was written against an API that no longer exists: it passed id =
-# to sf_instrument(), called the component list items =, and handed sf_item()
+# to sframe_instrument(), called the component list items =, and handed sframe_item()
 # an inline choices = argument. A skeleton that does not build a valid
 # instrument is worse than no skeleton, because it teaches the wrong shape to
 # whoever reaches for it first.
@@ -18,10 +18,10 @@ test_that("every binding named in addins.dcf exists as a function", {
   entries <- read.dcf(dcf)
   bindings <- as.character(entries[, "Binding"])
 
-  expect_length(bindings, 4)
+  expect_length(bindings, 5)
   expect_setequal(bindings, c("addin_launch_builder", "addin_launch_studio",
                               "addin_launch_dashboard",
-                              "addin_insert_skeleton"))
+                              "addin_insert_skeleton", "addin_try_demo"))
   for (b in bindings) {
     expect_true(is.function(get(b, envir = asNamespace("surveyframe"))),
                 info = b)
@@ -60,12 +60,30 @@ test_that("the skeleton uses the current constructor API, not the stale one", {
 
   # the shapes the guide's version got wrong
   expect_no_match(sk, "id\\s*=\\s*\"my_study\"")
-  expect_no_match(sk, "items\\s*=\\s*list\\(\\s*sf_item")
-  expect_no_match(sk, "choices\\s*=\\s*sf_choices")
+  expect_no_match(sk, "items\\s*=\\s*list\\(\\s*sframe_item")
+  expect_no_match(sk, "choices\\s*=\\s*sframe_choice_set")
 
   # and the shapes it should use
   expect_match(sk, "components  = list(", fixed = TRUE)
   expect_match(sk, "choice_set = \"agree5\"", fixed = TRUE)
+})
+
+test_that("the skeleton declares the study and links each research question to an objective", {
+  # The starter models the whole design: problem statement, objectives,
+  # sampling, and research questions that each serve an objective.
+  sk <- surveyframe:::sframe_addin_skeleton()
+  env <- new.env(parent = asNamespace("surveyframe"))
+  eval(parse(text = sk), envir = env)
+  inst <- get("instrument", envir = env)
+  s <- sframe_get_study(inst)
+  expect_true(nzchar(s$problem))
+  ids <- vapply(s$objectives, function(o) o$id, character(1))
+  expect_identical(ids, c("O1", "O2"))
+  expect_true(s$sampling$method %in% sframe_sampling_methods())
+  served <- vapply(inst$analysis_plan, function(b) b$objective, character(1))
+  expect_setequal(served, ids)
+  v <- validate_sframe(inst, strict = FALSE)
+  expect_length(v$notes, 0)
 })
 
 test_that("the skeleton round-trips through write and read", {
@@ -88,7 +106,8 @@ test_that("the add-ins fail soft when rstudioapi is unavailable", {
     .package = "surveyframe"
   )
   for (fn in c("addin_launch_builder", "addin_launch_studio",
-               "addin_launch_dashboard", "addin_insert_skeleton")) {
+               "addin_launch_dashboard", "addin_insert_skeleton",
+               "addin_try_demo")) {
     f <- get(fn, envir = asNamespace("surveyframe"))
     expect_null(f(), info = fn)
   }
@@ -141,7 +160,8 @@ test_that("with rstudioapi installed but RStudio absent, each add-in stops with 
   local_rstudio(available = FALSE)
   calls <- local_launchers()
   for (fn in c("addin_launch_builder", "addin_launch_studio",
-               "addin_launch_dashboard", "addin_insert_skeleton")) {
+               "addin_launch_dashboard", "addin_insert_skeleton",
+               "addin_try_demo")) {
     f <- get(fn, envir = asNamespace("surveyframe"))
     msgs <- testthat::capture_messages(res <- f())
     expect_null(res, info = fn)
@@ -151,16 +171,19 @@ test_that("with rstudioapi installed but RStudio absent, each add-in stops with 
   expect_length(ls(calls), 0)
 })
 
-test_that("the builder and workspace add-ins open the right tool", {
+test_that("Build a new questionnaire opens Studio on Design, and Open a questionnaire opens Studio", {
   local_rstudio()
   calls <- local_launchers()
   addin_launch_builder()
+  expect_identical(ls(calls), "studio")
+  expect_identical(calls$studio, list(screen = "design"))
+  rm("studio", envir = calls)
   addin_launch_studio()
-  expect_setequal(ls(calls), c("builder", "studio"))
+  expect_identical(ls(calls), "studio")
   expect_length(calls$studio, 0)
 })
 
-test_that("Analyse an existing instrument opens Studio on the responses screen", {
+test_that("Analyse a saved questionnaire opens Studio on the responses screen", {
   path <- skeleton_file()
   local_rstudio(select = function(...) path)
   calls <- local_launchers()
@@ -255,20 +278,24 @@ test_that("the menu copy names what each add-in does", {
                                                 stringsAsFactors = FALSE)),
                           entries[, "Binding"])
   expect_identical(copy$addin_launch_builder, c(
-    "surveyframe: Design an instrument",
-    "Open the client-side SurveyBuilder to design a questionnaire and analysis plan."))
+    "surveyframe: Build a new questionnaire",
+    "Open SurveyStudio on the Design screen with an empty questionnaire, to build the questions and the analysis plan."))
   expect_identical(copy$addin_launch_studio, c(
-    "surveyframe: Open analysis workspace",
-    "Open SurveyStudio to preview an instrument, load responses, run analyses, and export reports."))
+    "surveyframe: Open a questionnaire",
+    "Open SurveyStudio on Open Questionnaire, to choose a saved .sframe file and take it through the 5 stages."))
   expect_identical(copy$addin_launch_dashboard, c(
-    "surveyframe: Analyse an existing instrument",
-    "Choose an .sframe file and open SurveyStudio at the response-loading step."))
+    "surveyframe: Analyse a saved questionnaire",
+    "Choose an .sframe file and open SurveyStudio on the Responses screen with it loaded."))
   expect_identical(copy$addin_insert_skeleton, c(
-    "surveyframe: Insert starter instrument",
-    "Insert a valid questionnaire, scale, and reliability-plan template in the active R script."))
+    "surveyframe: Insert starter questionnaire",
+    "Insert a valid questionnaire template in the active R script, with its study, objectives, scale and 2 research questions."))
   # SurveyBuilder is a client-side HTML page, not a Shiny app.
   expect_false(any(grepl("Shiny HTML", entries[, "Description"], fixed = TRUE)))
   expect_true(all(startsWith(entries[, "Name"], "surveyframe: ")))
+  # The menu follows the SurveyStudio page: try a demo first, then build,
+  # open, analyse, and the R template last.
+  expect_identical(unname(entries[, "Binding"]), c("addin_try_demo", "addin_launch_builder",
+    "addin_launch_studio", "addin_launch_dashboard", "addin_insert_skeleton"))
 })
 
 test_that("the starter instrument shows the next steps without taking them", {
@@ -292,4 +319,39 @@ test_that("no file outside R/rstudio_addins.R calls rstudioapi", {
       any(grepl("rstudioapi::", readLines(f, warn = FALSE), fixed = TRUE))
   }, src)
   expect_length(offenders, 0)
+})
+
+test_that("Try a demo opens the chosen demo in Studio on the Design screen", {
+  local_rstudio()
+  calls <- local_launchers()
+  picked <- NULL
+  testthat::local_mocked_bindings(
+    select.list = function(choices, ...) {
+      picked <<- choices
+      grep("^two_group: ", choices, value = TRUE)
+    },
+    .package = "utils"
+  )
+  addin_try_demo()
+  expect_length(picked, nrow(sframe_list_demos()))
+  expect_identical(ls(calls), "studio")
+  expect_identical(calls$studio$demo, "two_group")
+  expect_identical(calls$studio$screen, "design")
+})
+
+test_that("cancelling Try a demo opens nothing and says nothing", {
+  local_rstudio()
+  calls <- local_launchers()
+  testthat::local_mocked_bindings(select.list = function(...) "",
+                                  .package = "utils")
+  expect_silent(res <- addin_try_demo())
+  expect_null(res)
+  expect_length(ls(calls), 0)
+})
+
+test_that("every demo Try a demo offers loads", {
+  for (name in unname(surveyframe:::sframe_addin_demo_choices())) {
+    d <- sframe_demo(name)
+    expect_s3_class(d$instrument, "sframe")
+  }
 })

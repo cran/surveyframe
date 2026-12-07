@@ -104,7 +104,7 @@ test_that("sframe_run_vikor runs end to end on a supplied matrix", {
   expect_equal(res$matrix_source, "supplied")
   expect_equal(res$weights_source, "supplied")
   expect_true(is.data.frame(res$table))
-  expect_equal(names(res$table), c("Alternative", "Score", "Rank"))
+  expect_equal(names(res$table), c("Alternative", "S", "R", "Q", "Rank"))
   expect_equal(res$table$Rank, 1:3)
   expect_equal(res$table$Alternative[1], "A2")   # cheapest and near-top c1
   expect_match(res$apa, "VIKOR ranked 3 alternatives")
@@ -163,7 +163,8 @@ test_that("sframe_run_moora runs end to end on a supplied matrix", {
   expect_equal(res$test, "moora")
   expect_equal(res$matrix_source, "supplied")
   expect_equal(res$weights_source, "supplied")
-  expect_equal(names(res$table), c("Alternative", "Score", "Rank"))
+  expect_equal(names(res$table), c("Alternative", "Ratio system", "Rank",
+                                   "Reference point", "Reference-point rank"))
   expect_equal(res$table$Rank, 1:2)
   expect_equal(res$table$Alternative[1], "A2")
   expect_match(res$apa, "MOORA \\(ratio system\\)")

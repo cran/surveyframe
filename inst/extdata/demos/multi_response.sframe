@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "4580d6975987eae720e418c919172b49c778876e46d1000d812f57050cba096a"
+    "value": "a2e204d6ed2b2c1a852f3622a37434869ecd5b9a9f05029c3137e1ce4e7796c9",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Which sessions, and why come at all?",
     "version": "1.0.0",
-    "description": "Two items that expand into one column per option.",
-    "authors": null,
+    "description": "A study of which sessions attendees chose and why they came, from a choose-any item and a ranking.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:54Z"
@@ -66,6 +67,7 @@
           "sessions_chosen__social"
         ]
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -89,8 +91,13 @@
           "sessions_chosen__social"
         ]
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "Every session is chosen equally often.",
+        "alternative": "At least 1 session is chosen more or less often."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -110,6 +117,7 @@
           "rank_priorities__location"
         ]
       },
+      "objective": "O3",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -121,5 +129,38 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Which sessions, and why come at all?",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "Organisers need to know which sessions drew people and which reasons for coming matter most.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe which sessions were chosen."
+      },
+      {
+        "id": "O2",
+        "text": "Test whether the sessions differ in how often they were chosen."
+      },
+      {
+        "id": "O3",
+        "text": "Describe the reasons for coming that attendees ranked first."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of a one-day event",
+      "method": "convenience",
+      "planned_n": 60
+    }
+  }
 }

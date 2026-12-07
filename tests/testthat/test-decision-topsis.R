@@ -71,7 +71,7 @@ test_that("the shared validator reports each fault by name", {
                "missing values")
   expect_match(sframe_check_decision_input(x, c(0.5, 0.3, 0.2),
                                            c("benefit", "benefit"))$error,
-               "3 weight\\(s\\) for 2 criteria")
+               "There are 3 weights for 2 criteria")
   expect_match(sframe_check_decision_input(x, c(-1, 2),
                                            c("benefit", "benefit"))$error,
                "non-negative")
@@ -79,7 +79,7 @@ test_that("the shared validator reports each fault by name", {
                                            c("benefit", "maximise"))$error,
                "Found: maximise")
   expect_match(sframe_check_decision_input(x, c(0.5, 0.5), "benefit")$error,
-               "1 criterion type\\(s\\) for 2 criteria")
+               "There is 1 criterion type for 2 criteria")
 })
 
 test_that("weights that do not sum to 1 are renormalised with a note", {
@@ -109,11 +109,11 @@ hotel_instrument <- function(roles = list(weights_item = "crit_pairs"),
     criteria       = crits,
     criteria_types = c("benefit", "benefit", "cost", "cost")
   )
-  sf_instrument(
+  sframe_instrument(
     title = "Hotel supplier selection",
     version = "1.0.0",
     components = list(
-      sf_item("crit_pairs", "Compare the importance of each pair of criteria",
+      sframe_item("crit_pairs", "Compare the importance of each pair of criteria",
               type = "pairwise_comparison", comparison_items = crits,
               comparison_scale = "saaty", required = TRUE)
     ),
@@ -156,7 +156,7 @@ test_that("a supplied matrix and collected weights run end to end", {
   expect_equal(res$alternatives, vendors)
 
   expect_true(is.data.frame(res$table))
-  expect_equal(names(res$table), c("Alternative", "Score", "Rank"))
+  expect_equal(names(res$table), c("Alternative", "D+", "D\u2212", "Closeness coefficient", "Rank"))
   expect_equal(nrow(res$table), 5)
   expect_equal(res$table$Rank, 1:5)             # the table is sorted by rank
   expect_true(all(res$table$Alternative %in% vendors))
@@ -194,16 +194,16 @@ test_that("supplied weights take precedence over a collected item", {
 })
 
 test_that("a fully collected performance matrix resolves through path C", {
-  study <- sf_instrument(
+  study <- sframe_instrument(
     title = "Rated suppliers",
     components = list(
-      sf_choices("q5", values = 1:5,
+      sframe_choice_set("q5", values = 1:5,
                  labels = c("Very poor", "Poor", "Fair", "Good", "Excellent")),
-      sf_item("crit_points", "Divide 100 points", type = "criteria_weight",
+      sframe_item("crit_points", "Divide 100 points", type = "criteria_weight",
               comparison_items = c("service", "price")),
-      sf_item("rate_service", "Rate service", type = "matrix",
+      sframe_item("rate_service", "Rate service", type = "matrix",
               matrix_items = c("Alpha", "Basilica"), choice_set = "q5"),
-      sf_item("rate_price", "Rate value for money", type = "matrix",
+      sframe_item("rate_price", "Rate value for money", type = "matrix",
               matrix_items = c("Alpha", "Basilica"), choice_set = "q5")
     ),
     analysis_plan = list(
@@ -239,10 +239,10 @@ test_that("a missing input is a typed error naming what to supply", {
   expect_match(res$error, "needs criterion weights")
   expect_match(res$error, "weights_item")
 
-  no_matrix <- sf_instrument(
+  no_matrix <- sframe_instrument(
     title = "No matrix",
     components = list(
-      sf_item("crit_points", "Divide 100 points", type = "criteria_weight",
+      sframe_item("crit_points", "Divide 100 points", type = "criteria_weight",
               comparison_items = c("service", "price"))
     ),
     analysis_plan = list(
@@ -259,10 +259,10 @@ test_that("a missing input is a typed error naming what to supply", {
 })
 
 test_that("a weight vector of the wrong length is reported, not recycled", {
-  study <- sf_instrument(
+  study <- sframe_instrument(
     title = "Mismatch",
     components = list(
-      sf_item("crit_points", "Divide 100 points", type = "criteria_weight",
+      sframe_item("crit_points", "Divide 100 points", type = "criteria_weight",
               comparison_items = c("service", "price"))
     ),
     analysis_plan = list(
@@ -277,7 +277,7 @@ test_that("a weight vector of the wrong length is reported, not recycled", {
     data.frame(crit_points__service = 60, crit_points__price = 40),
     study, scored = FALSE
   )[["RQ1"]]
-  expect_match(res$error, "weights 2 criterion/criteria but the performance")
+  expect_match(res$error, "weights 2 criteria but the performance matrix has 3 columns")
 })
 
 test_that("the frequency weighting role is never folded into decision options", {
@@ -301,8 +301,10 @@ test_that("the decision ranking chart is generic over the method", {
   res <- run_analysis_plan(hotel_responses(), study, scored = FALSE,
                            plots = TRUE)[["RQ2"]]
   expect_s3_class(res$plot, "ggplot")
-  expect_equal(res$plot$labels$y, "Closeness coefficient")
-  expect_equal(res$plot$labels$title, "TOPSIS ranking")
+  # A dot plot: the score on x, the alternatives on y, no title in the image.
+  expect_equal(res$plot$labels$x, "Closeness coefficient")
+  expect_equal(res$plot$labels$y, "Alternative")
+  expect_null(res$plot$labels$title)
 
   # A result carrying a differently named unit and score keeps them, so the
   # same helper serves AHP weights and every other ranking method.
@@ -312,9 +314,9 @@ test_that("the decision ranking chart is generic over the method", {
   )
   p <- sframe_plot_decision_ranking(weights_result)
   expect_s3_class(p, "ggplot")
-  expect_equal(p$labels$x, "Criterion")
-  expect_equal(p$labels$y, "Priority weight")
-  expect_equal(p$labels$title, "AHP ranking")
+  expect_equal(p$labels$x, "Priority weight")
+  expect_equal(p$labels$y, "Criterion")
+  expect_null(p$labels$title)
 
   expect_null(sframe_plot_decision_ranking(list(test = "topsis")))
 })

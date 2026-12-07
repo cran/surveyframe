@@ -1,451 +1,161 @@
-<img src="man/figures/readme-logo.png" align="right" width="220" alt="surveyframe" style="margin-top: 2rem;" />
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MohammedAliSharafuddin/surveyframe/main/.github/readme/wordmark.svg" width="520" alt="surveyframe: From research design to reporting" />
+</p>
 
-# surveyframe
+<h1 align="center">surveyframe: plan, run and report survey research in R</h1>
 
-<!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/surveyframe)](https://CRAN.R-project.org/package=surveyframe)
-[![R-CMD-check](https://github.com/MohammedAliSharafuddin/surveyframe/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/MohammedAliSharafuddin/surveyframe/actions/workflows/R-CMD-check.yaml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-<!-- badges: end -->
+<p align="center">
+An R package for questionnaire design, a pre-declared analysis plan, statistical tests chosen before the data, and APA 7 reports.<br/>
+Design, collect and analyse in SurveyStudio, where you point and click through every step, or script every step in R.<br/>
+Both routes write the same study to the same verifiable file.
+</p>
 
-> **Just here to verify a `.sframe` file's integrity hash or read its
-> amendment log?**
-> **[Verify a file now](https://mohammedalisharafuddin.github.io/surveyframe/verify/)**.
-> No R, no install. It runs entirely in your browser and nothing is
-> uploaded.
+<p align="center">
+  <a href="https://CRAN.R-project.org/package=surveyframe"><img src="https://www.r-pkg.org/badges/version/surveyframe" alt="CRAN version" /></a>
+  <a href="https://cran.r-project.org/package=surveyframe"><img src="https://cranlogs.r-pkg.org/badges/grand-total/surveyframe" alt="CRAN downloads" /></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-0a6f6d.svg" alt="MIT licence" /></a>
+  <a href="https://github.com/MohammedAliSharafuddin/surveyframe"><img src="https://img.shields.io/github/stars/MohammedAliSharafuddin/surveyframe?style=flat&color=0a6f6d" alt="GitHub stars" /></a>
+  <a href="https://github.com/MohammedAliSharafuddin/surveyframe/actions/workflows/R-CMD-check.yaml"><img src="https://github.com/MohammedAliSharafuddin/surveyframe/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check" /></a>
+</p>
 
-`surveyframe` is a research-design-first survey package for R. Most survey tools
-collect answers and return counts. `surveyframe` begins at the research design
-and carries it through to a written results report.
+<p align="center">
+  Visit the <a href="https://surveyframe.org/">website</a> to
+  <a href="https://surveyframe.org/articles/start.html">get started</a>, browse the
+  <a href="https://surveyframe.org/articles/templates.html">templates</a> and the
+  <a href="https://surveyframe.org/articles/docs.html">documentation</a>,
+  <a href="https://surveyframe.org/verify/">verify a file</a> or
+  <a href="https://surveyframe.org/articles/cite.html">cite surveyframe</a>.
+</p>
 
-The unit of work is the instrument, a typed `sframe` object that stores three
-things together:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MohammedAliSharafuddin/surveyframe/main/.github/readme/studio.png" width="900" alt="SurveyStudio's Design screen with a question open: the question list on the left, the live survey preview in the centre at phone width and the question settings on the right" />
+</p>
 
-1. **The questions.** Items, choice sets, scales, branching rules, and attention
-   checks.
-2. **The analysis plan.** A list of research questions, where each question is
-   bound to a named statistical technique and to the variables that fill each
-   role in that technique. The plan is written during design, before any data
-   arrive.
-3. **The measurement or structural model.** Constructs, indicators, and paths
-   for EFA, CFA, CB-SEM, and PLS-SEM.
+## What you get
 
-Because the plan and the model live inside the instrument, you never have to go
-back and match up questions, variables, and tests by hand. Say you're comparing
-satisfaction between first-time and repeat visitors: write that comparison into
-the plan once, alongside the questions, and it stays linked to the right
-variables from then on. When responses arrive, running the plan is a single
-step: each result comes back ready to write up, with a plot, a table, an APA
-statistic, an effect size where it applies, a writing prompt, and the reference
-that supports it. Plots switch between a colour palette for on-screen use and a
-black-and-white palette for print, both checked against WCAG contrast rules, so
-the same run produces a journal-ready figure with no separate step.
+You write your analysis plan with your questions. When the answers arrive, surveyframe runs that plan and writes the report.
 
-The package works offline during examples, tests, vignettes, and checks. Browser
-and Shiny entry points use `open = FALSE` or explicit launch functions, so
-automated checks do not open a browser.
+- SurveyStudio lets you build, preview and run a whole study by point and click. It opens from 1 line of R or the RStudio Addins menu.
+- Each research question is tied to its test and its variables at design time, so the plan is ready to preregister before the data arrive.
+- Reports follow APA 7, with tables, figures, effect sizes and references in HTML, Word, PDF or Quarto.
+- Psychometric tools run reliability, item analysis and EFA, and 1 model writes CFA, SEM and PLS-SEM syntax.
+- Small samples get exact tests and Firth regression, and decisions get 10 multi-criteria methods.
+- Every questionnaire file carries a hash of its contents and an amendment log that anyone can verify.
 
-## Installation
+surveyframe is free and open source under the MIT licence, and it needs no account.
+The analysis runs on your computer, and you choose where responses are collected and stored.
 
-> **Collecting data right now? Install 0.4.2 from GitHub.**
-> An external review of 0.4.1, the version on CRAN, found defects that
-> silently alter or lose a participant's answer, and defects that give a
-> wrong statistic. 0.4.2 corrects them and goes to CRAN on 26 September
-> 2026. Until it is accepted there, this is the version to collect with:
->
-> ```r
-> remotes::install_github("MohammedAliSharafuddin/surveyframe")
-> ```
->
-> `NEWS.md` lists every fix, and separately lists what changes for you:
-> some scores and statistics move, and a Shiny-collected response gains a
-> `respondent_id` column.
+## How it works
 
-Install from CRAN:
+| Stage | In SurveyStudio | In R |
+|---|---|---|
+| **Build** | Design the questionnaire, then plan each research question with its test, variables, hypotheses and decision rule, before any answer arrives | `sframe_instrument()`, `sframe_plan()` |
+| **Collect** | Export the survey as 1 web page, collect into your own Google Sheet or any survey tool, then load the responses | `export_survey()`, `read_responses()` |
+| **Analyse** | Look for failed attention checks, speeding, identical answers across a scale and missing answers, then run the plan as written | `sframe_quality_results()`, `run_analysis_plan()` |
+| **Report** | Write the APA 7 report as HTML, Word, PDF or OpenDocument | `render_report()` |
+| **Record** | Keep the references and every amendment, each with its reason, inside the file | `sframe_get_references()`, `amend_sframe()`, `sframe_get_amendments()` |
+
+[Run a study in SurveyStudio](https://surveyframe.org/articles/run-a-study-in-surveystudio.html) shows each stage by point and click, and [Run a study in R](https://surveyframe.org/articles/run-a-study-in-r.html) shows the same stages in code.
+
+## Get started
 
 ```r
 install.packages("surveyframe")
+surveyframe::launch_studio()
 ```
 
-To get changes not yet released to CRAN:
+Or open RStudio's **Addins** menu, choose **surveyframe: Try a demo** and pick a study. It opens in SurveyStudio with its questionnaire, plan and demonstration responses.
+
+To get the newest features before they reach CRAN, install the development version:
 
 ```r
+# install.packages("remotes")
 remotes::install_github("MohammedAliSharafuddin/surveyframe")
 ```
 
-In an interactive session, `library(surveyframe)` prints a short start-up
-note with a demo to try, the commands to start with, and how to cite the
-package. `suppressPackageStartupMessages(library(surveyframe))` loads it
-quietly, and scripts and rendered documents never show it.
+## The same study in R
 
-Optional packages are only needed for selected features:
-
-```r
-install.packages(c("shiny", "psych", "googlesheets4", "digest", "MASS", "nnet"))
-```
-
-Syntax generation works without installing `lavaan` or `seminr`. Install those
-packages when you want to fit the generated CFA, CB-SEM, or PLS-SEM models.
-
-## Already have data?
-
-`surveyframe` is not a replacement for whatever collection tool your
-institution already has approved: Qualtrics, REDCap, Google Forms, or a
-paper form typed up afterward. It reads response data as a plain CSV or
-`data.frame` from any of them: export from your collection tool, rename
-columns to match your instrument's item IDs (or build the instrument to
-match the export), and load it. If you have collected responses in a CSV
-or Google Sheet and want to start from the analysis step, build a minimal
-instrument that matches your column names and load the data directly:
+Every step in SurveyStudio has an R function, and both write the same `.sframe` file, so you can switch between them at any point.
 
 ```r
 library(surveyframe)
-
-# 1. Describe the items you already collected
-cs  <- sf_choices("agree5", 1:5,
-        c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"))
-i1  <- sf_item("q1", "Item 1", type = "likert", choice_set = "agree5", scale_id = "S")
-i2  <- sf_item("q2", "Item 2", type = "likert", choice_set = "agree5", scale_id = "S")
-sc  <- sf_scale("S", "My scale", items = c("q1", "q2"))
-instr <- sf_instrument("My study", components = list(cs, i1, i2, sc))
-
-# 2. Load your CSV
-responses <- read_responses("my_data.csv", instr, strict = FALSE)
-
-# 3. Score and analyse
-scored  <- score_scales(responses, instr)
-results <- run_analysis_plan(scored, instr)
+demo    <- sframe_demo("first_survey")
+results <- run_analysis_plan(demo$responses, demo$instrument)
+render_report(demo$instrument, data = demo$responses)
 ```
 
-## Documentation workflow
+Already have data from Google Forms, Qualtrics or REDCap? Describe the questions, then load the CSV with `read_responses()`. The [how-to guides](https://surveyframe.org/articles/guides.html) show each analysis step by step.
 
-Choose the route that matches what you need:
+## Which statistical test should I use?
 
-* **Try it in five minutes:** Learn by example: 22 small surveys.
-* **Prefer a visual interface:** SurveyBuilder, SurveyStudio, and the dashboard.
-* **Build and collect:** Building a survey instrument, then Deploying and
-  collecting.
-* **Already have responses:** Analysing survey responses.
-* **Read the complete case study:** Digital marketing and tourism services.
+Start from what your research question asks: a difference, a relationship, a prediction or a measurement. Then follow the level of measurement of your answers (scale, ordinal or nominal) and the design. In SurveyStudio, **Help me choose** in the Plan dialog asks these questions and sets the test.
 
-Continue as needed with these:
+<details>
+<summary>Show the chart for differences between groups or conditions</summary>
 
-* Scale reliability and validity
-* EFA, CFA, CB-SEM, and PLS-SEM syntax
-* Multi-criteria decision analysis
-* Small-sample inference
-* Text and open-ended response analysis
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MohammedAliSharafuddin/surveyframe/main/.github/readme/method-chooser-difference.svg" width="880" alt="Flowchart for a difference between groups or conditions, by the outcome's level of measurement. Scale: if normality is met and n is at least 30, the paired or independent samples t test, then repeated-measures, one-way or two-way ANOVA or ANCOVA for k of 3 or more; otherwise the rank tests. Ordinal: Wilcoxon signed-rank or Mann-Whitney U, then Friedman or Kruskal-Wallis. Nominal: McNemar or chi-squared, then Cochran's Q, or Fisher's exact test when expected counts are under 5." />
+</p>
 
-Read all eleven vignettes inside R with:
+</details>
 
-```r
-browseVignettes("surveyframe")
-```
+Every test has its own page with the plan in SurveyStudio and in R, the sample size, the assumption check and an APA report: see [Which statistical test should I use?](https://surveyframe.org/articles/docs/methods/choose-a-method.html), with charts for relationships, predictions, measurement, descriptive statistics, decision analysis and text analysis.
 
-## An instrument is the research design
+## From plan to preregistration
 
-```r
-library(surveyframe)
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/MohammedAliSharafuddin/surveyframe/main/.github/readme/plan.png" alt="SurveyStudio's Plan dialog for an independent samples t test: the research question, the objective it serves, the grouping variable and the outcome, the hypotheses and the decision rule" /></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/MohammedAliSharafuddin/surveyframe/main/.github/readme/plan-document.png" alt="Page 1 of the pre-analysis plan document written by render_report() before any data: the instrument hash, the study purpose, and a table of objectives and research questions" /></td>
+</tr>
+<tr>
+<td>Each research question is tied to its test and variables in the Plan dialog.</td>
+<td>The plan document, with the file's hash, is ready to upload to OSF before data collection.</td>
+</tr>
+</table>
 
-agree5 <- sf_choices(
-  "agree5",
-  values = 1:5,
-  labels = c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree")
-)
+## Is it the right tool?
 
-visitor_type_choices <- sf_choices(
-  "visitor_type",
-  values = c("first_time", "repeat"),
-  labels = c("First-time visitor", "Repeat visitor")
-)
+Use surveyframe when:
 
-sat_1 <- sf_item("sat_1", "The service was reliable.",
-  type = "likert", choice_set = "agree5", scale_id = "sat")
-sat_2 <- sf_item("sat_2", "The service was responsive.",
-  type = "likert", choice_set = "agree5", scale_id = "sat")
-sat_3 <- sf_item("sat_3", "I would recommend the service.",
-  type = "likert", choice_set = "agree5", scale_id = "sat")
+- you want the questionnaire and its analysis plan kept together, planned before collection or added to data you already have
+- you are validating a scale or fitting a measurement model
+- you need an audit trail showing the plan did not change after the results
 
-visitor_type <- sf_item("visitor_type", "Visitor type", type = "single_choice",
-  choice_set = "visitor_type")
-sat <- sf_scale("sat", "Satisfaction", items = c("sat_1", "sat_2", "sat_3"))
+Another tool fits better when:
 
-instr <- sf_instrument(
-  "Service Survey",
-  components = list(
-    agree5, visitor_type_choices, sat_1, sat_2, sat_3, visitor_type, sat
-  ),
-  analysis_plan = list(
-    list(
-      id                = "RQ1",
-      research_question = "Do first-time and repeat visitors differ in satisfaction?",
-      family            = "group_comparison",
-      method            = "mann_whitney",
-      roles             = list(group = "visitor_type", outcome = "sat"),
-      options           = list(alpha = 0.05)
-    )
-  )
-)
-
-write_sframe(instr, tempfile(fileext = ".sframe"))
-
-# See the instrument as a survey a respondent would fill in:
-export_static_survey(instr, open = FALSE)
-```
-
-`write_sframe()` validates the instrument and writes the validated object,
-including the validation flag, the analysis plan, and any saved model
-specifications. `export_static_survey()` renders it as a self-contained
-HTML survey, the same function covered in "Visual tools" below.
-
-## Import and score
-
-```r
-responses <- data.frame(
-  respondent_id = paste0("R", 1:5),
-  sat_1 = c(4, 5, 3, 4, NA),
-  sat_2 = c(5, 4, 3, 4, 5),
-  sat_3 = c(4, 5, 2, 4, 4),
-  visitor_type = c("first_time", "repeat", "first_time", "repeat", "first_time")
-)
-
-resp <- read_responses(responses, instr, respondent_id = "respondent_id", strict = FALSE)
-
-score_scales(resp, instr)
-missing_data_report(resp, instr)
-```
-
-## Run the analysis plan
-
-Each block binds a research question to a technique and to the variables that
-fill each role. `run_analysis_plan()` runs every block and returns one result
-per question. Earlier `.sframe` files using `variables` and `test` fields remain
-compatible.
-
-```r
-results <- run_analysis_plan(resp, instr)
-results
-```
-
-Supported method IDs include descriptives, missing data, quality checks,
-reliability, EFA readiness and solutions, CFA, CB-SEM, and PLS-SEM syntax,
-chi-square, Fisher's exact test, McNemar, Cochran's Q, t-tests, Mann-Whitney,
-Wilcoxon, one- and two-way ANOVA, ANCOVA, repeated-measures ANOVA,
-Kruskal-Wallis, Friedman, Pearson, Spearman, and Kendall correlations, partial
-correlations, linear and logistic regression, mediation, and moderation. Each
-technique reports an APA statistic, an effect size where it applies, a writing
-prompt, and the reference that supports it.
-
-## Render the results report
-
-```r
-render_results(results, instr, output_file = tempfile(fileext = ".html"))
-```
-
-The report holds one section per research question, with the APA result, the
-writing prompt, a space for the interpretation, and a reference list compiled
-from the techniques used.
-
-## Reliability, EFA, and CFA
-
-```r
-if (requireNamespace("psych", quietly = TRUE)) {
-  reliability_report(resp, instr, omega = FALSE)
-  efa_report(resp, instr)
-}
-
-cfa_syntax(instr)
-cfa_lavaan_syntax(instr, ordered = TRUE)
-```
-
-## Model layer
-
-```r
-model <- sf_model(
-  "model_1",
-  "Satisfaction model",
-  type = "cb_sem",
-  constructs = list(
-    sf_construct("SAT", "Satisfaction", c("sat_1", "sat_2", "sat_3"))
-  )
-)
-
-instr <- add_model(instr, model)
-model_json(model)
-sem_lavaan_syntax(model, instr)
-```
-
-## PLS-SEM syntax
-
-```r
-pls_model <- sf_model(
-  "pls_1",
-  "Satisfaction and loyalty PLS model",
-  type = "pls_sem",
-  constructs = list(
-    sf_construct("SAT", "Satisfaction", c("sat_1", "sat_2"), mode = "composite"),
-    sf_construct("LOY", "Loyalty", "sat_3", mode = "single_item")
-  ),
-  paths = list(sf_path("SAT", "LOY")),
-  options = list(bootstrap = 5000)
-)
-
-seminr_syntax(pls_model)
-```
-
-## A full study report
-
-```r
-render_report(
-  instr,
-  data = resp,
-  output_file = tempfile(fileext = ".html"),
-  include_codebook = TRUE,
-  include_quality = TRUE,
-  include_missing = TRUE,
-  include_descriptives = TRUE,
-  include_analysis = TRUE,
-  include_models = TRUE
-)
-```
-
-The built-in HTML fallback does not require Quarto. If the Quarto CLI is
-available locally, `render_report()` can use the bundled template.
-
-## Visual tools
-
-```r
-launch_builder(open = FALSE)
-export_static_survey(instr, open = FALSE)
-```
-
-Use `launch_builder()` to author the questionnaire, the plan, and the model and
-to export the `.sframe` file and model syntax. It runs no statistics.
-`launch_studio()` uploads responses, runs the plan on its Analysis Plan screen,
-and renders the report on its Export screen. `launch_dashboard()` is a read-only
-response explorer. Demo launchers are available for training:
-
-```r
-launch_builder_demo(open = FALSE)
-# launch_studio_demo()
-# launch_dashboard_demo()
-```
-
-Interactive functions such as `launch_builder(open = TRUE)`, `launch_studio()`,
-`render_survey()`, and `launch_dashboard()` are available for manual use. Tests
-and examples avoid opening browsers.
-
-## Roadmap
-
-0.4.0 (CRAN, 2026-08-20) added three capability themes:
-
-- **Small-sample survey helpers**, validated by a simulation study:
-  Hodges-Lehmann and paired-Wilcoxon pseudomedian estimators, exact
-  Fisher odds-ratio intervals, and Firth logistic regression.
-- **10 multi-criteria decision methods** (TOPSIS, AHP, ANP, DEMATEL,
-  VIKOR, MOORA, SMART, WASPAS, PROMETHEE, ELECTRE), with 2 new
-  question types for collecting judgements, weight-sensitivity
-  analysis, and declared conjoint designs.
-- **Text and open-ended response analysis**, 9 methods: term and
-  n-gram frequency, keyword in context, co-occurrence networks,
-  sentiment, document-feature matrices, and topic modelling via LDA
-  or a structural topic model.
-
-A disclosed-amendment and Git-linked provenance mechanism shipped
-alongside, on top of the existing `.sframe` integrity hash. Full
-detail in `NEWS.md`.
-
-0.4.1 focuses on stability: fixes found by using surveyframe on real
-instruments, no new capability theme.
-
-0.4.2 is a defect-fix release, correcting what an external review of
-0.4.1 found across 8 batches: 171 findings, 154 fixed here and 17
-deferred with a stated reason. The ones that matter most to a live study
-are in collection, where a participant's answer could be altered or lost
-with no signal, and in scoring, where the report path recomputed scale
-scores by a second method that ignored reverse coding and the declared
-minimum. Some numbers therefore move between 0.4.1 and 0.4.2, and
-`NEWS.md` says which, under "What you need to change". Reports also gained a
-folded "Show R code" block, and `analysis_syntax()` returns the
-statistical call behind a result with its variables and options resolved,
-so a reader can copy the code and reproduce the number.
-
-## When to use surveyframe, and when not to
-
-surveyframe is a fit when a study's analysis has to be decided before
-data collection: a scale to validate, a pre-registered hypothesis test,
-a measurement model to fit, or an audit trail showing the plan wasn't
-changed after seeing results. Its core strength is a pre-declared,
-integrity-checked analysis plan bound to the instrument itself. It also
-interoperates with [survey](https://cran.r-project.org/package=survey)
-and [srvyr](https://cran.r-project.org/package=srvyr), the standard
-tools for weighting and variance estimation on data from a complex
-probability sample.
-
-Haven't decided the analysis yet? Collect first with any web-form tool,
-Google Forms, Qualtrics, REDCap, or the R package
-[surveydown](https://github.com/surveydown-dev/surveydown), and add the plan when you're
-ready: surveyframe reads exported CSV data from any of them (see
-"Already have data?" above).
-
-**If this package is ever archived by CRAN**, the GitHub repository
-remains the canonical source: `remotes::install_github("MohammedAliSharafuddin/surveyframe")`.
-Each CRAN release is also deposited to Zenodo with its own DOI, so a
-specific version stays citable and retrievable independently of both
-CRAN's and GitHub's continued availability.
+- you only need to collect responses, with no plan up front (Google Forms, Qualtrics, REDCap, [surveydown](https://github.com/surveydown-dev/surveydown)). surveyframe can read their exported data later.
+- you need weighting or complex-sample variance ([survey](https://cran.r-project.org/package=survey), [srvyr](https://cran.r-project.org/package=srvyr)). surveyframe works alongside them.
 
 ## FAQ
 
-**Is surveyframe a replacement for Qualtrics, Google Forms, or REDCap?**
-No. Those collect responses with no plan required up front. surveyframe
-declares the analysis plan before collection, and reads exported CSV
-data from any of them once the plan is added (see "Already have data?"
-above).
+**Do I need to know R?** You can work without R. SurveyStudio covers every stage, and each stage also has an R function for when you want to script it.
 
-**Does surveyframe do survey weighting or complex-sample variance
-estimation?** No. [survey](https://cran.r-project.org/package=survey)
-and [srvyr](https://cran.r-project.org/package=srvyr) are the standard R
-tools for stratified, clustered, or weighted samples. surveyframe's
-instruments interoperate with that workflow instead of duplicating it.
+**Which statistical test should I use?** It depends on what your question asks, the level of measurement of your answers and the design. The [method chooser](https://surveyframe.org/articles/docs/methods/choose-a-method.html) walks through it, and Help me choose in the Plan dialog does the same.
 
-**Can I use surveyframe with data I've already collected?** Yes. Build
-a minimal instrument that matches your column names, then load your CSV
-or `data.frame` directly with `read_responses()`. See "Already have
-data?" above for a worked example.
+**Can I use data I have already collected?** Collected data works too: describe the questions, then load the CSV with `read_responses()`.
 
-**What is a pre-declared analysis plan, and why does it matter?** A
-list of research questions written into the instrument at design time,
-each bound to a technique and to the variables that fill its roles,
-before any response arrives. It removes matching questions, variables,
-and tests up by hand, and it's the basis for the audit trail showing the
-plan wasn't changed after seeing results.
+**What is a pre-declared analysis plan?** It is your research questions, each tied to a test and its variables, written before any response arrives.
 
-**What happens if surveyframe is ever archived by CRAN?** The GitHub
-repository stays the canonical source
-(`remotes::install_github("MohammedAliSharafuddin/surveyframe")`), and
-every CRAN release is separately deposited to Zenodo with its own DOI.
+**Can I preregister the plan on OSF?** `render_report()` without data writes the pre-analysis plan with the file's hash, ready to upload to OSF or AsPredicted, and [Register on OSF](https://surveyframe.org/articles/learn/register-on-osf.html) shows each step.
 
-## Citation
+**How long will it be available?** The GitHub repository is the canonical source, and every CRAN release is deposited on Zenodo with its own DOI.
+
+<h2 id="cite">Cite</h2>
 
 ```r
 citation("surveyframe")
 ```
 
-## Related resources
+## Learn more
 
-- Sharafuddin, M. A., Jaleel, A. A., and Madhavan, M. (2026).
-  *Quantitative Analysis with Small Samples: A Practical Guide for Students
-  and Early-Career Researchers* (Version 0.1.0) [Book]. Zenodo.
-  <https://doi.org/10.5281/zenodo.20221929>. A companion textbook on
-  statistical inference when sample sizes are small, also available at
-  <https://flairmi.com/textbooks/smallsamplelab.html>. It describes the
-  small-sample methods that surveyframe added in 0.4.0 and when to prefer
-  each one.
-- Sharafuddin, M. A. (2026). *surveyframe: A Pre-Declared, Reproducible
-  Framework for Multi-Criteria Decision Analysis in Survey Research*.
-  Manuscript in preparation for Computo. Describes the 10 MCDM methods
-  surveyframe added in 0.4.0.
+- [Quantitative Analysis with Small Samples](https://doi.org/10.5281/zenodo.20221929), a companion textbook on the small-sample methods in surveyframe.
+- [Website](https://surveyframe.org/), [questionnaire templates](https://surveyframe.org/articles/templates.html), [how-to guides](https://surveyframe.org/articles/guides.html) and [changelog](https://surveyframe.org/news/index.html).
 
-## License
+## Contributing
 
-MIT. See `LICENSE`.
+Questions and bug reports are welcome in [issues](https://github.com/MohammedAliSharafuddin/surveyframe/issues).
+
+## Licence
+
+MIT, copyright 2026 Mohammed Ali Sharafuddin. See [LICENSE](LICENSE).

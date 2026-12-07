@@ -8,7 +8,7 @@
 # stay reachable through the named accessors.
 
 # ---------------------------------------------------------------------------
-# Shared table builders. codebook_report() and as.data.frame.sframe() both
+# Shared table builders. sframe_codebook() and as.data.frame.sframe() both
 # read these, so the two views of an instrument cannot drift apart.
 # ---------------------------------------------------------------------------
 
@@ -28,6 +28,14 @@ sframe_items_table <- function(instrument) {
       }, logical(1)))
     }, logical(1)),
     required   = vapply(instrument$items, function(i) isTRUE(i$required), logical(1)),
+    # The help text shown under the question, "" when there is none.
+    help       = vapply(instrument$items, function(i) {
+      h <- i$help
+      if (is.null(h) || !length(h) || is.na(h[1])) "" else as.character(h[1])
+    }, character(1)),
+    # The lowest and highest accepted answer of a numeric or slider
+    # question, as words ("18 to 99"), "" when it declares none.
+    accepted_range = vapply(instrument$items, sframe_item_range_text, character(1)),
     stringsAsFactors = FALSE,
     check.names = FALSE
   )
@@ -41,10 +49,12 @@ sframe_choices_table <- function(instrument) {
     ))
   }
   rows <- lapply(instrument$choices, function(cs) {
+    # A set with allow_other lists Other as the option respondents see last.
+    other <- isTRUE(cs$allow_other)
     data.frame(
       choice_set_id = cs$id,
-      value         = as.character(cs$values),
-      label         = cs$labels,
+      value         = c(as.character(cs$values), if (other) "other"),
+      label         = c(as.character(cs$labels), if (other) "Other"),
       stringsAsFactors = FALSE,
       check.names = FALSE
     )
@@ -122,8 +132,8 @@ sframe_models_table <- function(instrument) {
 #'
 #' Every surveyframe class returns its primary table, and each class has its
 #' own columns. Where an object holds more than one table, the others are
-#' reachable through the named accessors in [sf_accessors], or, for a full
-#' tabular record of an instrument, through [codebook_report()].
+#' reachable through the named accessors in [sframe_accessors], or, for a full
+#' tabular record of an instrument, through [sframe_codebook()].
 #'
 #' # What each class gives
 #'
@@ -131,7 +141,7 @@ sframe_models_table <- function(instrument) {
 #'   `scale_id`, `reverse` and `required`.
 #' * `sframe_codebook`: one row per item, the codebook's item table.
 #' * `sframe_validation`: one row per problem, with `check` and `problem`.
-#' * `sframe_analysis_results`: one row per block, with `block`,
+#' * `sframe_analysis_results`: one row per research question, with `block`,
 #'   `research_question`, `method` and `apa`.
 #' * `sframe_reliability_report`: one row per scale, with `scale_id`, `label`,
 #'   `n_items`, `n`, `alpha` and `omega`.
@@ -149,9 +159,9 @@ sframe_models_table <- function(instrument) {
 #' These tables are a summary of the columns a reader scans first. The item
 #' table leaves out help text, placeholder, matrix rows, comparison items and
 #' scale, slider and rating settings, date bounds, section introduction and
-#' page; the scale table leaves out `min_valid`, the reverse key and the
-#' weights. Read the stored declaration in full through [sf_items()],
-#' [sf_scales()] and the rest of [sf_accessors], each of which returns the
+#' page. The scale table leaves out `min_valid`, the reverse key and the
+#' weights. Read the stored declaration in full through [sframe_get_items()],
+#' [sframe_get_scales()] and the rest of [sframe_accessors], each of which returns the
 #' component objects themselves, or through [write_sframe()] for the
 #' interchange record.
 #'
@@ -160,24 +170,25 @@ sframe_models_table <- function(instrument) {
 #' [base::as.data.frame()] on the returned frame where you need to set them.
 #' The coercion gives one view of an object. An instrument, for example,
 #' returns its items, and its choice sets and scales come from
-#' [sf_choice_sets()], [sf_scales()] or [codebook_report()].
+#' [sframe_get_choice_sets()], [sframe_get_scales()] or [sframe_codebook()].
 #'
 #'
 #' @return A data frame, with the columns listed above for the class given.
 #' @name sframe_as_data_frame
-#' @seealso [sf_accessors], [codebook_report()]
+#' @seealso [sframe_accessors], [sframe_codebook()]
 #'
 #' @examples
-#' cs    <- sf_choices("ag5", 1:5,
-#'            c("Strongly disagree", "Disagree", "Neutral",
-#'              "Agree", "Strongly agree"))
-#' item  <- sf_item("sat_1", "The service met my expectations.",
-#'                  type = "likert", choice_set = "ag5", scale_id = "sat")
-#' scale <- sf_scale("sat", "Satisfaction", items = "sat_1")
-#' instr <- sf_instrument("Demo Survey", components = list(cs, item, scale))
+#' cs <- sframe_choice_set("ag5", 1:5,
+#'                         c("Strongly disagree", "Disagree", "Neutral",
+#'                           "Agree", "Strongly agree"))
+#' item <- sframe_item("sat_1", "The service met my expectations.",
+#'                     type = "likert", choice_set = "ag5", scale_id = "sat")
+#' scale <- sframe_scale("sat", "Satisfaction", items = "sat_1")
+#' instr <- sframe_instrument("Demo Survey", components = list(cs, item, scale))
 #'
 #' as.data.frame(instr)
 #' as.data.frame(cs)
+#' @family Inspect functions
 NULL
 
 #' Coerce an instrument to its item summary
@@ -190,8 +201,9 @@ NULL
 #' @param optional Passed to [base::as.data.frame()].
 #' @param ... Ignored. Present for S3 consistency.
 #' @return A data frame summarising the instrument's items.
-#' @seealso [sframe_as_data_frame], [sf_items()], [codebook_report()]
+#' @seealso [sframe_as_data_frame], [sframe_get_items()], [sframe_codebook()]
 #' @exportS3Method as.data.frame sframe
+#' @family Inspect functions
 as.data.frame.sframe <- function(x, row.names = NULL, optional = FALSE, ...) {
   out <- sframe_items_table(x)
   if (!is.null(row.names)) rownames(out) <- row.names
@@ -204,8 +216,9 @@ as.data.frame.sframe <- function(x, row.names = NULL, optional = FALSE, ...) {
 #'
 #' @inheritParams as.data.frame.sframe
 #' @return A data frame with `value` and `label` columns.
-#' @seealso [sframe_as_data_frame], [sf_choices()]
+#' @seealso [sframe_as_data_frame], [sframe_choice_set()]
 #' @exportS3Method as.data.frame sf_choices
+#' @family Inspect functions
 as.data.frame.sf_choices <- function(x, row.names = NULL, optional = FALSE, ...) {
   data.frame(
     value = as.character(x$values),
@@ -217,10 +230,14 @@ as.data.frame.sf_choices <- function(x, row.names = NULL, optional = FALSE, ...)
 
 #' Extract the item table from a codebook report
 #'
+#' Returns the codebook's item table, 1 row per item, ready to filter, join or
+#' write to a file.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The codebook report's item table as a data frame.
-#' @seealso [sframe_as_data_frame], [codebook_report()]
+#' @seealso [sframe_as_data_frame], [sframe_codebook()]
 #' @exportS3Method as.data.frame sframe_codebook
+#' @family Inspect functions
 as.data.frame.sframe_codebook <- function(x, row.names = NULL, optional = FALSE, ...) {
   x$items_table
 }
@@ -243,8 +260,9 @@ sframe_num_or_na <- function(x, field) {
 #'
 #' @inheritParams as.data.frame.sframe
 #' @return A data frame of scale reliability statistics.
-#' @seealso [sframe_as_data_frame], [reliability_report()]
+#' @seealso [sframe_as_data_frame], [sframe_reliability_results()]
 #' @exportS3Method as.data.frame sframe_reliability_report
+#' @family Inspect functions
 as.data.frame.sframe_reliability_report <- function(x, row.names = NULL,
                                                     optional = FALSE, ...) {
   if (length(x) == 0) {
@@ -275,15 +293,17 @@ as.data.frame.sframe_reliability_report <- function(x, row.names = NULL,
 #'
 #' @inheritParams as.data.frame.sframe
 #' @return A data frame of item-level diagnostics.
-#' @seealso [sframe_as_data_frame], [item_report()]
+#' @seealso [sframe_as_data_frame], [sframe_item_results()]
 #' @exportS3Method as.data.frame sframe_item_report
+#' @family Inspect functions
 as.data.frame.sframe_item_report <- function(x, row.names = NULL,
                                              optional = FALSE, ...) {
   if (length(x) == 0) {
     return(data.frame(
       scale_id = character(0), item_id = character(0), mean = numeric(0),
-      sd = numeric(0), item_rest_r = numeric(0), floor_pct = numeric(0),
-      ceiling_pct = numeric(0), n_missing = integer(0),
+      sd = numeric(0), item_rest_r = numeric(0), floor_prop = numeric(0),
+      ceiling_prop = numeric(0), n_missing = integer(0), floor_pct = numeric(0),
+      ceiling_pct = numeric(0),
       stringsAsFactors = FALSE
     ))
   }
@@ -299,11 +319,15 @@ as.data.frame.sframe_item_report <- function(x, row.names = NULL,
 
 #' Coerce an EFA readiness report to a data frame
 #'
+#' Collects the readiness measures and the suggested number of factors into 1
+#' row, so reports from 2 or more samples stack with `rbind()`.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return A one-row data frame containing readiness measures and the suggested
 #'   number of factors.
-#' @seealso [sframe_as_data_frame], [efa_report()]
+#' @seealso [sframe_as_data_frame], [sframe_efa_readiness_results()]
 #' @exportS3Method as.data.frame sframe_efa_report
+#' @family Inspect functions
 as.data.frame.sframe_efa_report <- function(x, row.names = NULL,
                                             optional = FALSE, ...) {
   data.frame(
@@ -322,10 +346,13 @@ as.data.frame.sframe_efa_report <- function(x, row.names = NULL,
 
 #' Extract the loading table from an EFA solution
 #'
+#' Returns the factor loadings in long form, 1 row for each item and factor.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The solution's long-form factor-loading data frame.
-#' @seealso [sframe_as_data_frame], [efa_solution()]
+#' @seealso [sframe_as_data_frame], [sframe_efa_solution()]
 #' @exportS3Method as.data.frame sframe_efa_solution
+#' @family Inspect functions
 as.data.frame.sframe_efa_solution <- function(x, row.names = NULL,
                                               optional = FALSE, ...) {
   x$loadings_long
@@ -337,10 +364,13 @@ as.data.frame.sframe_efa_solution <- function(x, row.names = NULL,
 
 #' Extract the descriptives results table
 #'
+#' Returns the table of descriptive statistics that the report prints.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The primary table from a descriptives report.
-#' @seealso [sframe_as_data_frame], [descriptives_report()]
+#' @seealso [sframe_as_data_frame], [sframe_descriptives_results()]
 #' @exportS3Method as.data.frame sframe_descriptives_report
+#' @family Inspect functions
 as.data.frame.sframe_descriptives_report <- function(x, row.names = NULL,
                                                      optional = FALSE, ...) {
   x$table
@@ -348,10 +378,14 @@ as.data.frame.sframe_descriptives_report <- function(x, row.names = NULL,
 
 #' Extract item missingness results
 #'
+#' Returns the missingness table, 1 row per item with its count, proportion
+#' and percentage of missing answers.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The item-level missingness table from a missing-data report.
-#' @seealso [sframe_as_data_frame], [missing_data_report()]
+#' @seealso [sframe_as_data_frame], [sframe_missing_data_results()]
 #' @exportS3Method as.data.frame sframe_missing_data_report
+#' @family Inspect functions
 as.data.frame.sframe_missing_data_report <- function(x, row.names = NULL,
                                                      optional = FALSE, ...) {
   x$item_missing
@@ -359,10 +393,13 @@ as.data.frame.sframe_missing_data_report <- function(x, row.names = NULL,
 
 #' Extract reliability evidence from a validity report
 #'
+#' Returns the reliability table of a validity report, 1 row per construct.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The reliability table stored in a validity report.
-#' @seealso [sframe_as_data_frame], [validity_report()]
+#' @seealso [sframe_as_data_frame], [sframe_validity_results()]
 #' @exportS3Method as.data.frame sframe_validity_report
+#' @family Inspect functions
 as.data.frame.sframe_validity_report <- function(x, row.names = NULL,
                                                  optional = FALSE, ...) {
   x$reliability
@@ -370,13 +407,14 @@ as.data.frame.sframe_validity_report <- function(x, row.names = NULL,
 
 #' Coerce an assumption report to a data frame
 #'
-#' Combines the available normality, homogeneity, and regression checks into a
+#' Combines the available normality, homogeneity and regression checks into a
 #' long-form summary.
 #'
 #' @inheritParams as.data.frame.sframe
-#' @return A data frame naming each assumption family, variable, and statistic.
-#' @seealso [sframe_as_data_frame], [assumption_report()]
+#' @return A data frame naming each assumption family, variable and statistic.
+#' @seealso [sframe_as_data_frame], [sframe_assumption_results()]
 #' @exportS3Method as.data.frame sframe_assumption_report
+#' @family Inspect functions
 as.data.frame.sframe_assumption_report <- function(x, row.names = NULL,
                                                    optional = FALSE, ...) {
   # The three families carry different columns, so they stack into a long
@@ -410,11 +448,15 @@ as.data.frame.sframe_assumption_report <- function(x, row.names = NULL,
 
 #' Coerce a sample-size plan to a data frame
 #'
+#' Collects the analysis type, estimated sample size, alpha and power into 1
+#' row.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return A one-row data frame containing the analysis type, estimated sample
-#'   size, alpha, and power.
-#' @seealso [sframe_as_data_frame], [sample_size_plan()]
+#'   size, alpha and power.
+#' @seealso [sframe_as_data_frame], [sframe_sample_size_plan()]
 #' @exportS3Method as.data.frame sframe_sample_size_plan
+#' @family Inspect functions
 as.data.frame.sframe_sample_size_plan <- function(x, row.names = NULL,
                                                   optional = FALSE, ...) {
   data.frame(
@@ -429,11 +471,15 @@ as.data.frame.sframe_sample_size_plan <- function(x, row.names = NULL,
 
 #' Coerce a response-quality report to a data frame
 #'
+#' Collects the counts of respondents and items and the quality flags into 1
+#' row.
+#'
 #' @inheritParams as.data.frame.sframe
-#' @return A one-row data frame summarising respondents, items, and quality
+#' @return A one-row data frame summarising respondents, items and quality
 #'   flags.
-#' @seealso [sframe_as_data_frame], [quality_report()]
+#' @seealso [sframe_as_data_frame], [sframe_quality_results()]
 #' @exportS3Method as.data.frame sframe_quality_report
+#' @family Inspect functions
 as.data.frame.sframe_quality_report <- function(x, row.names = NULL,
                                                 optional = FALSE, ...) {
   data.frame(
@@ -448,10 +494,14 @@ as.data.frame.sframe_quality_report <- function(x, row.names = NULL,
 
 #' Extract a sensitivity-analysis results table
 #'
+#' Returns 1 row for each weight change tried, with whether it changed the
+#' ranking and whether it changed the top option.
+#'
 #' @inheritParams as.data.frame.sframe
 #' @return The primary results table from a sensitivity analysis.
 #' @seealso [sframe_as_data_frame]
 #' @exportS3Method as.data.frame sframe_sensitivity
+#' @family Inspect functions
 as.data.frame.sframe_sensitivity <- function(x, row.names = NULL,
                                              optional = FALSE, ...) {
   x$table
@@ -459,13 +509,14 @@ as.data.frame.sframe_sensitivity <- function(x, row.names = NULL,
 
 #' Summarise analysis-plan results as a data frame
 #'
-#' Returns one row per analysis block, including its research question, method,
-#' APA summary, and any error.
+#' Returns one row per research question, including its wording, method,
+#' APA summary and any error.
 #'
 #' @inheritParams as.data.frame.sframe
-#' @return A data frame with one row per analysis block.
+#' @return A data frame with one row per research question.
 #' @seealso [sframe_as_data_frame], [run_analysis_plan()]
 #' @exportS3Method as.data.frame sframe_analysis_results
+#' @family Inspect functions
 as.data.frame.sframe_analysis_results <- function(x, row.names = NULL,
                                                   optional = FALSE, ...) {
   if (length(x) == 0) {
@@ -482,7 +533,7 @@ as.data.frame.sframe_analysis_results <- function(x, row.names = NULL,
     block_id          = names(x) %||% rep("", length(x)),
     research_question = chr("research_question"),
     test              = chr("test"),
-    apa               = chr("apa"),
+    apa               = sframe_apa_plain(chr("apa")),
     error             = chr("error"),
     stringsAsFactors  = FALSE,
     row.names = row.names
@@ -505,6 +556,7 @@ as.data.frame.sframe_analysis_results <- function(x, row.names = NULL,
 #'
 #' @return An object of the same class as `x`.
 #' @name sframe_subset
+#' @family Inspect functions
 NULL
 
 #' @noRd

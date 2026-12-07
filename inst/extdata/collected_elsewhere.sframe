@@ -1,0 +1,473 @@
+{
+  "sframe_format": "1.0",
+  "hash": {
+    "algo": "sha256",
+    "value": "305c41d89bcc327b4861ef1aa26ca26f457b7a997605344b6be1ed313964a62d",
+    "canonical": "rfc8785"
+  },
+  "version": "1.0.0",
+  "meta": {
+    "title": "Big Five personality items (data collected elsewhere)",
+    "version": "1.0.0",
+    "description": "25 International Personality Item Pool items for the Big Five, analysed from responses collected outside surveyframe: psych::bfi, 2,800 people. Age declares no accepted range, since the published data include ages from 3 to 86, and a limit would flag respondents as the data report them.",
+    "authors": "Demo author",
+    "languages": "en",
+    "validated": true,
+    "created_at": "2026-12-04T14:38:43Z"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "label": "Am indifferent to the feelings of others.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "agree",
+      "reverse": true
+    },
+    {
+      "id": "A2",
+      "label": "Inquire about others' well-being.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "agree",
+      "reverse": false
+    },
+    {
+      "id": "A3",
+      "label": "Know how to comfort others.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "agree",
+      "reverse": false
+    },
+    {
+      "id": "A4",
+      "label": "Love children.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "agree",
+      "reverse": false
+    },
+    {
+      "id": "A5",
+      "label": "Make people feel at ease.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "agree",
+      "reverse": false
+    },
+    {
+      "id": "C1",
+      "label": "Am exacting in my work.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "conscientious",
+      "reverse": false
+    },
+    {
+      "id": "C2",
+      "label": "Continue until everything is perfect.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "conscientious",
+      "reverse": false
+    },
+    {
+      "id": "C3",
+      "label": "Do things according to a plan.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "conscientious",
+      "reverse": false
+    },
+    {
+      "id": "C4",
+      "label": "Do things in a half-way manner.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "conscientious",
+      "reverse": true
+    },
+    {
+      "id": "C5",
+      "label": "Waste my time.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "conscientious",
+      "reverse": true
+    },
+    {
+      "id": "E1",
+      "label": "Don't talk a lot.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "extraversion",
+      "reverse": true
+    },
+    {
+      "id": "E2",
+      "label": "Find it difficult to approach others.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "extraversion",
+      "reverse": true
+    },
+    {
+      "id": "E3",
+      "label": "Know how to captivate people.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "extraversion",
+      "reverse": false
+    },
+    {
+      "id": "E4",
+      "label": "Make friends easily.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "extraversion",
+      "reverse": false
+    },
+    {
+      "id": "E5",
+      "label": "Take charge.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "extraversion",
+      "reverse": false
+    },
+    {
+      "id": "N1",
+      "label": "Get angry easily.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "neuroticism",
+      "reverse": false
+    },
+    {
+      "id": "N2",
+      "label": "Get irritated easily.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "neuroticism",
+      "reverse": false
+    },
+    {
+      "id": "N3",
+      "label": "Have frequent mood swings.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "neuroticism",
+      "reverse": false
+    },
+    {
+      "id": "N4",
+      "label": "Often feel blue.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "neuroticism",
+      "reverse": false
+    },
+    {
+      "id": "N5",
+      "label": "Panic easily.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "neuroticism",
+      "reverse": false
+    },
+    {
+      "id": "O1",
+      "label": "Am full of ideas.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "openness",
+      "reverse": false
+    },
+    {
+      "id": "O2",
+      "label": "Avoid difficult reading material.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "openness",
+      "reverse": true
+    },
+    {
+      "id": "O3",
+      "label": "Carry the conversation to a higher level.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "openness",
+      "reverse": false
+    },
+    {
+      "id": "O4",
+      "label": "Spend time reflecting on things.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "openness",
+      "reverse": false
+    },
+    {
+      "id": "O5",
+      "label": "Will not probe deeply into a subject.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "accuracy",
+      "scale_id": "openness",
+      "reverse": true
+    },
+    {
+      "id": "gender",
+      "label": "Gender",
+      "type": "single_choice",
+      "required": false,
+      "choice_set": "gender",
+      "reverse": false
+    },
+    {
+      "id": "education",
+      "label": "Highest education",
+      "type": "single_choice",
+      "required": false,
+      "choice_set": "education",
+      "reverse": false
+    },
+    {
+      "id": "age",
+      "label": "Age in years",
+      "type": "numeric",
+      "required": false,
+      "reverse": false
+    }
+  ],
+  "choices": [
+    {
+      "id": "accuracy",
+      "values": [1, 2, 3, 4, 5, 6],
+      "labels": ["Very inaccurate", "Moderately inaccurate", "Slightly inaccurate", "Slightly accurate", "Moderately accurate", "Very accurate"],
+      "allow_other": false,
+      "randomise": false
+    },
+    {
+      "id": "gender",
+      "values": [1, 2],
+      "labels": ["Male", "Female"],
+      "allow_other": false,
+      "randomise": false
+    },
+    {
+      "id": "education",
+      "values": [1, 2, 3, 4, 5],
+      "labels": ["Some high school", "High school graduate", "Some college", "College graduate", "Graduate degree"],
+      "allow_other": false,
+      "randomise": false
+    }
+  ],
+  "scales": [
+    {
+      "id": "agree",
+      "label": "Agreeableness",
+      "items": ["A1", "A2", "A3", "A4", "A5"],
+      "method": "mean",
+      "min_valid": null,
+      "reverse_items": ["A1"]
+    },
+    {
+      "id": "conscientious",
+      "label": "Conscientiousness",
+      "items": ["C1", "C2", "C3", "C4", "C5"],
+      "method": "mean",
+      "min_valid": null,
+      "reverse_items": ["C4", "C5"]
+    },
+    {
+      "id": "extraversion",
+      "label": "Extraversion",
+      "items": ["E1", "E2", "E3", "E4", "E5"],
+      "method": "mean",
+      "min_valid": null,
+      "reverse_items": ["E1", "E2"]
+    },
+    {
+      "id": "neuroticism",
+      "label": "Neuroticism",
+      "items": ["N1", "N2", "N3", "N4", "N5"],
+      "method": "mean",
+      "min_valid": null,
+      "reverse_items": []
+    },
+    {
+      "id": "openness",
+      "label": "Openness",
+      "items": ["O1", "O2", "O3", "O4", "O5"],
+      "method": "mean",
+      "min_valid": null,
+      "reverse_items": ["O2", "O5"]
+    }
+  ],
+  "branching": [],
+  "checks": [],
+  "analysis_plan": [
+    {
+      "id": "RQ1",
+      "research_question": "Is each Big Five scale internally consistent?",
+      "family": "reliability",
+      "method": "reliability_alpha",
+      "roles": [],
+      "objective": "O1",
+      "options": [],
+      "decision_rule": "",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "reliability_alpha",
+      "interpretation": "",
+      "citations": []
+    },
+    {
+      "id": "RQ2",
+      "research_question": "How reliable is each scale by McDonald's omega?",
+      "family": "reliability",
+      "method": "reliability_omega",
+      "roles": [],
+      "objective": "O1",
+      "options": [],
+      "decision_rule": "",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "reliability_omega",
+      "interpretation": "",
+      "citations": []
+    },
+    {
+      "id": "RQ3",
+      "research_question": "Are the 25 items suitable for factor analysis?",
+      "family": "measurement",
+      "method": "efa_readiness",
+      "roles": {
+        "items": ["A1", "A2", "A3", "A4", "A5", "C1", "C2", "C3", "C4", "C5", "E1", "E2", "E3", "E4", "E5", "N1", "N2", "N3", "N4", "N5", "O1", "O2", "O3", "O4", "O5"]
+      },
+      "objective": "O2",
+      "options": [],
+      "decision_rule": "",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "efa_readiness",
+      "interpretation": "",
+      "citations": []
+    },
+    {
+      "id": "RQ4",
+      "research_question": "Do the 25 items form the 5 expected factors?",
+      "family": "measurement",
+      "method": "efa_solution",
+      "roles": {
+        "items": ["A1", "A2", "A3", "A4", "A5", "C1", "C2", "C3", "C4", "C5", "E1", "E2", "E3", "E4", "E5", "N1", "N2", "N3", "N4", "N5", "O1", "O2", "O3", "O4", "O5"]
+      },
+      "options": {
+        "nfactors": 5
+      },
+      "objective": "O2",
+      "decision_rule": "",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "efa_solution",
+      "interpretation": "",
+      "citations": []
+    }
+  ],
+  "models": [],
+  "render": {},
+  "study": {
+    "problem": "Researchers often analyse data another tool collected. Here the responses come from a published dataset, and surveyframe checks and analyses them with the instrument they were collected with.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Check that each Big Five scale is reliable."
+      },
+      {
+        "id": "O2",
+        "text": "Check that the items form the 5 expected factors."
+      }
+    ],
+    "sampling": {
+      "population": "Adults who took part in the SAPA project's web survey",
+      "method": "convenience",
+      "planned_n": 2800
+    }
+  },
+  "references": [
+    {
+      "id": "goldberg_1999",
+      "type": "chapter",
+      "title": "A broad-bandwidth, public domain, personality inventory measuring the lower-level facets of several five-factor models",
+      "author": [
+        {
+          "family": "Goldberg",
+          "given": "L. R."
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            1999
+          ]
+        ]
+      },
+      "container-title": "Personality psychology in Europe",
+      "volume": "7",
+      "page": "7-28",
+      "publisher": "Tilburg University Press",
+      "cited_by": ["instrument", "study"]
+    },
+    {
+      "id": "revelle_psych",
+      "type": "software",
+      "title": "psych: Procedures for psychological, psychometric, and personality research",
+      "author": [
+        {
+          "family": "Revelle",
+          "given": "W."
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "URL": "https://CRAN.R-project.org/package=psych",
+      "version": "2.6.9",
+      "cited_by": ["study"]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 # R/rstudio_addins.R
-# RStudio Addins menu bindings. 3 launchers and one text insert, and nothing
+# RStudio Addins menu bindings. 4 launchers and one text insert, and nothing
 # else.
 #
 # Two rules hold this file apart from the rest of the package. No other file
@@ -43,11 +43,15 @@ sframe_addin_ready <- function() {
   TRUE
 }
 
+# The menu entry "Build a new questionnaire". It opens SurveyStudio on the
+# Design screen with nothing loaded, the first step of the 5 stages.
+# launch_builder() still opens SurveyBuilder on its own page. The binding
+# keeps its old name so a shortcut bound to it keeps working.
 #' @keywords internal
 #' @noRd
 addin_launch_builder <- function() {
   if (!sframe_addin_ready()) return(invisible(NULL))
-  sframe_run_addin(function() launch_builder())
+  sframe_run_addin(function() launch_studio(screen = "design"))
 }
 
 #' @keywords internal
@@ -71,7 +75,7 @@ sframe_addin_choose_sframe <- function(
   path[1]
 }
 
-# The menu entry "Analyse an existing instrument". It opens SurveyStudio on
+# The menu entry "Analyse a saved questionnaire". It opens SurveyStudio on
 # the responses screen with the chosen instrument loaded, where the
 # researcher uploads a response file. It used to open the dashboard with no
 # responses, which showed an empty results page, and the dashboard has no
@@ -109,8 +113,8 @@ sframe_addin_editor <- function() {
 # validates the resulting instrument. A skeleton that does not build a valid
 # instrument is worse than no skeleton, and the implementation guide's
 # original version was written against an API that no longer exists: it
-# passed id = to sf_instrument(), named the component list items =, and
-# handed sf_item() an inline choices = argument. Choice sets are declared as
+# passed id = to sframe_instrument(), named the component list items =, and
+# handed sframe_item() an inline choices = argument. Choice sets are declared as
 # their own component and referenced by id.
 #
 # 3 items per scale, not 2 (fixed 2026-08-15). Alpha on exactly 2 items
@@ -121,37 +125,66 @@ sframe_addin_editor <- function() {
 # floor as if it were normal practice.
 sframe_addin_skeleton <- function() {
   paste(
-    'instrument <- sf_instrument(',
+    'instrument <- sframe_instrument(',
     '  title       = "My study",',
     '  version     = "1.0.0",',
-    '  description = "One line on what this instrument measures.",',
+    '  description = "One line on what this questionnaire measures.",',
+    '  # The study the questionnaire serves. It is sealed in the file and never',
+    '  # shown to respondents.',
+    '  study = list(',
+    '    problem    = "One short paragraph on the problem this study addresses and why it matters.",',
+    '    # The aims, 1 objective each, with an id that a research question names.',
+    '    objectives = list(',
+    '      list(id = "O1", text = "Check that construct one is measured reliably."),',
+    '      list(id = "O2", text = "Compare construct one between the 2 groups.")',
+    '    ),',
+    '    sampling   = list(',
+    '      population = "Who the study is about.",',
+    '      method     = "convenience",  # sframe_sampling_methods() lists the choices',
+    '      planned_n  = 100',
+    '    )',
+    '  ),',
     '  components  = list(',
-    '    sf_choices(',
+    '    sframe_choice_set(',
     '      "agree5",',
     '      values = 1:5,',
     '      labels = c("Strongly disagree", "Disagree", "Neutral",',
     '                 "Agree", "Strongly agree")',
     '    ),',
-    '    sf_item("q1", "First item text.", type = "likert",',
+    '    sframe_choice_set("group2", values = 1:2, labels = c("Group A", "Group B")),',
+    '    sframe_item("group", "Which group are you in?", type = "single_choice",',
+    '            choice_set = "group2"),',
+    '    sframe_item("q1", "First item text.", type = "likert",',
     '            choice_set = "agree5", scale_id = "construct_1"),',
-    '    sf_item("q2", "Second item text.", type = "likert",',
+    '    sframe_item("q2", "Second item text.", type = "likert",',
     '            choice_set = "agree5", scale_id = "construct_1"),',
-    '    sf_item("q3", "Third item text.", type = "likert",',
+    '    sframe_item("q3", "Third item text.", type = "likert",',
     '            choice_set = "agree5", scale_id = "construct_1"),',
-    '    sf_scale("construct_1", "Construct one", items = c("q1", "q2", "q3"))',
+    '    sframe_scale("construct_1", "Construct one", items = c("q1", "q2", "q3"))',
     '  ),',
+    '  # The research questions, each serving 1 objective, declared before any',
+    '  # answers arrive.',
     '  analysis_plan = list(',
     '    list(',
     '      id                = "RQ1",',
     '      research_question = "How reliable is construct one?",',
+    '      objective         = "O1",',
     '      family            = "measurement",',
     '      method            = "reliability_alpha",',
     '      roles             = list(items = c("q1", "q2", "q3"))',
+    '    ),',
+    '    list(',
+    '      id                = "RQ2",',
+    '      research_question = "Does construct one differ between the 2 groups?",',
+    '      objective         = "O2",',
+    '      family            = "group_comparison",',
+    '      method            = "t_test_ind",',
+    '      roles             = list(group = "group", outcome = "construct_1")',
     '    )',
     '  )',
     ')',
     '',
-    '# Check the instrument. The result lists any problems found.',
+    '# Check the questionnaire. The result lists any problems found.',
     'validation <- validate_sframe(instrument)',
     'validation',
     '',
@@ -170,5 +203,36 @@ addin_insert_skeleton <- function() {
     if (is.null(id)) return(invisible(NULL))
     rstudioapi::insertText(text = sframe_addin_skeleton(), id = id)
     invisible(NULL)
+  })
+}
+
+# The demos offered by "Try a demo", as "name: what it teaches" labels named
+# by demo, in sframe_list_demos() order.
+sframe_addin_demo_choices <- function() {
+  idx <- sframe_list_demos()
+  stats::setNames(idx$name, paste0(idx$name, ": ", idx$teaches))
+}
+
+# Asks which demo to open, and returns its name, or NULL where the list is
+# cancelled. Its own function so a test can drive each answer.
+sframe_addin_choose_demo <- function() {
+  choices <- sframe_addin_demo_choices()
+  picked <- utils::select.list(names(choices), title = "Try a demo",
+                               graphics = TRUE)
+  if (!length(picked) || !nzchar(picked[1])) return(NULL)
+  unname(choices[picked[1]])
+}
+
+# The menu entry "Try a demo". It opens SurveyStudio on the Design screen
+# with the chosen demo's instrument and responses loaded, so each of the 5
+# stages has something to show.
+#' @keywords internal
+#' @noRd
+addin_try_demo <- function() {
+  if (!sframe_addin_ready()) return(invisible(NULL))
+  sframe_run_addin(function() {
+    name <- sframe_addin_choose_demo()
+    if (is.null(name)) return(invisible(NULL))
+    launch_studio(demo = name, screen = "design")
   })
 }

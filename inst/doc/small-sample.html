@@ -402,10 +402,10 @@ the study design and estimand, and report the limited precision.</p>
 </div>
 <div id="planning-a-small-sample-study" class="section level2">
 <h2>Planning a small-sample study</h2>
-<p><code>sample_size_plan()</code> estimates a required sample size for
-a design and attaches the same small-sample advisory used elsewhere in
-the package when the estimate itself falls below 30.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">sample_size_plan</span>(<span class="at">type =</span> <span class="st">&quot;t_test&quot;</span>, <span class="at">groups =</span> <span class="dv">2</span>)</span>
+<p><code>sframe_sample_size_plan()</code> estimates a required sample
+size for a design and attaches the same small-sample advisory used
+elsewhere in the package when the estimate itself falls below 30.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">sframe_sample_size_plan</span>(<span class="at">type =</span> <span class="st">&quot;t_test&quot;</span>, <span class="at">groups =</span> <span class="dv">2</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="co">#&gt; Sample-Size Plan</span></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co">#&gt;   Target:      t_test</span></span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt;   Estimated n: 128</span></span>
@@ -416,21 +416,21 @@ the package when the estimate itself falls below 30.</p>
 <span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; Warning: Assumed a medium effect, d = 0.5. Supply d for the effect you expect.</span></span></code></pre></div>
 <p>A worked instrument in this vignette targets n = 20 complete
 responses, well below that planning estimate. The instrument below has a
-two-level grouping question, a numeric outcome, and a binary outcome for
+2-level grouping question, a numeric outcome, and a binary outcome for
 the logistic example later in this vignette.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>group_cs     <span class="ot">&lt;-</span> <span class="fu">sf_choices</span>(<span class="at">id =</span> <span class="st">&quot;grp_cs&quot;</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;control&quot;</span>, <span class="st">&quot;treatment&quot;</span>),</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>group_cs     <span class="ot">&lt;-</span> <span class="fu">sframe_choice_set</span>(<span class="at">id =</span> <span class="st">&quot;grp_cs&quot;</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;control&quot;</span>, <span class="st">&quot;treatment&quot;</span>),</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>                            <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;Control&quot;</span>, <span class="st">&quot;Treatment&quot;</span>))</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>converted_cs <span class="ot">&lt;-</span> <span class="fu">sf_choices</span>(<span class="at">id =</span> <span class="st">&quot;conv_cs&quot;</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;no&quot;</span>, <span class="st">&quot;yes&quot;</span>),</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>converted_cs <span class="ot">&lt;-</span> <span class="fu">sframe_choice_set</span>(<span class="at">id =</span> <span class="st">&quot;conv_cs&quot;</span>, <span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;no&quot;</span>, <span class="st">&quot;yes&quot;</span>),</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>                            <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>))</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a></span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>items <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="fu">sf_item</span>(<span class="at">id =</span> <span class="st">&quot;group&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Study arm&quot;</span>, <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>, <span class="at">choice_set =</span> <span class="st">&quot;grp_cs&quot;</span>),</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="fu">sf_item</span>(<span class="at">id =</span> <span class="st">&quot;outcome&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Outcome score&quot;</span>, <span class="at">type =</span> <span class="st">&quot;numeric&quot;</span>),</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="fu">sf_item</span>(<span class="at">id =</span> <span class="st">&quot;converted&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Converted (yes/no)&quot;</span>, <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="fu">sframe_item</span>(<span class="at">id =</span> <span class="st">&quot;group&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Study arm&quot;</span>, <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>, <span class="at">choice_set =</span> <span class="st">&quot;grp_cs&quot;</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="fu">sframe_item</span>(<span class="at">id =</span> <span class="st">&quot;outcome&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Outcome score&quot;</span>, <span class="at">type =</span> <span class="st">&quot;numeric&quot;</span>),</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="fu">sframe_item</span>(<span class="at">id =</span> <span class="st">&quot;converted&quot;</span>, <span class="at">label =</span> <span class="st">&quot;Converted (yes/no)&quot;</span>, <span class="at">type =</span> <span class="st">&quot;single_choice&quot;</span>,</span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>          <span class="at">choice_set =</span> <span class="st">&quot;conv_cs&quot;</span>)</span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>)</span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">sf_instrument</span>(</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">sframe_instrument</span>(</span>
 <span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  <span class="at">title      =</span> <span class="st">&quot;Small-sample pilot&quot;</span>,</span>
 <span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  <span class="at">version    =</span> <span class="st">&quot;0.1.0&quot;</span>,</span>
 <span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  <span class="at">authors    =</span> <span class="st">&quot;surveyframe&quot;</span>,</span>
@@ -443,23 +443,24 @@ the logistic example later in this vignette.</p>
 <span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt;   Version:    0.1.0</span></span>
 <span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt;   Items:      3</span></span>
 <span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt;   Scales:     0</span></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt;   Analysis:   0 block(s)</span></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt;   Status:     not validated</span></span></code></pre></div>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt;   Analysis:   0 blocks</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt;   Status:     valid</span></span></code></pre></div>
 </div>
 <div id="reading-the-advisory" class="section level2">
 <h2>Reading the advisory</h2>
-<p><code>assumption_report()</code> and <code>sample_size_plan()</code>
-both attach an <code>advisory</code> element once a relevant n drops
-below 30. It prints automatically and is also available as a field for
-programmatic checks.</p>
+<p><code>sframe_assumption_results()</code> and
+<code>sframe_sample_size_plan()</code> both attach an
+<code>advisory</code> element once a relevant n drops below 30. It
+prints automatically and is also available as a field for programmatic
+checks.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>n20 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">score =</span> <span class="fu">rnorm</span>(<span class="dv">20</span>, <span class="at">mean =</span> <span class="dv">50</span>, <span class="at">sd =</span> <span class="dv">10</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>n50 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">score =</span> <span class="fu">rnorm</span>(<span class="dv">50</span>, <span class="at">mean =</span> <span class="dv">50</span>, <span class="at">sd =</span> <span class="dv">10</span>))</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>ar_small <span class="ot">&lt;-</span> <span class="fu">assumption_report</span>(n20, <span class="at">variables =</span> <span class="st">&quot;score&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>ar_small <span class="ot">&lt;-</span> <span class="fu">sframe_assumption_results</span>(n20, <span class="at">variables =</span> <span class="st">&quot;score&quot;</span>)</span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>ar_small<span class="sc">$</span>advisory</span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Small sample detected (n = 20). For these assumption checks, consider non-parametric alternatives. Asymptotic p-values may be unreliable. Bootstrap or exact confidence intervals are provided where available.&quot;</span></span>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>ar_large <span class="ot">&lt;-</span> <span class="fu">assumption_report</span>(n50, <span class="at">variables =</span> <span class="st">&quot;score&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>ar_large <span class="ot">&lt;-</span> <span class="fu">sframe_assumption_results</span>(n50, <span class="at">variables =</span> <span class="st">&quot;score&quot;</span>)</span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="fu">is.null</span>(ar_large<span class="sc">$</span>advisory)</span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
@@ -475,7 +476,7 @@ the shift, which a point estimate alone leaves out.</p>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">covariate =</span> <span class="fu">rnorm</span>(<span class="dv">20</span>, <span class="dv">0</span>, <span class="dv">1</span>)</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>)</span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">sf_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">sframe_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;RQ1&quot;</span>,</span>
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>       <span class="at">research_question =</span> <span class="st">&quot;Does the treatment arm score higher than control?&quot;</span>,</span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>       <span class="at">family =</span> <span class="st">&quot;group_comparison&quot;</span>, <span class="at">method =</span> <span class="st">&quot;mann_whitney&quot;</span>,</span>
@@ -487,10 +488,10 @@ the shift, which a point estimate alone leaves out.</p>
 <span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="fu">results_table</span>(mw_results)</span></code></pre></div>
 <table>
 <colgroup>
-<col width="2%" />
-<col width="28%" />
-<col width="4%" />
-<col width="64%" />
+<col width="1%" />
+<col width="21%" />
+<col width="3%" />
+<col width="73%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -505,15 +506,16 @@ the shift, which a point estimate alone leaves out.</p>
 <td align="left">RQ1</td>
 <td align="left">Does the treatment arm score higher than control?</td>
 <td align="left"></td>
-<td align="right">U = 34, z = -1.21, p = .226, r = 0.27, 95% CI [0.02,
-0.64], Hodges-Lehmann shift = -3.99, 95% CI [-13.75, 4.58]</td>
+<td align="right">U = 34, z = -1.21, p = .247 (exact), r = -.27, 95% CI
+[-.65, .15], Hodges-Lehmann shift = -4.10, 95% CI [-14.38, 5.36];
+Control (Mdn = 51.85), Treatment (Mdn = 54.73)</td>
 </tr>
 </tbody>
 </table>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>mw_results[[<span class="dv">1</span>]]<span class="sc">$</span>hl_shift</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; [1] -3.987846</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; [1] -4.098041</span></span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>mw_results[[<span class="dv">1</span>]]<span class="sc">$</span>hl_conf_int</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [1] -13.750068   4.584132</span></span></code></pre></div>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [1] -14.375212   5.363866</span></span></code></pre></div>
 </div>
 <div id="paired-wilcoxon-with-the-pseudomedian-ci" class="section level2">
 <h2>Paired Wilcoxon with the pseudomedian CI</h2>
@@ -522,7 +524,7 @@ within-pair shift, again with an interval in place of a point value.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>before <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">8</span>, <span class="dv">50</span>, <span class="dv">6</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>after  <span class="ot">&lt;-</span> before <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">8</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">sf_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">sframe_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;RQ2&quot;</span>,</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>       <span class="at">research_question =</span> <span class="st">&quot;Did scores change from before to after?&quot;</span>,</span>
 <span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>       <span class="at">family =</span> <span class="st">&quot;group_comparison&quot;</span>, <span class="at">method =</span> <span class="st">&quot;wilcoxon_pair&quot;</span>,</span>
@@ -534,10 +536,10 @@ within-pair shift, again with an interval in place of a point value.</p>
 <span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">results_table</span>(wp_results)</span></code></pre></div>
 <table>
 <colgroup>
-<col width="2%" />
-<col width="25%" />
-<col width="4%" />
-<col width="67%" />
+<col width="1%" />
+<col width="18%" />
+<col width="3%" />
+<col width="76%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -552,24 +554,25 @@ within-pair shift, again with an interval in place of a point value.</p>
 <td align="left">RQ2</td>
 <td align="left">Did scores change from before to after?</td>
 <td align="left"></td>
-<td align="right">V = 0, z = -2.52, p = .012, r = 0.89, 95% CI [0.89,
-0.90], pseudomedian = -6.46, 95% CI [-11.70, -3.63]</td>
+<td align="right">V = 0, z = -2.52, p = .008 (exact), r = -.89, 95% CI
+[-.90, -.89], pseudomedian = -6.40, 95% CI [-11.98, -3.50], higher in
+after (Mdn = 55.48) than before (Mdn = 52.10)</td>
 </tr>
 </tbody>
 </table>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>wp_results[[<span class="dv">1</span>]]<span class="sc">$</span>pseudomedian</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; [1] -6.45986</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; [1] -6.40028</span></span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>wp_results[[<span class="dv">1</span>]]<span class="sc">$</span>pseudomedian_conf_int</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [1] -11.700678  -3.633836</span></span></code></pre></div>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [1] -11.977185  -3.498711</span></span></code></pre></div>
 </div>
 <div id="fishers-exact-test-with-the-exact-odds-ratio-ci" class="section level2">
 <h2>Fisher’s exact test with the exact odds-ratio CI</h2>
-<p>For a 2x2 table, <code>fisher_exact</code> now attaches an exact
-odds-ratio confidence interval alongside the test’s p-value. The
-interval is only defined for a 2x2 table, and is dropped (not
-approximated) when <code>simulate_p_value</code> is requested, since
-base R’s <code>fisher.test()</code> cannot return both together.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">sf_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<p>For a 2x2 table, <code>fisher_exact</code> reports an exact
+odds-ratio confidence interval beside the test’s p-value. With
+<code>simulate_p_value</code>, it reports the simulated p-value alone,
+as base R’s <code>fisher.test()</code> gives either the simulated
+p-value or the interval.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">sframe_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;RQ3&quot;</span>,</span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>       <span class="at">research_question =</span> <span class="st">&quot;Is conversion associated with study arm?&quot;</span>,</span>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>       <span class="at">family =</span> <span class="st">&quot;association&quot;</span>, <span class="at">method =</span> <span class="st">&quot;fisher_exact&quot;</span>,</span>
@@ -582,9 +585,9 @@ base R’s <code>fisher.test()</code> cannot return both together.</p>
 <table>
 <colgroup>
 <col width="4%" />
-<col width="43%" />
-<col width="7%" />
 <col width="45%" />
+<col width="7%" />
+<col width="42%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -599,7 +602,7 @@ base R’s <code>fisher.test()</code> cannot return both together.</p>
 <td align="left">RQ3</td>
 <td align="left">Is conversion associated with study arm?</td>
 <td align="left"></td>
-<td align="right">Fisher’s exact test, p = 1.000, phi = 0.12</td>
+<td align="right">Fisher’s exact test, p &gt; .999, φ = .12</td>
 </tr>
 </tbody>
 </table>
@@ -610,17 +613,19 @@ base R’s <code>fisher.test()</code> cannot return both together.</p>
 </div>
 <div id="bootstrap-confidence-interval-on-a-median" class="section level2">
 <h2>Bootstrap confidence interval on a median</h2>
-<p><code>bootstrap_ci()</code> computes a bootstrap interval for an
-arbitrary statistic, useful when no exact interval exists for the
+<p><code>sframe_bootstrap_ci()</code> computes a bootstrap interval for
+an arbitrary statistic, useful when no exact interval exists for the
 estimator you need. It is already exported and used elsewhere in the
 package, applied here to the median of the pilot outcome scores.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">bootstrap_ci</span>(pilot<span class="sc">$</span>outcome, <span class="at">FUN =</span> stats<span class="sc">::</span>median, <span class="at">R =</span> <span class="dv">999</span>)</span>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">sframe_bootstrap_ci</span>(pilot<span class="sc">$</span>outcome, <span class="at">FUN =</span> stats<span class="sc">::</span>median, <span class="at">R =</span> <span class="dv">999</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co">#&gt; estimate    lower    upper </span></span>
 <span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; 52.82878 47.33676 56.66709 </span></span>
-<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;resamples&quot;)</span></span>
-<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span>
-<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;valid_resamples&quot;)</span></span>
-<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span></code></pre></div>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;level&quot;)</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; [1] 0.95</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;resamples&quot;)</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;valid_resamples&quot;)</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span></code></pre></div>
 </div>
 <div id="firth-logistic-regression-for-a-rare-or-small-binary-outcome" class="section level2">
 <h2>Firth logistic regression for a rare or small binary outcome</h2>
@@ -629,7 +634,7 @@ biased estimates with small samples or separated data. Firth’s
 penalised-likelihood correction (Firth, 1993) addresses both.
 surveyframe’s <code>firth_logistic</code> runner needs the optional
 <code>logistf</code> package.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">sf_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">sframe_plan</span>(study) <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">id =</span> <span class="st">&quot;RQ4&quot;</span>,</span>
 <span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>       <span class="at">research_question =</span> <span class="st">&quot;Does the covariate predict conversion?&quot;</span>,</span>
 <span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>       <span class="at">family =</span> <span class="st">&quot;regression&quot;</span>, <span class="at">method =</span> <span class="st">&quot;firth_logistic&quot;</span>,</span>
@@ -641,10 +646,10 @@ surveyframe’s <code>firth_logistic</code> runner needs the optional
 <span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="fu">results_table</span>(firth_results)</span></code></pre></div>
 <table>
 <colgroup>
+<col width="2%" />
+<col width="20%" />
 <col width="3%" />
-<col width="35%" />
-<col width="6%" />
-<col width="54%" />
+<col width="73%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -659,8 +664,9 @@ surveyframe’s <code>firth_logistic</code> runner needs the optional
 <td align="left">RQ4</td>
 <td align="left">Does the covariate predict conversion?</td>
 <td align="left"></td>
-<td align="right">Firth logistic regression (n = 20), likelihood ratio =
-0.10</td>
+<td align="right">Firth logistic regression, likelihood-ratio χ²(1, N =
+20) = 0.10, p = .756. The odds are of “Converted (yes/no)” being Yes,
+against No.</td>
 </tr>
 </tbody>
 </table>
@@ -674,18 +680,20 @@ surveyframe’s <code>firth_logistic</code> runner needs the optional
 </div>
 <div id="cohens-d-with-a-bootstrap-interval" class="section level2">
 <h2>Cohen’s d with a bootstrap interval</h2>
-<p><code>cohens_d_ci()</code> pairs Cohen’s d with a bootstrap interval,
-which is informative precisely where it matters most: interval width
-grows visibly as n falls, making the extra uncertainty at small n
+<p><code>sframe_cohens_d_ci()</code> pairs Cohen’s d with a bootstrap
+interval, which is informative precisely where it matters most: interval
+width grows visibly as n falls, making the extra uncertainty at small n
 explicit, where a single point estimate leaves it implicit.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">cohens_d_ci</span>(pilot<span class="sc">$</span>outcome[pilot<span class="sc">$</span>group <span class="sc">==</span> <span class="st">&quot;treatment&quot;</span>],</span>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">sframe_cohens_d_ci</span>(pilot<span class="sc">$</span>outcome[pilot<span class="sc">$</span>group <span class="sc">==</span> <span class="st">&quot;treatment&quot;</span>],</span>
 <span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>            pilot<span class="sc">$</span>outcome[pilot<span class="sc">$</span>group <span class="sc">==</span> <span class="st">&quot;control&quot;</span>], <span class="at">R =</span> <span class="dv">999</span>)</span>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt;   estimate      lower      upper </span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; 0.54201883 0.02928852 1.54044282 </span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;resamples&quot;)</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;valid_resamples&quot;)</span></span>
-<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span></code></pre></div>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt;  0.5420188 -0.3636638  1.5240611 </span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;level&quot;)</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.95</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;resamples&quot;)</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt; attr(,&quot;valid_resamples&quot;)</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; [1] 999</span></span></code></pre></div>
 </div>
 <div id="citation" class="section level2">
 <h2>Citation</h2>

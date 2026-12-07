@@ -67,7 +67,7 @@ change.
 
 \examples{
 instr <- read_sframe(
-  system.file("extdata", "tourism_services_demo.sframe",
+  system.file("extdata", "demos", "two_group.sframe",
               package = "surveyframe")
 )
 script <- export_google_sheet(
@@ -75,8 +75,14 @@ script <- export_google_sheet(
   sheet_url = "https://docs.google.com/spreadsheets/d/demo",
   output_dir = tempdir()
 )
-file.exists(script)
+sframe_show(script)
 }
 \seealso{
 \code{\link[=read_sheet_responses]{read_sheet_responses()}}, \code{\link[=read_responses]{read_responses()}}, \code{\link[=write_sframe]{write_sframe()}}
+
+Other Collect functions:
+\code{\link[=export_survey]{export_survey()}},
+\code{\link[=sframe_survey_server]{sframe_survey_server()}},
+\code{\link[=sframe_survey_ui]{sframe_survey_ui()}}
 }
+\concept{Collect functions}

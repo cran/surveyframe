@@ -3,12 +3,16 @@ lang: en-GB
 title: "Analysing survey responses: running the plan"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Analysing survey responses: running the plan}
+  %\VignetteIndexEntry{07 Analysing survey responses: running the plan}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -70,7 +74,7 @@ without internet access or private data.
 ## Load the demo
 
 ```{r load}
-demo      <- sframe_demo_data()
+demo      <- sframe_demo("tourism_services")
 instr     <- demo$instrument
 responses <- demo$responses
 
@@ -100,12 +104,14 @@ dim(responses)
 ## Missing data and quality
 
 ```{r screening}
-mr <- missing_data_report(responses, instr)
-kable(as.data.frame(mr), digits = 2,
+mr <- sframe_missing_data_results(responses, instr)
+mr_items <- as.data.frame(mr)[, c("variable", "missing_n", "missing_prop", "valid_n")]
+mr_items$missing_prop <- 100 * mr_items$missing_prop
+kable(mr_items, digits = 1, row.names = FALSE,
       col.names = c("Variable", "Missing (n)", "Missing (%)", "Valid (n)"),
       caption = "Item-level missingness")
 
-qr <- quality_report(
+qr <- sframe_quality_results(
   responses, instr,
   respondent_id = "respondent_id",
   submitted_at  = "submitted_at",
@@ -151,11 +157,11 @@ par(op)
 
 ## Check assumptions before the plan
 
-`assumption_report()` reports the checks a technique relies on, such as residual
+`sframe_assumption_results()` reports the checks a technique relies on, such as residual
 normality, variance inflation, and influence for a regression.
 
 ```{r assumptions}
-assumption_report(
+sframe_assumption_results(
   scored,
   predictors = c("digital_marketing", "service_quality", "sustainability"),
   outcome    = "satisfaction"
@@ -164,20 +170,20 @@ assumption_report(
 
 ## Define the plan
 
-Each block binds a research question to a technique and to the variables that
-fill each role. A correlation expects `x` and `y`. A regression expects
+Each entry binds a research question to a method and to the variables named
+in its `roles`. A correlation expects `x` and `y`. A regression expects
 `predictors` and a `dependent` variable. A group comparison expects a `group`
 and an `outcome`.
 
 ```{r plan}
-sf_plan(instr) <- list(
+sframe_plan(instr) <- list(
   list(id = "RQ1",
        research_question = "Is digital marketing perception associated with satisfaction?",
        family = "association", method = "correlation_pearson",
        roles = list(x = "digital_marketing", y = "satisfaction"),
        options = list(alpha = 0.05)),
   list(id = "RQ2",
-       research_question = "Do the three perception scales predict satisfaction?",
+       research_question = "Do the 3 perception scales predict satisfaction?",
        family = "regression", method = "regression_linear",
        roles = list(predictors = c("digital_marketing", "service_quality", "sustainability"),
                     dependent = "satisfaction"),
@@ -199,7 +205,7 @@ results_table(results)
 
 Pass `plots = TRUE` to attach a brand-styled `ggplot2` chart to each result
 that supports one (descriptive, correlation, chi-square, and regression
-blocks). The chart sits in `$plot` alongside the existing `$table` and
+analyses). The chart sits in `$plot` alongside the existing `$table` and
 `$apa` elements.
 
 ```{r run-plots, eval = requireNamespace("ggplot2", quietly = TRUE), fig.alt = "Chart attached to the first analysis-plan result by run_analysis_plan with plots enabled"}
@@ -235,9 +241,9 @@ render_results(results, instr, output_file = "results.html", citation_format = "
 ## In SurveyStudio
 
 SurveyStudio runs the same plan. Open it on the analysis screen, upload the
-responses, and the Analysis Plan screen runs the saved plan and shows a table of
+responses, and the Analyse screen runs the saved plan and shows a table of
 each question with its method and APA result. The full report is produced on the
-Export screen.
+Report screen.
 
 ```{r gui, eval = FALSE}
 launch_studio(

@@ -86,12 +86,22 @@ sframe_vikor_compute <- function(x, weights, criteria_types, v = 0.5) {
   best_alt <- rownames(x)[best_idx]
   acceptable_stability <- best_alt %in% rownames(x)[which(S == min(S))] ||
     best_alt %in% rownames(x)[which(R == min(R))]
+  # The compromise solution (Opricovic & Tzeng, 2004): the first alternative
+  # when both conditions hold; the first 2 when only stability fails; and
+  # every alternative whose Q is within 1/(n - 1) of the first's when
+  # advantage fails.
+  compromise <- if (!acceptable_advantage) {
+    rownames(x)[order_q][(Q[order_q] - Q[best_idx]) < dq]
+  } else if (!acceptable_stability) {
+    rownames(x)[order_q[1:2]]
+  } else best_alt
 
   list(
     scores = scores, ranks = ranks, Q = Q, S = S, R = R,
     f_best = f_best, f_worst = f_worst, v = v, dq = dq,
     acceptable_advantage = acceptable_advantage,
-    acceptable_stability  = acceptable_stability
+    acceptable_stability  = acceptable_stability,
+    compromise = compromise
   )
 }
 
@@ -230,14 +240,36 @@ sframe_run_vikor <- function(data, roles, options, instrument, v = 0.5) {
                               checked$criteria_types, v = v)
 
   alternatives <- resolved$alternatives
-  order_by_rank <- order(fit$ranks)
+  # Ordered by Q, lower is better, as VIKOR reports it, with S and R beside
+  # it. The table shows Q itself, not 1 - Q.
+  order_by_rank <- order(as.numeric(fit$Q), fit$ranks)
   table <- data.frame(
     Alternative = alternatives[order_by_rank],
-    Score       = round(as.numeric(fit$scores)[order_by_rank], 4),
+    S           = as.numeric(fit$S)[order_by_rank],
+    R           = as.numeric(fit$R)[order_by_rank],
+    Q           = as.numeric(fit$Q)[order_by_rank],
     Rank        = as.integer(fit$ranks)[order_by_rank],
     stringsAsFactors = FALSE
   )
-  best <- alternatives[which.min(fit$ranks)]
+  table <- sframe_decision_table(table, bounded = c("S", "R", "Q"))
+  met <- function(ok) if (isTRUE(ok)) "met" else "not met"
+  compromise_text <- if (length(fit$compromise) == 1) {
+    sprintf("The compromise solution is %s.", sframe_decision_names(fit$compromise))
+  } else {
+    sprintf("The compromise solution is the set %s.",
+            sframe_and_list(sframe_decision_names(fit$compromise)))
+  }
+  table_note <- sframe_decision_table_note(sprintf(paste0(
+    "S is each alternative's weighted sum of regrets and R its largest weighted regret, ",
+    "each regret measured from the criterion's best value and scaled by its range. ",
+    "Q rescales S and R each from its best value (0) to its worst (1) and weights them ",
+    "v and 1 \u2212 v, with v = %s; lower Q is better (Opricovic & Tzeng, 2004). ",
+    "Acceptable advantage (Q of the second alternative minus Q of the first at least ",
+    "1/(n \u2212 1) = %s): %s. Acceptable stability (the first alternative also best on S ",
+    "or R): %s. %s"),
+    formatC(fit$v, format = "f", digits = 2), sframe_decision_num(fit$dq),
+    met(fit$acceptable_advantage), met(fit$acceptable_stability), compromise_text),
+    resolved, checked, instrument)
   notes <- c(resolved$notes, checked$note)
   if (!fit$acceptable_advantage) {
     notes <- c(notes, paste0(
@@ -257,12 +289,14 @@ sframe_run_vikor <- function(data, roles, options, instrument, v = 0.5) {
   list(
     test           = "vikor",
     apa            = sprintf(
-      paste0("VIKOR ranked %d alternatives on %d criteria (v = %.2f). %s ",
-             "ranked first with a VIKOR index of %.3f.%s"),
-      length(alternatives), ncol(checked$matrix), v, best,
-      fit$Q[[best]],
-      if (fit$acceptable_advantage && fit$acceptable_stability) "" else {
-        " The ranking did not meet both VIKOR acceptance conditions."
+      "VIKOR ranked %d alternatives on %d criteria (v = %.2f). %s.%s",
+      length(alternatives), ncol(checked$matrix), v,
+      sframe_first_place_text(alternatives, fit$ranks, as.numeric(fit$Q), "the lowest Q"),
+      if (fit$acceptable_advantage && fit$acceptable_stability) {
+        " Both acceptance conditions held, so it is the compromise solution."
+      } else {
+        paste0(" The ranking did not meet both VIKOR acceptance conditions, so the compromise ",
+               "solution is ", sframe_and_list(sframe_decision_names(fit$compromise)), ".")
       }
     ),
     prompt         = paste0(
@@ -273,7 +307,8 @@ sframe_run_vikor <- function(data, roles, options, instrument, v = 0.5) {
       "check how far the top of the ranking moves under a different v."
     ),
     table          = table,
-    score_label    = "Compromise score (1 - Q)",
+    score_label    = "Q (lower is better)",
+    lower_is_better = TRUE,
     scores         = fit$scores,
     ranks          = fit$ranks,
     alternatives   = alternatives,
@@ -288,7 +323,12 @@ sframe_run_vikor <- function(data, roles, options, instrument, v = 0.5) {
     v                     = v,
     acceptable_advantage  = fit$acceptable_advantage,
     acceptable_stability  = fit$acceptable_stability,
+    compromise            = fit$compromise,
+    criterion_labels      = resolved$criterion_labels,
     consistency    = resolved$collected_weights$consistency,
+    table_note     = table_note,
+    figure_note    = sframe_decision_figure_note(resolved, instrument,
+      "Lower Q is better. Alternatives are ordered by Q, the lowest at the top."),
     notes          = notes[!vapply(notes, is.null, logical(1))]
   )
 }
@@ -313,21 +353,35 @@ sframe_run_moora <- function(data, roles, options, instrument) {
 
   alternatives <- resolved$alternatives
   order_by_rank <- order(fit$ranks)
+  # The ratio system with its rank, then the reference-point result beside
+  # it, so a reader sees whether the 2 agree.
   table <- data.frame(
-    Alternative = alternatives[order_by_rank],
-    Score       = round(as.numeric(fit$scores)[order_by_rank], 4),
-    Rank        = as.integer(fit$ranks)[order_by_rank],
-    stringsAsFactors = FALSE
+    Alternative        = alternatives[order_by_rank],
+    `Ratio system`     = as.numeric(fit$scores)[order_by_rank],
+    Rank               = as.integer(fit$ranks)[order_by_rank],
+    `Reference point`  = as.numeric(fit$reference_scores)[order_by_rank],
+    `Reference-point rank` = as.integer(fit$reference_ranks)[order_by_rank],
+    stringsAsFactors = FALSE, check.names = FALSE
   )
-  best <- alternatives[which.min(fit$ranks)]
+  table <- sframe_decision_table(table, bounded = c("Ratio system", "Reference point"))
+  ref_shown <- paste(sframe_decision_names(resolved$criterion_labels %||% resolved$criteria),
+                     sframe_decision_num(fit$reference_point))
+  agree <- identical(as.integer(fit$ranks), as.integer(fit$reference_ranks))
+  table_note <- sframe_decision_table_note(paste0(
+    "Each criterion was vector-normalised and weighted. The ratio system subtracts the ",
+    "weighted cost criteria from the weighted benefit criteria, higher is better. The ",
+    "reference point is each criterion's best weighted value (", sframe_and_list(ref_shown),
+    "), and an alternative's reference-point score is its largest distance from it, lower ",
+    "is better (Brauers & Zavadskas, 2006). The 2 rankings ",
+    if (agree) "agree." else "differ."), resolved, checked, instrument)
   notes <- c(resolved$notes, checked$note)
 
   list(
     test           = "moora",
     apa            = sprintf(
-      paste0("MOORA (ratio system) ranked %d alternatives on %d criteria. ",
-             "%s ranked first with a net ratio score of %.3f."),
-      length(alternatives), ncol(checked$matrix), best, max(fit$scores)
+      "MOORA (ratio system) ranked %d alternatives on %d criteria. %s.",
+      length(alternatives), ncol(checked$matrix),
+      sframe_first_place_text(alternatives, fit$ranks, fit$scores, "a ratio-system score")
     ),
     prompt         = paste0(
       "Report the full ranking alongside the reference-point variant's ",
@@ -336,7 +390,7 @@ sframe_run_moora <- function(data, roles, options, instrument) {
       "picking whichever ranking favours the expected answer."
     ),
     table          = table,
-    score_label    = "Ratio-system score",
+    score_label    = "Ratio system",
     scores         = fit$scores,
     ranks          = fit$ranks,
     alternatives   = alternatives,
@@ -348,7 +402,11 @@ sframe_run_moora <- function(data, roles, options, instrument) {
     reference_point  = fit$reference_point,
     reference_scores = fit$reference_scores,
     reference_ranks  = fit$reference_ranks,
+    criterion_labels = resolved$criterion_labels,
     consistency    = resolved$collected_weights$consistency,
+    table_note     = table_note,
+    figure_note    = sframe_decision_figure_note(resolved, instrument,
+      "The ratio system, higher is better. Alternatives are ordered by rank, the first at the top."),
     notes          = notes[!vapply(notes, is.null, logical(1))]
   )
 }
@@ -375,19 +433,23 @@ sframe_run_smart <- function(data, roles, options, instrument) {
   order_by_rank <- order(fit$ranks)
   table <- data.frame(
     Alternative = alternatives[order_by_rank],
-    Score       = round(as.numeric(fit$scores)[order_by_rank], 4),
+    `Weighted utility` = as.numeric(fit$scores)[order_by_rank],
     Rank        = as.integer(fit$ranks)[order_by_rank],
-    stringsAsFactors = FALSE
+    stringsAsFactors = FALSE, check.names = FALSE
   )
-  best <- alternatives[which.min(fit$ranks)]
+  table <- sframe_decision_table(table, bounded = "Weighted utility")
+  table_note <- sframe_decision_table_note(paste0(
+    "Each criterion was rescaled from 0, its worst observed value, to 1, its best, and ",
+    "the weighted utility is the weighted sum of the rescaled values, higher is better ",
+    "(Edwards & Barron, 1994)."), resolved, checked, instrument)
   notes <- c(resolved$notes, checked$note)
 
   list(
     test           = "smart",
     apa            = sprintf(
-      paste0("SMART ranked %d alternatives on %d criteria. %s ranked first ",
-             "with a weighted utility value of %.3f."),
-      length(alternatives), ncol(checked$matrix), best, max(fit$scores)
+      "SMART ranked %d alternatives on %d criteria. %s.",
+      length(alternatives), ncol(checked$matrix),
+      sframe_first_place_text(alternatives, fit$ranks, fit$scores, "a weighted utility value")
     ),
     prompt         = paste0(
       "SMART's weights are a direct judgement of importance rather than ",
@@ -406,7 +468,11 @@ sframe_run_smart <- function(data, roles, options, instrument) {
     weights_source = resolved$weights_source,
     matrix_source  = resolved$matrix_source,
     normalised_matrix = fit$normalised,
+    criterion_labels = resolved$criterion_labels,
     consistency    = resolved$collected_weights$consistency,
+    table_note     = table_note,
+    figure_note    = sframe_decision_figure_note(resolved, instrument,
+      "Alternatives are ordered by rank, the first at the top."),
     notes          = notes[!vapply(notes, is.null, logical(1))]
   )
 }
@@ -445,21 +511,28 @@ sframe_run_waspas <- function(data, roles, options, instrument, lambda = 0.5) {
   order_by_rank <- order(fit$ranks)
   table <- data.frame(
     Alternative = alternatives[order_by_rank],
-    Score       = round(as.numeric(fit$scores)[order_by_rank], 4),
+    WSM         = as.numeric(fit$wsm_scores)[order_by_rank],
+    WPM         = as.numeric(fit$wpm_scores)[order_by_rank],
+    Q           = as.numeric(fit$scores)[order_by_rank],
     Rank        = as.integer(fit$ranks)[order_by_rank],
     stringsAsFactors = FALSE
   )
-  best <- alternatives[which.min(fit$ranks)]
+  table <- sframe_decision_table(table, bounded = c("WSM", "WPM", "Q"))
+  table_note <- sframe_decision_table_note(sprintf(paste0(
+    "Each benefit criterion was divided by its largest value, and each cost criterion's ",
+    "smallest value divided by it. WSM is the weighted sum model, WPM the weighted product ",
+    "model, and the joint criterion Q = \u03bb WSM + (1 \u2212 \u03bb) WPM with ",
+    "\u03bb = %s, higher is better (Zavadskas et al., 2012)."),
+    formatC(lambda, format = "f", digits = 2)), resolved, checked, instrument)
   notes <- c(resolved$notes, checked$note)
 
   list(
     test           = "waspas",
     apa            = sprintf(
       paste0("WASPAS ranked %d alternatives on %d criteria (lambda = %.2f, ",
-             "blending the weighted sum and weighted product models). %s ",
-             "ranked first with a joint measure of %.3f."),
-      length(alternatives), ncol(checked$matrix), lambda, best,
-      max(fit$scores)
+             "blending the weighted sum and weighted product models). %s."),
+      length(alternatives), ncol(checked$matrix), lambda,
+      sframe_first_place_text(alternatives, fit$ranks, fit$scores, "a joint criterion Q")
     ),
     prompt         = paste0(
       "Report lambda alongside the ranking: lambda = 1 is a pure weighted ",
@@ -469,7 +542,7 @@ sframe_run_waspas <- function(data, roles, options, instrument, lambda = 0.5) {
       "the ranking is close."
     ),
     table          = table,
-    score_label    = "WASPAS joint measure",
+    score_label    = "Joint criterion Q",
     scores         = fit$scores,
     ranks          = fit$ranks,
     alternatives   = alternatives,
@@ -481,7 +554,11 @@ sframe_run_waspas <- function(data, roles, options, instrument, lambda = 0.5) {
     wsm_scores     = fit$wsm_scores,
     wpm_scores     = fit$wpm_scores,
     lambda         = lambda,
+    criterion_labels = resolved$criterion_labels,
     consistency    = resolved$collected_weights$consistency,
+    table_note     = table_note,
+    figure_note    = sframe_decision_figure_note(resolved, instrument,
+      "The joint criterion Q, higher is better. Alternatives are ordered by rank, the first at the top."),
     notes          = notes[!vapply(notes, is.null, logical(1))]
   )
 }

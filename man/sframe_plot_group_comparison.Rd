@@ -7,35 +7,63 @@
 sframe_plot_group_comparison(result, data, palette = c("web", "print"))
 }
 \arguments{
-\item{result}{A result list from one of the four runners above, with
+\item{result}{A result list from one of the 4 methods above, with
 \code{vars = c(group_column, outcome_column)}.}
 
 \item{data}{The response data frame the result was computed from.}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object, or \code{NULL} if the columns are missing, fewer
-than two groups remain after removing missing values, or ggplot2 is
+than 2 groups remain after removing missing values, or ggplot2 is
 unavailable.
 }
 \description{
-Boxplot with jittered points, shared across every runner whose result
-carries \code{vars = c(group_column, outcome_column)}: \code{t_test_ind},
-\code{mann_whitney}, \code{kruskal_wallis}, and \code{anova_one}. One function instead of
-four, since the underlying comparison (an outcome split by a grouping
-factor) and the data shape needed to plot it are identical across all
-four tests, and only the inferential statistic differs.
+Boxplot with jittered points for a \code{t_test_ind}, \code{mann_whitney},
+\code{kruskal_wallis} or \code{anova_one} research question, whose result carries
+\code{vars = c(group_column, outcome_column)}. The 4 tests compare the same
+thing, an outcome split by a grouping factor, so 1 chart serves them all.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  demo <- sframe_demo_data()
+  demo <- sframe_demo("two_group")
   res <- run_analysis_plan(demo$responses, demo$instrument)
-  sframe_plot_group_comparison(res$rq_visit_bi, demo$responses)
+  sframe_plot_group_comparison(res$RQ1, demo$responses)
 }
 }
 }
 \seealso{
 \code{\link[=run_analysis_plan]{run_analysis_plan()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

@@ -2,7 +2,8 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "8bd10c50a7f09e5c6c234cda6c36b00a5951fe3365d341b9270a70a892ba049a"
+    "value": "d0b15835e3dea4b476e09f028c3f0f929a1971015d9162d9dd7b993c635dbb1c",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {

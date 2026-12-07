@@ -1,12 +1,12 @@
 ---
 lang: en-GB
-title: "Learn by example: 22 small surveys"
+title: "Learn by example: 25 small surveys"
 output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 3
 vignette: >
-  %\VignetteIndexEntry{Learn by example: 22 small surveys}
+  %\VignetteIndexEntry{03 Learn by example: 25 small surveys}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -33,22 +33,28 @@ pre.sourceCode a:empty { display: none; }
 ```
 
 ```{r setup, include = FALSE}
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+# A screenshot chunk sets results = "markup", since results = "hide" would
+# drop include_graphics() output and the SurveyStudio screenshots with it.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "figures/")
 library(surveyframe)
 ```
 
-Every function in surveyframe is documented. That is a different thing from
-knowing which survey to build, so this article works the other way round: it
-starts from the survey you are trying to run and shows the whole path, from
-the questionnaire to the report.
+This article is for readers who learn from worked studies. It starts from
+the survey you are trying to run and shows the whole path, from the
+questionnaire to the report.
 
-There are **22 demos**: 17 analysis examples, three presentation examples, and
-two provenance examples. Each has an instrument, response data, a codebook,
+There are 25 teaching demos: 19 analysis examples, 3 presentation examples
+and 3 provenance examples. `sframe_list_demos()` also lists 3 reference
+datasets, described below the table. Each has an instrument, response data, a codebook,
 and surveyframe's expected results. Presentation and provenance demos reuse the
 matching analysis data where appropriate.
 
 ```{r index}
-head(sframe_demos()[, c("name", "teaches")], 5)
+head(sframe_list_demos()[, c("name", "teaches")], 5)
 ```
 
 Try the shortest complete route first:
@@ -59,7 +65,7 @@ results <- run_analysis_plan(demo$responses, demo$instrument)
 sframe_demo_qmd("first_survey") # write an editable Quarto notebook
 ```
 
-The package stores the 22 compact instruments and datasets, and generates a
+The package stores the compact instruments and datasets, and generates a
 notebook only when you ask: `sframe_demo_qmd()` creates one for whichever demo
 you choose.
 
@@ -87,33 +93,40 @@ Choose by the data you have, and let the name of the test follow from it.
 | You have | Use | Demo |
 |---|---|---|
 | A few questions and no plan yet | Start here | `first_survey` |
-| Four items meant to measure one thing | A scale, and its reliability | `likert_scale` |
+| 4 items meant to measure one thing | A scale, and its reliability | `likert_scale` |
 | A grid of items rated on one scale | A matrix item | `matrix_likert` |
-| One number and two groups | A two-group comparison | `two_group` |
+| 1 number and 2 groups | A 2-group comparison | `two_group` |
 | The same people measured twice | A paired test | `paired` |
-| One number and three or more groups | ANOVA and its alternatives | `multi_group` |
-| The same people measured three times | Repeated measures | `repeated` |
-| Two categorical questions | A crosstab and a test of association | `categorical` |
-| Four numbers that may go together | Correlation and regression | `correlation_regression` |
+| 1 number and 3 or more groups | ANOVA and its alternatives | `multi_group` |
+| The same people measured 3 times | Repeated measures | `repeated` |
+| 2 categorical questions | A crosstab and a test of association | `categorical` |
+| 4 numbers that may go together | Correlation and regression | `correlation_regression` |
 | A yes/no, ordered, or multi-category outcome | Logistic regression | `logistic` |
 | Many items and a hunch about the structure | Factor analysis | `factor_structure` |
 | Constructs and a path model | SEM and PLS | `sem_pls` |
 | Questions only some people should see | Skip logic | `branching` |
 | Free-text answers | Text analysis | `open_text` |
-| A decision between options on four criteria | MCDA | `mcdm_choice` |
+| A decision between options on 4 criteria | MCDA | `mcdm_choice` |
 | Fewer than 30 respondents | Small-sample methods | `small_sample` |
 | Tick-all-that-apply, or a ranking | Items that expand | `multi_response` |
 
-The remaining five demos teach presentation and provenance, not a new
-statistical method:
+The 6 demos below teach presentation and provenance, and each reuses a
+method from the tables above:
 
 | You want to learn | Demo |
 |---|---|
 | A welcome page, logo, colour, and thank-you page | `branded_survey` |
 | One-question-at-a-time presentation | `conversational_survey` |
 | Conversational presentation with skip logic | `conversational_branching` |
-| A disclosed mid-study revision | `instrument_revision` |
+| An amendment recorded mid-study | `instrument_revision` |
 | Integrity checking and a deliberately altered file | `verification` |
+| Citing the sources of a scale and a method where they are used | `citing_sources` |
+
+Beside the 25 teaching demos, 3 larger reference datasets serve as test
+material. `tourism_services` is a
+multi-scale instrument with 120 responses, `input_types` holds every input
+type SurveyBuilder and SurveyStudio support, and `collected_elsewhere` reads
+2,800 published responses from the psych package's `bfi` data.
 
 ## The shape of every study
 
@@ -121,10 +134,18 @@ The path is the same each time, and surveyframe holds the questionnaire, the
 plan, the data contract and the report together as one object.
 
 ```
-    design ->  export  ->  collect  ->  read  ->  analyse  ->  report
-  sf_instrument()   export_static_survey()   read_responses()   render_report()
-                    render_survey(mode = "shiny")   run_analysis_plan()
+Build     sframe_instrument(), sframe_plan()
+   |
+Collect   export_survey(), run_survey(), read_responses()
+   |
+Analyse   sframe_quality_results(), run_analysis_plan()
+   |
+Report    render_report()
+   |
+Record    amend_sframe(), sframe_get_amendments()
 ```
+
+The 5 stages are the groups in SurveyStudio's left menu.
 
 The step that matters is the first one. The analysis plan is declared
 **inside the instrument, before any data exists**, so running it later is the
@@ -138,17 +159,18 @@ demo <- sframe_demo("first_survey")
 demo$instrument
 ```
 
-Four questions, a section break, and a plan with four blocks. This is what a
+5 questions, 1 of them an attention check, a section break and a plan with
+4 research questions. This is what a
 respondent sees:
 
-```{r first-survey-shot, echo = FALSE, out.width = "100%"}
+```{r first-survey-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Event feedback survey as a respondent sees it: a required question on whether they attended before, age, the day attended, an attention check that asks for Agree, then an optional section asking what to do differently next year."}
 knitr::include_graphics("figures/survey-first-survey.png")
 ```
 
 The plan was written at design time:
 
 ```{r first-survey-plan}
-do.call(rbind, lapply(sf_plan(demo$instrument), function(b) {
+do.call(rbind, lapply(sframe_plan(demo$instrument), function(b) {
   data.frame(id = b$id, question = b$research_question, method = b$method)
 }))
 ```
@@ -160,16 +182,16 @@ results <- run_analysis_plan(demo$responses, demo$instrument)
 results[[1]]$apa
 ```
 
-**Adapt this for your own survey.** Replace the items with your questions,
+**Adapt this for your own survey:** replace the items with your questions,
 declare your own plan, and the rest is unchanged.
 
 ## Compare groups
 
 ### Two groups on one outcome
 
-The commonest comparison there is: one number, and two groups of people.
+The commonest comparison there is: 1 number, and 2 groups of people.
 
-```{r two-group-shot, echo = FALSE, out.width = "100%"}
+```{r two-group-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The In person or online survey: a required question on how the respondent attended, with 2 options, and a number field for how many sessions they attended."}
 knitr::include_graphics("figures/survey-two-group.png")
 ```
 
@@ -186,7 +208,7 @@ other as a sensitivity analysis and label it as such when reporting both.
 
 ### The same people, measured twice
 
-```{r paired-shot, echo = FALSE, out.width = "100%"}
+```{r paired-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Before and after the workshop survey: 2 sliders from 0 to 100 for confidence before and after the training, then 2 yes or no questions on recommending it to a colleague, before and after."}
 knitr::include_graphics("figures/survey-paired.png")
 ```
 
@@ -199,7 +221,7 @@ for (b in run_analysis_plan(pr$responses, pr$instrument)) {
 
 ### Three groups, a second factor, and a covariate
 
-```{r multi-group-shot, echo = FALSE, out.width = "100%"}
+```{r multi-group-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Who attends the most survey: role with 3 options (student, practitioner, academic), how the respondent attended, age, and number of sessions attended."}
 knitr::include_graphics("figures/survey-multi-group.png")
 ```
 
@@ -217,13 +239,13 @@ for (b in run_analysis_plan(mg$responses, mg$instrument)[1:2]) {
 
 ### A scale, and whether it holds together
 
-```{r likert-shot, echo = FALSE, out.width = "100%"}
+```{r likert-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Was the event well organised survey: 4 statements and an attention check that asks for Disagree, each rated on 5 labelled buttons from 1, strongly disagree, to 5, strongly agree."}
 knitr::include_graphics("figures/survey-likert-scale.png")
 ```
 
 ```{r likert}
 ls_demo <- sframe_demo("likert_scale")
-rel <- reliability_report(ls_demo$responses, ls_demo$instrument)
+rel <- sframe_reliability_results(ls_demo$responses, ls_demo$instrument)
 as.data.frame(rel)[, c("scale_id", "n_items", "alpha")]
 ```
 
@@ -233,21 +255,22 @@ handles it and remembers for you.
 ### Factor structure, and a path model
 
 `factor_structure` asks whether the data supports the factors you assumed.
-`sem_pls` declares three constructs and a path model, and generates the
-syntax for both lavaan and seminr. The model type decides which: asking for
+`sem_pls` declares 3 constructs and a path model, and generates the
+syntax for both lavaan and seminr, which you then fit in those packages.
+The model type decides which: asking for
 PLS syntax from a covariance-based model is refused, because it would
 estimate a different model from the one you declared.
 
 ```{r sem}
 sem <- sframe_demo("sem_pls")
-vapply(sf_models(sem$instrument), function(m) m$type, character(1))
+vapply(sframe_get_models(sem$instrument), function(m) m$type, character(1))
 ```
 
 ## Question types worth meeting
 
 ### A matrix item, and the columns it becomes
 
-```{r matrix-shot, echo = FALSE, out.width = "100%"}
+```{r matrix-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Rate each part of the course survey: a grid with lectures, seminars, assessment and reading materials as rows and 5 rating columns from poor to excellent, an attention check that asks for Good, then how the respondent took the course."}
 knitr::include_graphics("figures/survey-matrix-likert.png")
 ```
 
@@ -262,21 +285,21 @@ grep("^session__", names(ml$responses), value = TRUE)
 `multiple_choice` and `ranking` expand the same way, one column per option.
 See `sframe_demo("multi_response")`.
 
-**A trap worth knowing.** When a matrix row label contains a space, the
+**A trap worth knowing:** when a matrix row label contains a space, the
 column does too, and `read.csv()` will quietly rewrite
-`session__Opening keynote` as `session__Opening.keynote`, which no longer
+`session__Reading materials` as `session__Reading.materials`, which no longer
 matches the contract the instrument declares. Read with
 `check.names = FALSE`.
 
 ### Questions only some people see
 
-```{r branching-shot, echo = FALSE, out.width = "100%"}
+```{r branching-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The Questions that depend on who you are survey: 1 required question, the role the respondent attended in, with 4 options. Later questions appear only for some answers."}
 knitr::include_graphics("figures/survey-branching.png")
 ```
 
 ```{r branching}
 br <- sframe_demo("branching")
-sf_branches(br$instrument)[[1]]
+sframe_get_branches(br$instrument)[[1]]
 ```
 
 A blank left by skip logic is **structural**, not missing data. The
@@ -293,12 +316,12 @@ head(tf$table, 5)
 
 ## Make it yours
 
-Every demo above ships plain. The whole appearance of a survey lives in one
-`render` block, which you can read, change and paste into your own
-instrument:
+Every demo above ships with plain welcome, consent and thank-you screens and
+the default look. The whole appearance of a survey lives in one `render`
+field, which you can read, change and paste into your own instrument:
 
 ```{r branding}
-str(sframe_demo_branding(), max.level = 1)
+sframe_demo("two_group", branded = TRUE)$instrument$render
 ```
 
 Applied to any demo with `branded = TRUE`, which leaves the files on disk
@@ -310,15 +333,15 @@ sframe_demo("two_group", branded = TRUE)
 
 Plain, then the welcome page a respondent meets first, then the questions:
 
-```{r plain-shot, echo = FALSE, out.width = "100%"}
+```{r plain-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The plain Event feedback survey: all 5 questions on 1 page with a Submit button and no branding."}
 knitr::include_graphics("figures/presentation-plain.png")
 ```
 
-```{r welcome-shot, echo = FALSE, out.width = "100%"}
+```{r welcome-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "A welcome page headed Thank you for coming, with the Riverside Conference Centre name, the expected time, a consent checkbox and a Start button."}
 knitr::include_graphics("figures/presentation-welcome.png")
 ```
 
-```{r branded-shot, echo = FALSE, out.width = "100%"}
+```{r branded-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "The same 5 questions in the branded version: the conference centre name above the title and a Send my feedback button."}
 knitr::include_graphics("figures/presentation-branded.png")
 ```
 
@@ -330,7 +353,7 @@ pressing Start without ticking the box refuses to continue.
 `render$mode` takes `"standard"`, which is everything on one page, or
 `"conversational"`, which is one question at a time with a progress bar.
 
-```{r conversational-shot, echo = FALSE, out.width = "100%"}
+```{r conversational-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "Conversational mode: 1 question per screen, here question 1 of 7 with 2 options, a progress bar at the top and a Next button."}
 knitr::include_graphics("figures/presentation-conversational.png")
 ```
 
@@ -338,20 +361,20 @@ Conversational mode works with skip logic, which is the combination most
 likely to surprise: a hidden question is stepped over without leaving the
 respondent on a blank card.
 
-```{r conv-branch-shot, echo = FALSE, out.width = "100%"}
+```{r conv-branch-shot, echo = FALSE, results = "markup", fig.show = "asis", out.width = "100%", fig.alt = "Conversational mode with skip logic: question 1 of 3, the role the respondent attended in, with 4 options and a Next button."}
 knitr::include_graphics("figures/presentation-conversational-branching.png")
 ```
 
 ## Collect responses, and share the results
 
-Three routes, and the same instrument serves all three.
+3 routes, and the same instrument serves all 3.
 
 ```{r routes, eval = FALSE}
 # 1. One self-contained HTML file you can host or email
-export_static_survey(demo$instrument, "survey.html")
+export_survey(demo$instrument, "survey.html")
 
 # 2. A Shiny app
-render_survey(demo$instrument, mode = "shiny")
+run_survey(demo$instrument, mode = "shiny")
 
 # 3. A Google Sheets collector, generated as an Apps Script
 export_google_sheet(demo$instrument, sheet_url = "https://...")
@@ -381,12 +404,13 @@ leaves nobody able to tell which version a respondent saw.
 
 ```{r amend}
 rev <- sframe_demo("instrument_revision")
-log <- as.data.frame(amendment_log(rev$instrument))
+log <- as.data.frame(sframe_get_amendments(rev$instrument))
 log[, c("reason_code", "tier", "reason_text")]
 ```
 
-The amendment carries a reason code, a tier, an author and a deviation
-report, and it travels inside the instrument.
+The amendment carries a reason code, its kind (a correction or a design
+amendment), an author and a deviation report, and it travels inside the
+questionnaire file.
 
 ### Proving a file is the one you think it is
 
@@ -401,7 +425,7 @@ read_sframe(tampered)
 ```
 
 The altered file refuses to load because its content no longer matches its
-stored digest. This detects an undisclosed content change alone: authorship,
+stored digest. This detects an unrecorded change to the content alone: authorship,
 research quality, and full amendment disclosure each need separate evidence.
 A file can also be checked outside R, on the documentation site's
 **Verify a file** page.
@@ -410,7 +434,7 @@ A file can also be checked outside R, on the documentation site's
 
 Good. Please check us against the software you already trust.
 
-Every demo ships four things: the instrument, the response data, a codebook
+Every demo ships 4 things: the instrument, the response data, a codebook
 of variable and value labels, and the results surveyframe produced.
 
 ```{r artefacts}
@@ -423,7 +447,7 @@ Take them into `psych`, SPSS, JASP, jamovi or Stata, run the same test, and
 compare.
 
 ```{r labelled, eval = FALSE}
-sframe_export_labelled(d$responses, d$instrument, "two_group.sav")
+export_responses(d$responses, d$instrument, "two_group.sav")
 ```
 
 The `.sav` arrives with the question wording and the response options already

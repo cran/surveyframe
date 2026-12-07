@@ -3,42 +3,42 @@
 #' Shiny module UI for an embedded survey
 #'
 #' Places a survey inside a larger Shiny application. Pair with
-#' [survey_module_server()] in the server function. The module shows a
+#' [sframe_survey_server()] in the server function. The module shows a
 #' welcome screen, the instrument's pages with branching and required-item
 #' checks, and a thank-you screen.
 #'
-#' Every item type is drawn with the same controls [render_survey()] uses, so
+#' Every item type is drawn with the same controls [run_survey()] uses, so
 #' a response collected through the module has the same columns as one
-#' collected there. [survey_module_server()] describes what is returned.
+#' collected there. [sframe_survey_server()] describes what is returned.
 #'
 #' @param id A character string. The module namespace ID, passed identically
-#'   to [survey_module_server()].
+#'   to [sframe_survey_server()].
 #' @param width Character. CSS width for the survey card. Defaults to
 #'   `"100%"`.
 #'
 #' @return A `shiny.tag` object.
 #' @export
-#' @seealso [survey_module_server()], [render_survey()],
-#'   [export_static_survey()]
+#' @seealso [sframe_survey_server()], [run_survey()],
+#'   [export_survey()]
 #'
 #' @examples
 #' \dontrun{
 #' library(shiny)
 #' library(surveyframe)
 #'
-#' cs    <- sf_choices("ag5", 1:5, c("SD", "D", "N", "A", "SA"))
-#' item  <- sf_item("q1", "Rate your experience.", type = "likert",
-#'                  choice_set = "ag5", required = TRUE)
-#' instr <- sf_instrument("Quick Survey", components = list(cs, item))
+#' cs    <- sframe_choice_set("ag5", 1:5, c("SD", "D", "N", "A", "SA"))
+#' item <- sframe_item("q1", "Rate your experience.", type = "likert",
+#'                     choice_set = "ag5", required = TRUE)
+#' instr <- sframe_instrument("Quick Survey", components = list(cs, item))
 #' store <- file.path(tempdir(), "responses.csv")
 #'
 #' ui <- fluidPage(
-#'   survey_module_ui("demo"),
+#'   sframe_survey_ui("demo"),
 #'   verbatimTextOutput("result")
 #' )
 #'
 #' server <- function(input, output, session) {
-#'   resp <- survey_module_server(
+#'   resp <- sframe_survey_server(
 #'     "demo", instrument = instr,
 #'     # Called before the survey is marked complete. An error here keeps the
 #'     # respondent on the last page with a message, so nothing is lost.
@@ -57,7 +57,8 @@
 #'
 #' shinyApp(ui, server)
 #' }
-survey_module_ui <- function(id, width = "100%") {
+#' @family Collect functions
+sframe_survey_ui <- function(id, width = "100%") {
   rlang::check_installed("shiny", reason = "to embed a survey module.")
   ns <- shiny::NS(id)
 
@@ -92,7 +93,7 @@ survey_module_ui <- function(id, width = "100%") {
 #'
 #' # Supported item types
 #'
-#' Every item type is supported, with the same controls [render_survey()]
+#' Every item type is supported, with the same controls [run_survey()]
 #' uses: likert, single choice, multiple choice, numeric, text, text area,
 #' date, slider, rating, ranking, matrix, pairwise comparison and criteria
 #' weight, plus section breaks and text blocks.
@@ -117,7 +118,9 @@ survey_module_ui <- function(id, width = "100%") {
 #' `on_submit` is called with the response before the survey is marked
 #' complete. If it raises an error, the respondent sees a message and stays on
 #' the last page, can submit again, and the returned reactive stays `NULL`.
-#' The thank-you screen appears only after `on_submit` returns.
+#' The thank-you screen appears only after `on_submit` returns. Without
+#' `on_submit` the module stores nothing, and its thank-you screen tells the
+#' respondent the response has not been saved.
 #'
 #' # Changing the instrument
 #'
@@ -126,7 +129,7 @@ survey_module_ui <- function(id, width = "100%") {
 #' answer given to the previous instrument carries into the new one.
 #'
 #' @param id A character string matching the `id` passed to
-#'   [survey_module_ui()].
+#'   [sframe_survey_ui()].
 #' @param instrument An `sframe` object, or a `reactive` that returns one.
 #' @param on_submit Optional function of one argument, called with the
 #'   response list before the survey is marked complete. Use it to store the
@@ -137,13 +140,14 @@ survey_module_ui <- function(id, width = "100%") {
 #'   `on_submit`, when supplied, has returned. After that it returns the
 #'   response list.
 #' @export
-#' @seealso [survey_module_ui()], [render_survey()], [read_responses()]
+#' @seealso [sframe_survey_ui()], [run_survey()], [read_responses()]
 #'
 #' @examples
 #' \donttest{
-#' # survey_module_ui() has a complete example, including on_submit.
+#' # sframe_survey_ui() has a complete example, including on_submit.
 #' }
-survey_module_server <- function(id, instrument, on_submit = NULL) {
+#' @family Collect functions
+sframe_survey_server <- function(id, instrument, on_submit = NULL) {
   rlang::check_installed("shiny", reason = "to use the survey module.")
   rlang::check_installed("digest", reason = "to generate survey response IDs.")
   if (!is.null(on_submit) && !is.function(on_submit))
@@ -197,7 +201,8 @@ survey_module_server <- function(id, instrument, on_submit = NULL) {
       content <- switch(state$screen,
         welcome  = sf_mod_welcome(instr, ns, prefix),
         survey   = sf_mod_survey(instr, state$page, values, ns, prefix),
-        thankyou = sf_mod_thankyou(instr$render$thankyou %||% list())
+        thankyou = sf_mod_thankyou(instr$render$thankyou %||% list(),
+                                   state$delivery %||% "none")
       )
       shiny::tagList(sf_mod_css(instr), shiny::div(class = "sf-mod", content))
     })
@@ -252,6 +257,20 @@ survey_module_server <- function(id, instrument, on_submit = NULL) {
         return()
       }
 
+      unspecified <- sframe_other_unspecified_items(instr, page_items, values, bl)
+      if (length(unspecified)) {
+        shiny::showNotification(sframe_other_unspecified_message(unspecified),
+                                type = "warning", duration = 6)
+        return()
+      }
+
+      outside <- sframe_out_of_range_items(page_items, values, bl)
+      if (length(outside)) {
+        shiny::showNotification(sframe_out_of_range_message(outside),
+                                type = "warning", duration = 6)
+        return()
+      }
+
       if (state$page >= length(pages)) {
         sframe_module_do_submit(state, instr, values, bl, on_submit)
       } else {
@@ -290,7 +309,7 @@ sframe_module_build_pages <- function(instr) {
   lapply(uq, function(p) items[page_nums == p])
 }
 
-# Builds the response with the same row builder render_survey() uses, so both
+# Builds the response with the same row builder run_survey() uses, so both
 # Shiny routes submit the same columns. on_submit runs first, and the survey
 # is marked complete only once it returns.
 sframe_module_do_submit <- function(state, instr, values, branch_lookup,
@@ -313,6 +332,7 @@ sframe_module_do_submit <- function(state, instr, values, branch_lookup,
     }
   }
   state$submitted <- resp
+  state$delivery  <- sframe_delivery_outcome(NULL, on_submit)
   state$screen    <- "thankyou"
   invisible(TRUE)
 }
@@ -354,7 +374,8 @@ sf_mod_css <- function(instr) {
      .sf-mod .pg-info{font-size:11px;color:#64748b;margin-bottom:14px}
      .sf-mod .ty-ic{font-size:48px;text-align:center;margin-bottom:12px}
      .sf-mod .ty-t{font-size:20px;font-weight:700;text-align:center;margin-bottom:8px}
-     .sf-mod .ty-m{color:#475569;text-align:center;font-size:13px}",
+     .sf-mod .ty-m{color:#475569;text-align:center;font-size:13px}
+     .sf-mod .ty-status{color:#0f172a;font-weight:600;margin-bottom:8px}",
     theme
   )))
 }
@@ -399,7 +420,8 @@ sf_mod_survey <- function(instr, page, values, ns, prefix) {
     shiny::div(class = "sf-item-wrap",
       id = paste0("sf_item_", drawn$id),
       style = if (!sframe_item_visible(item, values, bl)) "display:none",
-      sframe_render_input(drawn, choices_lookup, drawn_values))
+      sframe_render_input(drawn, choices_lookup, drawn_values,
+        sframe_item_allows_other(instr, item)))
   })
 
   rank_init <- lapply(
@@ -441,11 +463,13 @@ sf_mod_survey <- function(instr, page, values, ns, prefix) {
   )
 }
 
-sf_mod_thankyou <- function(ty) {
+sf_mod_thankyou <- function(ty, outcome = "none") {
   shiny::div(class = "card",
     shiny::div(class = "ty-ic", "\u2714"),
     shiny::div(class = "ty-t", "Thank You"),
+    shiny::div(class = "ty-m ty-status", role = "status",
+               sframe_delivery_status(outcome)),
     shiny::div(class = "ty-m",
-               ty$message %||% "Your response has been recorded.")
+               ty$message %||% "Thank you for participating.")
   )
 }

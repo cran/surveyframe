@@ -1,4 +1,8 @@
 ## ----setup, include = FALSE---------------------------------------------------
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -20,7 +24,7 @@ results_table <- function(results) {
 }
 
 ## ----choices------------------------------------------------------------------
-likert5 <- sf_choices(
+likert5 <- sframe_choice_set(
   "likert5",
   values = 1:5,
   labels = c("Strongly disagree", "Disagree",
@@ -31,7 +35,7 @@ likert5 <- sf_choices(
 stem_items <- function(ids, stem, completions, scale_id) {
   Map(
     function(id, comp)
-      sf_item(id, paste(stem, comp),
+      sframe_item(id, paste(stem, comp),
               type = "likert", required = TRUE,
               choice_set = "likert5", scale_id = scale_id),
     ids, completions
@@ -41,7 +45,7 @@ stem_items <- function(ids, stem, completions, scale_id) {
 solo_items <- function(ids, labels, scale_id) {
   Map(
     function(id, lab)
-      sf_item(id, lab,
+      sframe_item(id, lab,
               type = "likert", required = TRUE,
               choice_set = "likert5", scale_id = scale_id),
     ids, labels
@@ -172,69 +176,69 @@ bi_items <- solo_items(
 )
 
 ## ----demographics-------------------------------------------------------------
-gender_cs    <- sf_choices("gender",
+gender_cs    <- sframe_choice_set("gender",
   c("male", "female", "transgender"), c("Male", "Female", "Transgender"))
 
-age_cs       <- sf_choices("age",
+age_cs       <- sframe_choice_set("age",
   c("18_25", "26_40", "41_50", "51_60", "60_plus"),
   c("18-25", "26-40", "41-50", "51-60", "60 and above"))
 
-visitor_cs   <- sf_choices("visitor",
+visitor_cs   <- sframe_choice_set("visitor",
   c("first_time", "repeat"),
   c("First-time visitor", "Repeated visitor"))
 
-freq_cs      <- sf_choices("freq_visit",
+freq_cs      <- sframe_choice_set("freq_visit",
   c("lt_1", "once", "2_3", "gt_3"),
   c("Less than 1 time in a year", "Once in a year",
     "2-3 times in a year", "More than 3 times in a year"))
 
-nationality_cs <- sf_choices("nationality",
+nationality_cs <- sframe_choice_set("nationality",
   c("thai", "chinese", "japanese", "korean", "indian", "australian",
     "british", "german", "american", "other"),
   c("Thai", "Chinese", "Japanese", "Korean", "Indian", "Australian",
     "British", "German", "American", "Other"))
 
-education_cs <- sf_choices("education",
+education_cs <- sframe_choice_set("education",
   c("high_school", "diploma", "undergraduate", "post_graduate"),
   c("High school", "Diploma", "Undergraduate", "Post graduate"))
 
-profession_cs <- sf_choices("profession",
+profession_cs <- sframe_choice_set("profession",
   c("student", "business", "salaried", "freelancer", "not_working"),
   c("Student", "Business", "Salaried and working", "Freelancer",
     "Not working (housewife or retired)"))
 
-companion_cs <- sf_choices("companion",
+companion_cs <- sframe_choice_set("companion",
   c("friends", "family", "other"),
   c("Friends", "Family members", "Other"))
 
-group_cs     <- sf_choices("group_size",
+group_cs     <- sframe_choice_set("group_size",
   c("lt_3", "3_5", "gt_5"),
   c("Less than 3", "3-5", "More than 5"))
 
 demo_items <- list(
-  sf_item("gender",        "Gender",                type = "single_choice",
+  sframe_item("gender",        "Gender",                type = "single_choice",
           required = TRUE, choice_set = "gender"),
-  sf_item("age_band",      "Age",                   type = "single_choice",
+  sframe_item("age_band",      "Age",                   type = "single_choice",
           required = TRUE, choice_set = "age"),
-  sf_item("visitor_type",  "I am",                  type = "single_choice",
+  sframe_item("visitor_type",  "I am",                  type = "single_choice",
           required = TRUE, choice_set = "visitor"),
-  sf_item("freq_visit",    "Frequency of visit",    type = "single_choice",
+  sframe_item("freq_visit",    "Frequency of visit",    type = "single_choice",
           required = TRUE, choice_set = "freq_visit"),
-  sf_item("nationality",   "Nationality",           type = "single_choice",
+  sframe_item("nationality",   "Nationality",           type = "single_choice",
           required = TRUE, choice_set = "nationality"),
-  sf_item("education",     "Education level",       type = "single_choice",
+  sframe_item("education",     "Education level",       type = "single_choice",
           required = TRUE, choice_set = "education"),
-  sf_item("profession",    "Profession",            type = "single_choice",
+  sframe_item("profession",    "Profession",            type = "single_choice",
           required = TRUE, choice_set = "profession"),
-  sf_item("companion",     "I visit with my",       type = "single_choice",
+  sframe_item("companion",     "I visit with my",       type = "single_choice",
           required = TRUE, choice_set = "companion"),
-  sf_item("group_size",    "My travel group size is", type = "single_choice",
+  sframe_item("group_size",    "My travel group size is", type = "single_choice",
           required = TRUE, choice_set = "group_size")
 )
 
 ## ----scales-------------------------------------------------------------------
 make_scale <- function(id, label, ids) {
-  sf_scale(id, label, items = ids, method = "mean")
+  sframe_scale(id, label, items = ids, method = "mean")
 }
 
 scales <- list(
@@ -258,7 +262,7 @@ choice_sets <- list(
 rated_items <- c(dmre_items, dmau_items, dmeu_items, dmpv_items,
                  dsqa_items, dsqt_items, dsuq_items, ts_items, bi_items)
 
-study <- sf_instrument(
+study <- sframe_instrument(
   title       = "Digital Marketing Effectiveness of Tourism Services",
   version     = "1.0.0",
   description = paste(
@@ -281,8 +285,8 @@ validate_sframe(study, strict = FALSE)
 
 ## ----validate-explore---------------------------------------------------------
 v <- validate_sframe(study, strict = FALSE)
-sf_is_valid(v)
-sf_problems(v)
+sframe_is_valid(v)
+sframe_problems(v)
 head(summary(v), 5)
 
 ## ----write--------------------------------------------------------------------
@@ -292,7 +296,7 @@ sframe_path <- write_sframe(study, file.path(tempdir(), "tourism_services_v1.sfr
 
 # Reload the instrument from disk at any time with:
 study2 <- read_sframe(sframe_path)
-identical(sf_meta(study)$title, sf_meta(study2)$title)
+identical(sframe_meta(study)$title, sframe_meta(study2)$title)
 
 ## ----schema-path--------------------------------------------------------------
 schema_path <- system.file("schema", "sframe_schema.json", package = "surveyframe")
@@ -300,7 +304,7 @@ jsonlite::fromJSON(schema_path, simplifyVector = FALSE)$required
 
 ## ----amend--------------------------------------------------------------------
 # Suppose a pilot round surfaces an ambiguous item and it needs rewording.
-dmre_1_revised <- sf_item(
+dmre_1_revised <- sframe_item(
   "dmre_1", paste(dmre_stem, "relevant to my personal travel interests."),
   type = "likert", required = TRUE, choice_set = "likert5", scale_id = "DMRE"
 )
@@ -316,10 +320,10 @@ study_amended <- amend_sframe(
   deviation_report = "Wording only; the construct measured is unchanged."
 )
 
-amendment_log(study_amended)
+sframe_get_amendments(study_amended)
 
 ## ----git-link-----------------------------------------------------------------
-link_git_commit(study_amended, repo_path = tempdir())
+sframe_link_git_commit(study_amended, repo_path = tempdir())
 
 ## ----endpoint, eval = FALSE---------------------------------------------------
 # # Replace with your deployed Apps Script URL after the setup steps below.
@@ -327,7 +331,7 @@ link_git_commit(study_amended, repo_path = tempdir())
 #   "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
 
 ## ----static-export------------------------------------------------------------
-html_path <- export_static_survey(
+html_path <- export_survey(
   study,
   output_path = file.path(tempdir(), "tourism_services_survey.html"),
   open        = FALSE
@@ -449,7 +453,7 @@ cat("Respondents:", nrow(responses), "\n")
 cat("Columns:    ", ncol(responses), "\n")
 
 ## ----quality------------------------------------------------------------------
-qr <- quality_report(responses, study, respondent_id = "respondent_id")
+qr <- sframe_quality_results(responses, study, respondent_id = "respondent_id")
 # as.data.frame() gives the summary row, so no reaching into the object.
 qr_summary <- as.data.frame(qr)
 quality_summary <- data.frame(
@@ -461,14 +465,16 @@ quality_summary <- data.frame(
 kable(quality_summary, align = c("l", "r"), caption = "Quality screening summary")
 
 ## ----missing------------------------------------------------------------------
-mr <- missing_data_report(responses, study)
+mr <- sframe_missing_data_results(responses, study)
 # as.data.frame() returns the item-level table, which is what the report is
 # mainly about.
-kable(as.data.frame(mr), digits = 2,
+mr_items <- as.data.frame(mr)[, c("variable", "missing_n", "missing_prop", "valid_n")]
+mr_items$missing_prop <- 100 * mr_items$missing_prop
+kable(mr_items, digits = 1, row.names = FALSE,
       col.names = c("Variable", "Missing (n)", "Missing (%)", "Valid (n)"),
       caption = "Item-level missingness")
-# sf_apa() gives a plain-language summary suitable for a methods section.
-cat(sf_apa(mr), "\n")
+# sframe_apa() gives a plain-language summary suitable for a methods section.
+cat(sframe_apa(mr), "\n")
 
 ## ----score--------------------------------------------------------------------
 scored <- score_scales(responses, study)
@@ -495,7 +501,7 @@ par(op)
 
 ## ----reliability--------------------------------------------------------------
 if (requireNamespace("psych", quietly = TRUE)) {
-  rr <- reliability_report(scored, study, omega = FALSE)
+  rr <- sframe_reliability_results(scored, study, omega = FALSE)
   # One row per scale, with NA where a statistic could not be computed.
   rr_df <- as.data.frame(rr)
   rel_df <- data.frame(
@@ -511,7 +517,7 @@ if (requireNamespace("psych", quietly = TRUE)) {
 
 ## ----efa, eval=FALSE----------------------------------------------------------
 # if (requireNamespace("psych", quietly = TRUE)) {
-#   er <- efa_report(scored, study)
+#   er <- sframe_efa_readiness_results(scored, study)
 #   print(er)
 # }
 
@@ -521,11 +527,11 @@ if (requireNamespace("psych", quietly = TRUE)) {
 #   DMRE = c(dm_1 = 0.78, dm_2 = 0.82, dm_3 = 0.75),
 #   TS   = c(ts_1 = 0.84, ts_2 = 0.80)
 # )
-# vr <- validity_report(loadings_list)
+# vr <- sframe_validity_results(loadings_list)
 # print(as.data.frame(vr))
 
 ## ----plan---------------------------------------------------------------------
-sf_plan(study) <- list(
+sframe_plan(study) <- list(
   list(
     id               = "RQ1",
     research_question = "Are digital marketing perceptions associated with tourist satisfaction?",
@@ -569,11 +575,11 @@ sf_plan(study) <- list(
   )
 )
 
-length(sf_plan(study))
+length(sframe_plan(study))
 
 ## ----assumptions--------------------------------------------------------------
 if (requireNamespace("psych", quietly = TRUE)) {
-  ar <- assumption_report(scored, variables = scale_cols)
+  ar <- sframe_assumption_results(scored, variables = scale_cols)
   print(ar)
 }
 
@@ -592,27 +598,27 @@ first_plot <- Filter(function(r) !is.null(r$plot), results_p)[[1]]
 first_plot$plot
 
 ## ----render-results, eval = identical(Sys.getenv("NOT_CRAN"), "true")---------
-results_path <- render_results(
-  results,
-  study,
-  output_file = file.path(tempdir(), "tourism_results.html")
-)
-cat("Results report written:", results_path, "\n")
-cat("Size:", round(file.size(results_path) / 1024, 1), "KB\n")
+# results_path <- render_results(
+#   results,
+#   study,
+#   output_file = file.path(tempdir(), "tourism_results.html")
+# )
+# cat("Results report written:", results_path, "\n")
+# cat("Size:", round(file.size(results_path) / 1024, 1), "KB\n")
 
 ## ----render-report, eval = identical(Sys.getenv("NOT_CRAN"), "true")----------
-render_report(
-  study,
-  data             = scored,
-  output_file      = file.path(tempdir(), "tourism_report.html"),
-  include_codebook = TRUE,
-  include_quality  = TRUE,
-  include_missing  = TRUE,
-  include_descriptives = TRUE,
-  include_reliability  = TRUE,
-  include_analysis = TRUE,
-  include_models   = FALSE
-)
+# render_report(
+#   study,
+#   data             = scored,
+#   output_file      = file.path(tempdir(), "tourism_report.html"),
+#   include_codebook = TRUE,
+#   include_quality  = TRUE,
+#   include_missing  = TRUE,
+#   include_descriptives = TRUE,
+#   include_reliability  = TRUE,
+#   include_analysis = TRUE,
+#   include_models   = FALSE
+# )
 
 ## ----live-workflow, eval = FALSE----------------------------------------------
 # # 1. Pull the latest responses from the Google Sheet.
@@ -622,7 +628,7 @@ render_report(
 # )
 # 
 # # 2. Run quality checks on the new data.
-# quality_report(responses, study, respondent_id = "respondent_id")
+# sframe_quality_results(responses, study, respondent_id = "respondent_id")
 # 
 # # 3. Score the scales.
 # scored <- score_scales(responses, study)

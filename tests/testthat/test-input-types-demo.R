@@ -1,5 +1,5 @@
 test_that("input-types demo loads and validates", {
-  demo <- sframe_input_types_demo_data()
+  demo <- sframe_demo("input_types")
 
   expect_s3_class(demo$instrument, "sframe")
   expect_true(is.data.frame(demo$responses))
@@ -12,7 +12,7 @@ test_that("input-types demo loads and validates", {
 })
 
 test_that("input-types demo covers all declared item types", {
-  demo <- sframe_input_types_demo_data()
+  demo <- sframe_demo("input_types")
 
   observed_types <- sort(unique(vapply(
     demo$instrument$items,
@@ -32,6 +32,9 @@ test_that("input-types demo covers all declared item types", {
     "slider",
     "ranking",
     "rating",
+    # Both pairwise scales and criteria weights.
+    "pairwise_comparison",
+    "criteria_weight",
     "section_break",
     "text_block"
   ))
@@ -40,7 +43,7 @@ test_that("input-types demo covers all declared item types", {
 })
 
 test_that("input-types demo has responses for response-producing items", {
-  demo <- sframe_input_types_demo_data()
+  demo <- sframe_demo("input_types")
 
   display_only <- c("section_break", "text_block")
 
@@ -53,16 +56,20 @@ test_that("input-types demo has responses for response-producing items", {
     character(1)
   )
 
-  expect_true(all(response_item_ids %in% names(demo$responses)))
+  # A comparison item answers in 1 column per pair or criterion, id__...
+  answered <- vapply(response_item_ids, function(id) {
+    id %in% names(demo$responses) || any(startsWith(names(demo$responses), paste0(id, "__")))
+  }, logical(1))
+  expect_true(all(answered))
 })
 
 test_that("display-only items are not required response columns", {
-  instr <- sf_instrument(
+  instr <- sframe_instrument(
     title = "Display-only read test",
     components = list(
-      sf_item("intro", "Intro", type = "section_break"),
-      sf_item("note", "Note", type = "text_block"),
-      sf_item("age", "Age", type = "numeric")
+      sframe_item("intro", "Intro", type = "section_break"),
+      sframe_item("note", "Note", type = "text_block"),
+      sframe_item("age", "Age", type = "numeric")
     )
   )
 

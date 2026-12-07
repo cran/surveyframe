@@ -9,7 +9,7 @@
 sframe_expanded_comparison_types <- c("pairwise_comparison", "criteria_weight")
 
 # ---------------------------------------------------------------------------
-# Column encoding (the export contract, todo_text_analysis.md section 1c)
+# Column encoding (the export contract)
 # ---------------------------------------------------------------------------
 
 # The unordered (saaty) or ordered (influence) pairs an item renders, in the
@@ -53,7 +53,8 @@ sframe_comparison_columns <- function(item) {
 
 # Every expansion column an instrument's items produce in collected data,
 # following the item__sub convention: matrix sub-items, ranking and
-# multiple-choice options, and decision pairs and criteria.
+# multiple-choice options, decision pairs and criteria, and the "Other, please
+# specify" columns of a choice set with allow_other.
 #
 # read_responses() and validate_sframe() both need this. They used to derive
 # it separately, and validate_sframe()'s copy was never extended past the base
@@ -63,10 +64,8 @@ sframe_comparison_columns <- function(item) {
 sframe_item_expansion_columns <- function(instrument, items = NULL) {
   items <- items %||% (instrument$items %||% list())
   choice_values_for <- function(id) {
-    for (cs in instrument$choices %||% list()) {
-      if (identical(cs$id, id)) return(as.character(cs$values))
-    }
-    character(0)
+    cs <- sframe_choice_set_by_id(instrument, id)
+    if (is.null(cs)) character(0) else as.character(cs$values)
   }
   out <- lapply(items, function(i) {
     if (identical(i$type, "matrix") && length(i$matrix_items) > 0L) {
@@ -76,7 +75,15 @@ sframe_item_expansion_columns <- function(instrument, items = NULL) {
       if (length(vals) > 0L) paste0(i$id, "__", vals) else character(0)
     } else if (identical(i$type, "multiple_choice") && !is.null(i$choice_set)) {
       vals <- choice_values_for(i$choice_set)
-      if (length(vals) > 0L) paste0(i$id, "__", vals) else character(0)
+      if (length(vals) == 0L) return(character(0))
+      # "Other, please specify": an indicator beside the option columns, and
+      # the typed text, as the static survey submits them.
+      c(paste0(i$id, "__", vals),
+        if (sframe_item_allows_other(instrument, i)) paste0(i$id, c("__other", "__other_text")))
+    } else if (identical(i$type, "single_choice")) {
+      # The code "other" arrives in the item's own column, and the typed text
+      # in this one. The base column is not an expansion, so it is not listed.
+      if (sframe_item_allows_other(instrument, i)) paste0(i$id, "__other_text") else character(0)
     } else if (i$type %in% sframe_expanded_comparison_types) {
       sframe_comparison_columns(i)
     } else {
@@ -85,6 +92,69 @@ sframe_item_expansion_columns <- function(instrument, items = NULL) {
   })
   as.character(unlist(out, use.names = FALSE))
 }
+
+# Every column an item posts: its expansion columns for an item that expands
+# (matrix, ranking, multiple choice, decision items), and otherwise its own
+# id followed by any expansion, which for a single choice that allows Other
+# is <id>__other_text. An expandable item with nothing to expand keeps its id.
+sframe_item_response_columns <- function(instrument, item) {
+  cols <- sframe_item_expansion_columns(instrument, list(item))
+  if (length(cols) > 0L && !identical(item$type, "single_choice")) cols else c(item$id, cols)
+}
+
+# The columns a response file for `instrument` carries, in order: the
+# collector's respondent_id, started_at and submitted_at, then every column
+# each answerable item posts. Display-only items (section breaks and text
+# blocks) collect no data and get no column. The Google Sheets collector,
+# SurveyStudio's blank response template and run_survey() all read it here.
+sframe_response_template_columns <- function(instrument) {
+  response_items <- Filter(
+    function(i) !identical(i$type %in% c("section_break", "text_block"), TRUE),
+    instrument$items %||% list()
+  )
+  item_headers <- unlist(lapply(response_items, function(i) {
+    sframe_item_response_columns(instrument, i)
+  }), use.names = FALSE)
+  unique(c("respondent_id", "started_at", "submitted_at", item_headers))
+}
+
+# Writes a header-only CSV with the columns of
+# sframe_response_template_columns(), the blank file a researcher fills or
+# matches when data was collected elsewhere.
+sframe_write_response_template <- function(instrument, path) {
+  cols <- sframe_response_template_columns(instrument)
+  blank <- as.data.frame(stats::setNames(
+    replicate(length(cols), character(0), simplify = FALSE), cols),
+    check.names = FALSE, stringsAsFactors = FALSE)
+  utils::write.csv(blank, path, row.names = FALSE, na = "")
+  invisible(path)
+}
+
+# The choice set with id `id`, or NULL.
+sframe_choice_set_by_id <- function(instrument, id) {
+  if (is.null(id)) return(NULL)
+  for (cs in instrument$choices %||% list()) {
+    if (identical(as.character(cs$id)[1], as.character(id)[1])) return(cs)
+  }
+  NULL
+}
+
+# Whether a single or multiple choice item offers "Other, please specify",
+# which is set on its choice set (allow_other).
+sframe_item_allows_other <- function(instrument, item) {
+  isTRUE(item$type %in% c("single_choice", "multiple_choice")) &&
+    isTRUE(sframe_choice_set_by_id(instrument, item$choice_set)$allow_other)
+}
+
+# The <id>__other_text columns of the items given, which hold free text.
+sframe_other_text_columns <- function(instrument, items = NULL) {
+  items <- items %||% (instrument$items %||% list())
+  ids <- unlist(lapply(items, function(i) {
+    if (sframe_item_allows_other(instrument, i)) i$id
+  }), use.names = FALSE)
+  if (length(ids) == 0L) character(0) else paste0(ids, "__other_text")
+}
+
 
 sframe_decision_item <- function(instrument, item_id, types) {
   items <- instrument$items %||% list()
@@ -113,10 +183,10 @@ sframe_decision_item <- function(instrument, item_id, types) {
 #'
 #' Builds one square judgement matrix per respondent from the pair columns of
 #' a `"pairwise_comparison"` item. A `"saaty"` item stores one signed integer
-#' per unordered pair, so the reciprocal half of each matrix is reconstructed
-#' here rather than stored (a collected value of +5 becomes `m[a, b] = 5` and
+#' per unordered pair, so the reciprocal half of each matrix is rebuilt
+#' from it here (a collected value of +5 becomes `m[a, b] = 5` and
 #' `m[b, a] = 1/5`, and the diagonal is 1). An `"influence"` item stores one
-#' unsigned integer per ordered pair, fills the directed cell only, and has a
+#' unsigned integer per ordered pair, fills the directed cell only and has a
 #' zero diagonal, because the influence of a on b says nothing about the
 #' influence of b on a.
 #'
@@ -129,19 +199,20 @@ sframe_decision_item <- function(instrument, item_id, types) {
 #' @param item_id Character. The id of a `"pairwise_comparison"` item.
 #' @return A list with `matrices` (a list of square numeric matrices with
 #'   dimnames), `n_respondents`, `n_dropped`, `dropped` (a data frame of row
-#'   number and reason), `items`, and `scale`.
+#'   number and reason), `items` and `scale`.
 #' @export
 #' @seealso [sframe_aggregate_judgements()], [sframe_collected_weights()]
 #' @examples
 #' crits <- c("price", "speed")
-#' study <- sf_instrument(
+#' study <- sframe_instrument(
 #'   title = "Demo", components = list(
-#'     sf_item("pairs", "Compare the criteria", type = "pairwise_comparison",
+#'     sframe_item("pairs", "Compare the criteria", type = "pairwise_comparison",
 #'             comparison_items = crits)
 #'   )
 #' )
 #' responses <- data.frame(pairs__price__vs__speed = c(3, -5))
 #' sframe_assemble_pairwise(responses, study, "pairs")$matrices[[1]]
+#' @family Decision analysis functions
 sframe_assemble_pairwise <- function(data, instrument, item_id) {
   item <- sframe_decision_item(instrument, item_id, "pairwise_comparison")
   items <- as.character(item$comparison_items %||% character(0))
@@ -152,8 +223,8 @@ sframe_assemble_pairwise <- function(data, instrument, item_id) {
   missing_cols <- setdiff(cols, colnames(data))
   if (length(missing_cols) > 0) {
     sframe_abort_import(sprintf(
-      "Item '%s' is missing %d of its %d comparison column(s): %s.",
-      item_id, length(missing_cols), length(cols),
+      "Item '%s' is missing %d of its %s: %s.",
+      item_id, length(missing_cols), sframe_count_noun(length(cols), "comparison column"),
       paste(missing_cols, collapse = ", ")
     ))
   }
@@ -221,9 +292,57 @@ sframe_assemble_pairwise <- function(data, instrument, item_id) {
 # Consistency (Saaty)
 # ---------------------------------------------------------------------------
 
-# Saaty's random index, defined for n = 1..10 only. Beyond 10 no consistency
-# ratio exists, so callers get NA rather than a clamped stand-in.
+# The random index for n = 1 to 10, as R. W. Saaty (1987, p. 171) gives it
+# from 500 random reciprocal matrices: 0.58, 0.90, 1.12, 1.24, 1.32, 1.41,
+# 1.45 and 1.49 for n = 3 to 10. The values match that table exactly.
+# ahpsurvey and others use their own simulated values. AHP stays within 10
+# criteria (R. W. Saaty, 1987, p. 172: fewer than 10 elements, so that each
+# priority stays above about 10 per cent), so past 10 callers get NA rather
+# than a clamped stand-in, and the weights are reported without a ratio.
+# Extending the table is a 0.4.4 question.
 sframe_saaty_ri <- c(0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49)
+
+# sframe_ahp_limit_reason() is in R/sf_item.R, beside the item check.
+# The number of criteria an AHP plan block compares: its own criteria or
+# matrix when it brings one, else its pairwise item's comparison_items.
+sframe_ahp_block_criteria <- function(block, instrument) {
+  opts <- if (is.list(block$options)) block$options else list()
+  if (length(opts$criteria)) return(length(opts$criteria))
+  if (!is.null(opts$matrix)) {
+    mx <- opts$matrix
+    return(if (is.matrix(mx) || is.data.frame(mx)) nrow(mx) else length(mx))
+  }
+  roles <- if (is.list(block$roles)) block$roles else list()
+  ref <- as.character(unlist(roles[["pairwise"]] %||% character(0)))[1]
+  if (is.na(ref) || !nzchar(ref)) return(0L)
+  for (it in instrument$items %||% list()) {
+    if (identical(it$id, ref)) return(length(it$comparison_items %||% character(0)))
+  }
+  0L
+}
+
+sframe_ahp_limit_message <- function(block_id, n) {
+  paste0("Analysis plan '", block_id, "' runs AHP on ", n, " criteria. ",
+         sframe_ahp_limit_reason(), " The weights will be computed with the ",
+         "consistency ratio not available. Compare 10 criteria or fewer, or ",
+         "group them into clusters of 10 or fewer.")
+}
+
+# The AHP limit warnings for an instrument's plan, one per block past 10.
+# Read by validate_sframe(), Studio's Open and Design screens and the plan
+# document.
+sframe_ahp_limit_notes <- function(instrument) {
+  out <- character(0)
+  for (block in instrument$analysis_plan %||% list()) {
+    method <- as.character(block$method %||% block$test %||% "")[1]
+    if (!identical(method, "ahp")) next
+    n <- sframe_ahp_block_criteria(block, instrument)
+    if (n > length(sframe_saaty_ri)) {
+      out <- c(out, sframe_ahp_limit_message(as.character(block$id %||% "")[1], n))
+    }
+  }
+  out
+}
 
 sframe_principal_eigen <- function(m) {
   ev <- eigen(m)
@@ -240,7 +359,10 @@ sframe_consistency_ratio <- function(m) {
   if (n > length(sframe_saaty_ri)) return(NA_real_)
   if (n < 3) return(0)
   e <- sframe_principal_eigen(m)
-  ci <- (e$lambda_max - n) / (n - 1)
+  # lambda max is at least n for a positive reciprocal matrix (Saaty, 1980),
+  # equal for a consistent one. eigen() can return it a hair below n, which
+  # printed a consistent matrix's ratio as CR = -0.000.
+  ci <- max(0, (e$lambda_max - n) / (n - 1))
   ri <- sframe_saaty_ri[n]
   if (ri <= 0) return(0)
   ci / ri
@@ -317,23 +439,28 @@ sframe_align_judgement_matrices <- function(matrices) {
 #' matrices, because it is the only mean that preserves reciprocity: the
 #' arithmetic mean of `m[a, b]` and the arithmetic mean of `m[b, a]` are not
 #' reciprocals of each other. DEMATEL matrices are not reciprocal, so they
-#' aggregate arithmetically.
+#' aggregate arithmetically. Averaging reciprocal matrices arithmetically
+#' signals a warning of class `sframe_design_warning` and records it in
+#' `note`, because the result is no longer reciprocal and AHP weights refuse
+#' it.
 #'
 #' @param matrices Either a list of square numeric matrices or the object
 #'   returned by [sframe_assemble_pairwise()].
 #' @param method `"geometric"` (the AHP default) or `"arithmetic"` (DEMATEL).
 #' @param cr_filter Logical. When `TRUE`, individual matrices with a
 #'   consistency ratio at or above 0.10 are dropped before aggregation.
-#'   Applies to reciprocal matrices only. Default `FALSE`.
-#' @return A list with `matrix`, `method`, `n_respondents`, `n_dropped`,
-#'   `n_dropped_consistency`, and `consistency` (the per-respondent CR
-#'   distribution, or `NULL` for a non-reciprocal set).
+#'   Applies to reciprocal matrices only. Defaults to `FALSE`.
+#' @return A list with `matrix`, `method`, `note` (the reciprocity warning
+#'   or `NULL`), `n_respondents`, `n_dropped`, `n_dropped_consistency` and
+#'   `consistency` (the per-respondent CR distribution, or `NULL` for a
+#'   non-reciprocal set).
 #' @export
 #' @seealso [sframe_assemble_pairwise()]
 #' @examples
 #' m1 <- matrix(c(1, 3, 1 / 3, 1), 2, 2)
 #' m2 <- matrix(c(1, 5, 1 / 5, 1), 2, 2)
 #' sframe_aggregate_judgements(list(m1, m2))$matrix
+#' @family Decision analysis functions
 sframe_aggregate_judgements <- function(matrices,
                                         method = c("geometric", "arithmetic"),
                                         cr_filter = FALSE) {
@@ -404,9 +531,30 @@ sframe_aggregate_judgements <- function(matrices,
   }
   dimnames(agg) <- dimnames(matrices[[1]])
 
+  # The arithmetic mean of reciprocal (AHP) matrices is not itself
+  # reciprocal: mean(m[a, b]) and mean(m[b, a]) are not each other's
+  # inverse. The result is legal for DEMATEL, but an AHP weight step refuses
+  # it, so say so where the matrix is made.
+  note <- NULL
+  if (identical(method, "arithmetic")) {
+    inputs_reciprocal <- all(vapply(matrices, function(m) {
+      all(m > 0) && max(abs(m * t(m) - 1)) <= 1e-6
+    }, logical(1)))
+    if (inputs_reciprocal && max(abs(agg * t(agg) - 1)) > 1e-6) {
+      note <- paste0(
+        "The respondents' matrices are reciprocal, as AHP judgements are, ",
+        "but their arithmetic mean is not: m[a, b] is no longer ",
+        "1 / m[b, a]. AHP weights need a reciprocal matrix. Use ",
+        "method = \"geometric\", the only mean that keeps reciprocity ",
+        "(Aczel and Saaty, 1983).")
+      sframe_warn_design(note)
+    }
+  }
+
   list(
     matrix                = agg,
     method                = method,
+    note                  = note,
     n_respondents         = length(matrices),
     n_dropped             = assembly$n_dropped %||% 0L,
     n_dropped_consistency = n_dropped_consistency,
@@ -425,7 +573,7 @@ sframe_aggregate_judgements <- function(matrices,
 #' `"criteria_weight"` item is renormalised to sum 1 per respondent before the
 #' arithmetic mean is taken, so a respondent who allocated 90 points in total
 #' carries the same influence as one who allocated exactly 100. A
-#' `"pairwise_comparison"` item is assembled, aggregated geometrically, and
+#' `"pairwise_comparison"` item is assembled, aggregated geometrically and
 #' reduced to its principal eigenvector.
 #'
 #' @param data A data frame of responses.
@@ -435,20 +583,21 @@ sframe_aggregate_judgements <- function(matrices,
 #' @param cr_filter Logical. Passed to [sframe_aggregate_judgements()] for a
 #'   pairwise item. Ignored otherwise.
 #' @return A list with `weights` (a named numeric vector summing to 1),
-#'   `criteria`, `source`, `item_id`, `n_respondents`, `n_dropped`, and
+#'   `criteria`, `source`, `item_id`, `n_respondents`, `n_dropped` and
 #'   `consistency` (pairwise items only).
 #' @export
 #' @seealso [sframe_assemble_pairwise()]
 #' @examples
-#' study <- sf_instrument(
+#' study <- sframe_instrument(
 #'   title = "Demo", components = list(
-#'     sf_item("pts", "Divide 100 points", type = "criteria_weight",
+#'     sframe_item("pts", "Divide 100 points", type = "criteria_weight",
 #'             comparison_items = c("price", "speed"))
 #'   )
 #' )
 #' sframe_collected_weights(
 #'   data.frame(pts__price = c(60, 40), pts__speed = c(40, 60)), study, "pts"
 #' )$weights
+#' @family Decision analysis functions
 sframe_collected_weights <- function(data, instrument, item_id,
                                      cr_filter = FALSE) {
   item <- sframe_decision_item(instrument, item_id,
@@ -484,8 +633,8 @@ sframe_collected_weights <- function(data, instrument, item_id,
   missing_cols <- setdiff(cols, colnames(data))
   if (length(missing_cols) > 0) {
     sframe_abort_import(sprintf(
-      "Item '%s' is missing %d of its %d allocation column(s): %s.",
-      item_id, length(missing_cols), length(cols),
+      "Item '%s' is missing %d of its %s: %s.",
+      item_id, length(missing_cols), sframe_count_noun(length(cols), "allocation column"),
       paste(missing_cols, collapse = ", ")
     ))
   }
@@ -535,24 +684,25 @@ sframe_collected_weights <- function(data, instrument, item_id,
 #' @param items Character vector of `"matrix"` item ids, one per criterion, in
 #'   the intended criterion order. Every item must declare the same
 #'   `matrix_items` (the alternatives) in the same order. When a decision
-#'   block also collects weights through a `weights_item` whose criterion names
+#'   research question also collects weights through a `weights_item` whose criterion names
 #'   differ from these ids, the items pair with its criteria in this order, and
 #'   the result notes each pairing.
-#' @param statistic `"mean"` or `"median"`.
+#' @param statistic `"mean"` (the default) or `"median"`.
 #' @return A list with `matrix` (alternatives x criteria, with dimnames), `n`,
-#'   `sd`, `alternatives`, `criteria`, and `statistic`.
+#'   `sd`, `alternatives`, `criteria` and `statistic`.
 #' @export
 #' @seealso [sframe_collected_weights()]
 #' @examples
-#' q5    <- sf_choices("q5", 1:5,
-#'            c("Very poor", "Poor", "Fair", "Good", "Excellent"))
-#' price <- sf_item("rate_price", "Rate each supplier: value",
-#'                  type = "matrix", matrix_items = c("Alpha", "Basilica"),
-#'                  choice_set = "q5")
-#' study <- sf_instrument("Supplier selection", components = list(q5, price))
+#' q5 <- sframe_choice_set("q5", 1:5,
+#'                         c("Very poor", "Poor", "Fair", "Good", "Excellent"))
+#' price <- sframe_item("rate_price", "Rate each supplier: value",
+#'                      type = "matrix", matrix_items = c("Alpha", "Basilica"),
+#'                      choice_set = "q5")
+#' study <- sframe_instrument("Supplier selection", components = list(q5, price))
 #' responses <- data.frame(rate_price__Alpha = c(3, 4), rate_price__Basilica = c(5, 5))
 #' rm <- sframe_rated_matrix(responses, study, "rate_price")
 #' rm$matrix
+#' @family Decision analysis functions
 sframe_rated_matrix <- function(data, instrument, items,
                                 statistic = c("mean", "median")) {
   statistic <- match.arg(statistic)
@@ -625,42 +775,119 @@ sframe_rated_matrix <- function(data, instrument, items,
 }
 
 # ---------------------------------------------------------------------------
-# Serialisation of matrix-valued options (todo_text_analysis.md section 1e)
+# Serialisation of matrix-valued options
 # ---------------------------------------------------------------------------
 
-#' Normalise the decision options of an analysis-plan block
+#' Normalise the decision options of a research question in the plan
 #'
 #' A researcher-supplied performance matrix round-trips through JSON as a list
 #' of numeric row vectors with its dimnames dropped, so it is stored as
 #' `options$matrix` plus the `options$alternatives` and `options$criteria`
 #' label vectors and rebuilt here. Every length agreement between the matrix,
-#' its labels, the weights, and the criterion types is checked once, in one
+#' its labels, the weights and the criterion types is checked once, in one
 #' place, with the exact mismatch named.
 #'
 #' @section PROMETHEE preference functions:
-#' A PROMETHEE block takes `options$preference_function`, one of `"usual"`,
-#' `"linear"`, or `"level"`, and `options$thresholds` for the 2 that need
+#' A PROMETHEE analysis takes `options$preference_function`, one of `"usual"`,
+#' `"linear"` or `"level"`, and `options$thresholds` for the 2 that need
 #' them. The default is `"usual"`, Brans and Vincke's type I step function,
 #' which needs no thresholds and so adds no researcher degrees of freedom.
 #'
-#' This default differs from several other MCDM implementations, which
+#' This default differs from other MCDM implementations, which
 #' default to the linear (V-shape) function and derive its thresholds from
 #' the range of the supplied data. Deriving thresholds that way makes the
 #' result depend on choices the researcher never declared, which is what this
 #' package exists to prevent, so surveyframe requires a threshold-bearing
-#' preference function to be asked for explicitly.
+#' preference function to be asked for explicitly, with its thresholds: one
+#' set per criterion, a preference threshold `preference` (p) and, where it
+#' applies, an indifference threshold `indifference` (q) below it. A
+#' threshold-bearing function with no thresholds stops with a message.
+#'
+#' With d the gap in the preferred direction, the 3 functions are Brans and
+#' Vincke's (1985) generalised criteria:
+#' * `"usual"`, type I: 0 for d <= 0 and 1 above.
+#' * `"linear"` with p alone, type III (V-shape): d / p up to p and 1 above.
+#'   With q declared as well, type V (linear with indifference): 0 up to q,
+#'   (d - q) / (p - q) up to p, and 1 above.
+#' * `"level"`, type IV: 0 up to q, 1/2 for q < d <= p, and 1 above p, as
+#'   the PROMETHEE and mcdabench packages also set the boundary at d = p.
+#'
+#' The APA sentence and the table note name the type used.
 #'
 #' The choice changes the answer. Net flows always differ between the 2
-#' functions, and the ranking itself changed in 226 of 400 randomly drawn
-#' 4-alternative by 3-criterion matrices. So a ranking cross-checked against
+#' functions, and the ranking itself often changes. So a ranking cross-checked against
 #' an implementation that defaults to `"linear"` will often disagree unless
 #' `preference_function = "linear"` is set here and the same thresholds are
 #' supplied on both sides. The preference function actually used is always
-#' named in the block's APA sentence. Note also that `"usual"` produces tied
+#' named in the research question's APA sentence. Note also that `"usual"` produces tied
 #' ranks readily, because a step function scores every non-zero difference
 #' identically.
 #'
-#' @param options The `options` list of a decision analysis block.
+#' @section Method variants:
+#' Each method has variants in the literature. surveyframe uses these:
+#' * TOPSIS: vector (Euclidean) normalisation, and relative closeness to the
+#'   ideal point (Hwang & Yoon, 1981).
+#' * VIKOR: Q with v = 0.5 by default, and Opricovic and Tzeng's (2004) 2
+#'   acceptance conditions, acceptable advantage and acceptable stability.
+#' * MOORA: the ratio system on vector normalisation, with the reference
+#'   point method on the same weighted matrix reported beside it (Brauers &
+#'   Zavadskas, 2006).
+#' * SMART: a linear min-max value function, with a criterion on which all
+#'   alternatives are equal scored 1 (Edwards, 1977).
+#' * WASPAS: x / max for a benefit and min / x for a cost criterion, the
+#'   weighted sum and product blended by lambda = 0.5 by default (Zavadskas
+#'   et al., 2012).
+#' * AHP: the principal eigenvector (T. L. Saaty, 1980), and a consistency
+#'   ratio from the random index R. W. Saaty (1987, p. 171) gives from 500
+#'   random reciprocal matrices: 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45
+#'   and 1.49 for 3 to 10 criteria. Other software, ahpsurvey among them,
+#'   uses its own simulated random index values, so ratios can differ by a
+#'   few per cent. A ratio below 0.10 passes and a ratio of 0.10 or more is
+#'   flagged as inconsistent, since R. W. Saaty (1987, p. 171) asks for the
+#'   judgements to be revised when the ratio is not less than 0.10. On pp.
+#'   165 and 172 the same paper describes 0.10 as a tolerance, so a ratio
+#'   just above it is a prompt to look at the judgements again.
+#' * AHP compares at most 10 criteria. R. W. Saaty (1987, p. 172) keeps the
+#'   elements compared below 10, so that each priority stays above about 10
+#'   per cent, and the random index table ends at 10. [validate_sframe()]
+#'   refuses a comparison item with more than 10 and warns about an AHP
+#'   research question whose criteria pass 10. If a matrix with more than 10
+#'   criteria reaches the runner, the weights are still computed and the
+#'   consistency ratio is reported as not available, with a note.
+#' * ANP: column normalisation, and the limit by power iteration for a
+#'   primitive network or the stationary eigenvector for a periodic one
+#'   (Saaty, 1996). A reducible network is refused, including a hierarchy
+#'   written as a supermatrix with a goal node and alternatives that feed
+#'   nothing back. A plain hierarchy goes to AHP.
+#'
+#' @section ELECTRE discordance:
+#' ELECTRE I's discordance index takes the largest gap on a criterion where
+#' the other alternative is better, divided by a scale. By default,
+#' `options$discordance_scale = "range"`, the scale is that criterion's
+#' observed range across the alternatives, a common generalisation of Roy
+#' (1968) for criteria on different scales. With the range rule, adding or
+#' removing an alternative can change the discordance between 2 others.
+#'
+#' Roy divides by the extent of the scale, one common value (20 in his
+#' example). `options$discordance_scale = "scale"` applies his rule, with
+#' `options$scale_extent` as 1 positive number or 1 per criterion. Without
+#' `scale_extent`, each rated criterion takes its matrix item's declared
+#' range (its choice set's codes, slider limits or rating maximum), and an
+#' analysis stops when a criterion declares none, as a supplied matrix does.
+#' The APA sentence and the table note name the rule used.
+#'
+#' 2 alternatives with identical scores outrank each other, since a tie
+#' counts as at least as good, so they form a cycle and ELECTRE reports no
+#' kernel. Roy (1968, p. 72) contracts such circuits into 1 node before
+#' taking the kernel. surveyframe does not, and says that no unique kernel
+#' is defined.
+#'
+#' Roy, B. (1968). Classement et choix en presence de points de vue multiples
+#' (la methode ELECTRE). *Revue Francaise d'Informatique et de Recherche
+#' Operationnelle*, *2*(1), 57-75.
+#' <https://www.numdam.org/item/RO_1968__2_1_57_0/>
+#'
+#' @param options The `options` list of a decision analysis in the plan.
 #' @return The same list with `matrix` rebuilt as a numeric matrix carrying
 #'   dimnames, and `weights` and `criteria_types` coerced and checked.
 #' @export
@@ -672,6 +899,7 @@ sframe_rated_matrix <- function(data, instrument, items,
 #'   criteria = c("service", "price"),
 #'   criteria_types = c("benefit", "cost")
 #' ))$matrix
+#' @family Decision analysis functions
 sframe_decision_options <- function(options) {
   options <- options %||% list()
   alternatives <- as.character(options[["alternatives"]] %||% character(0))
@@ -709,16 +937,16 @@ sframe_decision_options <- function(options) {
     }
     if (length(alternatives) > 0 && length(alternatives) != nrow(m)) {
       sframe_abort_validation(sprintf(
-        paste0("`options$alternatives` names %d alternative(s) but ",
-               "`options$matrix` has %d row(s)."),
-        length(alternatives), nrow(m)
+        paste0("`options$alternatives` names %s but ",
+               "`options$matrix` has %s."),
+        sframe_count_noun(length(alternatives), "alternative"), sframe_count_noun(nrow(m), "row")
       ))
     }
     if (length(criteria) > 0 && length(criteria) != ncol(m)) {
       sframe_abort_validation(sprintf(
-        paste0("`options$criteria` names %d criterion/criteria but ",
-               "`options$matrix` has %d column(s)."),
-        length(criteria), ncol(m)
+        paste0("`options$criteria` names %s but ",
+               "`options$matrix` has %s."),
+        sframe_count_noun(length(criteria), "criterion", "criteria"), sframe_count_noun(ncol(m), "column")
       ))
     }
     if (length(alternatives) == 0) {

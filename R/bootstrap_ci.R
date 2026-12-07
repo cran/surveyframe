@@ -3,8 +3,8 @@
 # Run `expr` with a fixed RNG seed, restoring whatever state the caller had
 # on exit, so seeding here does not silently reset randomness for unrelated
 # code that runs afterwards. Factored out of the identical blocks that were
-# already inside bootstrap_ci(), cohens_d_ci(), cramers_v_ci() and
-# eta_sq_ci(), and now also used by run_analysis_plan() to make a whole plan
+# already inside sframe_bootstrap_ci(), sframe_cohens_d_ci(), sframe_cramers_v_ci() and
+# sframe_eta_sq_ci(), and now also used by run_analysis_plan() to make a whole plan
 # run reproducible in one place rather than by threading a seed through every
 # helper signature.
 # The percentile interval of bootstrap replicates, recording how many were
@@ -27,6 +27,9 @@ sframe_percentile_ci <- function(boots, obs, conf.level) {
     out[["lower"]] <- ci[[1]]
     out[["upper"]] <- ci[[2]]
   }
+  # The level travels on the interval, so sframe_ci_string() prints 90% for
+  # a 90% interval. It printed 95% for every bootstrap interval (B-04).
+  attr(out, "level") <- conf.level
   attr(out, "resamples") <- length(boots)
   attr(out, "valid_resamples") <- length(finite)
   attr(out, "reason") <- reason
@@ -66,18 +69,18 @@ sframe_with_seed <- function(seed, expr) {
 
 # Percentile bootstrap confidence intervals for effect sizes. Base R only:
 # these helpers back the CI keys the analysis-plan runners attach to their
-# results, and v0.4's small-sample methods reuse bootstrap_ci() directly.
+# results, and v0.4's small-sample methods reuse sframe_bootstrap_ci() directly.
 
 #' Percentile bootstrap confidence interval for a statistic
 #'
-#' Resamples `x` with replacement `R` times, applies `FUN` to each resample,
+#' Resamples `x` with replacement `R` times, applies `FUN` to each resample
 #' and returns the percentile interval of the resampled statistics together
 #' with the observed value.
 #'
 #' @param x A numeric vector.
 #' @param FUN A function of one vector returning a single number. Defaults
 #'   to [stats::median()].
-#' @param R Integer. Number of bootstrap resamples. Defaults to 2000.
+#' @param R Integer. Number of bootstrap resamples. Defaults to 5000, the count surveyframe uses for every bootstrap.
 #' @param conf.level Confidence level. Defaults to 0.95.
 #' @param seed Integer or NULL. When supplied, sets the random seed so the
 #'   interval is reproducible.
@@ -86,15 +89,16 @@ sframe_with_seed <- function(seed, expr) {
 #'   attributes `resamples`, `valid_resamples` and, when the interval is
 #'   withheld, `reason`. The bounds are `NA` when fewer than 90% of resamples
 #'   give a value, or when every resample gives the same value, since neither
-#'   leaves a sampling distribution to read. The bounds
-#'   are `NA` when `x` has fewer than 3 finite values.
+#'   leaves a sampling distribution to read. They
+#'   are also `NA` when `x` has fewer than 3 finite values.
 #' @export
-#' @seealso [cohens_d_ci()], [cramers_v_ci()], [eta_sq_ci()]
+#' @seealso [sframe_cohens_d_ci()], [sframe_cramers_v_ci()], [sframe_eta_sq_ci()]
 #'
 #' @examples
-#' bootstrap_ci(mtcars$mpg, seed = 42)
-#' bootstrap_ci(mtcars$mpg, FUN = mean, conf.level = 0.90, seed = 42)
-bootstrap_ci <- function(x, FUN = stats::median, R = 2000,
+#' sframe_bootstrap_ci(mtcars$mpg, seed = 42)
+#' sframe_bootstrap_ci(mtcars$mpg, FUN = mean, conf.level = 0.90, seed = 42)
+#' @family Confidence interval functions
+sframe_bootstrap_ci <- function(x, FUN = stats::median, R = 5000,
                          conf.level = 0.95, seed = NULL) {
   if (!is.null(seed)) {
     # set.seed() mutates the global RNG stream; restore whatever state the
@@ -122,12 +126,13 @@ bootstrap_ci <- function(x, FUN = stats::median, R = 2000,
 
 #' Bootstrap confidence interval for Cohen's d
 #'
-#' Percentile bootstrap for the standardised mean difference between two
-#' independent groups. Each resample draws within each group, preserving the
-#' group sizes.
+#' Percentile bootstrap for the standardised mean difference between 2
+#' independent groups. The difference is signed, the mean of `x` minus the
+#' mean of `y`, so the interval can include zero. Each resample draws within
+#' each group, preserving the group sizes.
 #'
-#' @param x,y Numeric vectors, one per group.
-#' @param R Integer. Number of bootstrap resamples. Defaults to 2000.
+#' @param x,y Numeric vectors, 1 per group.
+#' @param R Integer. Number of bootstrap resamples. Defaults to 5000, the count surveyframe uses for every bootstrap.
 #' @param conf.level Confidence level. Defaults to 0.95.
 #' @param seed Integer or NULL. When supplied, sets the random seed.
 #'
@@ -135,15 +140,16 @@ bootstrap_ci <- function(x, FUN = stats::median, R = 2000,
 #'   attributes `resamples`, `valid_resamples` and, when the interval is
 #'   withheld, `reason`. The bounds are `NA` when fewer than 90% of resamples
 #'   give a value, or when every resample gives the same value, since neither
-#'   leaves a sampling distribution to read. The bounds
-#'   are `NA` when either group has fewer than 3 finite values.
+#'   leaves a sampling distribution to read. They
+#'   are also `NA` when either group has fewer than 3 finite values.
 #' @export
-#' @seealso [bootstrap_ci()]
+#' @seealso [sframe_bootstrap_ci()]
 #'
 #' @examples
-#' cohens_d_ci(mtcars$mpg[mtcars$am == 1], mtcars$mpg[mtcars$am == 0],
+#' sframe_cohens_d_ci(mtcars$mpg[mtcars$am == 1], mtcars$mpg[mtcars$am == 0],
 #'             seed = 42)
-cohens_d_ci <- function(x, y, R = 2000, conf.level = 0.95, seed = NULL) {
+#' @family Confidence interval functions
+sframe_cohens_d_ci <- function(x, y, R = 5000, conf.level = 0.95, seed = NULL) {
   if (!is.null(seed)) {
     # set.seed() mutates the global RNG stream; restore whatever state the
     # caller had on exit so an opt-in, reproducible seed here does not
@@ -170,57 +176,64 @@ cohens_d_ci <- function(x, y, R = 2000, conf.level = 0.95, seed = NULL) {
   sframe_percentile_ci(boots, obs, conf.level)
 }
 
-#' Bootstrap confidence interval for Cramer's V
+#' Confidence interval for Cramer's V
 #'
-#' Percentile bootstrap for the association strength in a contingency table.
-#' The table is expanded back to individual observations, which are resampled
-#' jointly. For a 2 by 2 table the statistic equals phi.
+#' The noncentrality interval for the association strength in a contingency
+#' table, as `effectsize::cramers_v(adjust = FALSE, alternative =
+#' "two.sided")` computes it: the 2-sided interval for the noncentrality of
+#' the chi-square statistic, each bound turned into V as
+#' \ifelse{html}{\out{&radic;(&lambda; / (n(k &minus; 1)))}}{\eqn{\sqrt{\lambda / (n (k - 1))}}{sqrt(lambda / (n(k - 1)))}},
+#' where k is the smaller of the number
+#' of rows and columns. For a 2 by 2 table V equals phi. The interval reaches
+#' 0 when the test is far from significant. Until 0.4.3 this was a percentile
+#' bootstrap, whose resampled V is 0 or above, so an exactly independent
+#' table had the interval \[0.05, 0.50\] beside V = 0.
 #'
 #' @param tab A contingency table (from [table()]) or a matrix of counts.
-#' @param R Integer. Number of bootstrap resamples. Defaults to 2000.
+#' @param R Kept so existing calls still run. Unused since 0.4.3.
 #' @param conf.level Confidence level. Defaults to 0.95.
-#' @param seed Integer or NULL. When supplied, sets the random seed.
+#' @param seed Kept so existing calls still run. Unused since 0.4.3, as
+#'   the interval uses no resampling.
 #'
-#' @return A named numeric vector: `estimate`, `lower`, `upper`, with
-#'   attributes `resamples`, `valid_resamples` and, when the interval is
-#'   withheld, `reason`. The bounds are `NA` when fewer than 90% of resamples
-#'   give a value, or when every resample gives the same value, since neither
-#'   leaves a sampling distribution to read. The bounds
-#'   are `NA` when the table holds fewer than 3 observations.
+#' @return A named numeric vector: `estimate`, `lower`, `upper`, with the
+#'   attributes `level` and `method` (`"noncentral chi-square"`). The bounds
+#'   are `NA` when the table holds fewer than 3 observations or has fewer than
+#'   2 rows or columns.
 #' @export
-#' @seealso [bootstrap_ci()]
+#' @seealso [sframe_eta_sq_ci()], [sframe_bootstrap_ci()]
 #'
 #' @examples
-#' cramers_v_ci(table(mtcars$am, mtcars$cyl), seed = 42)
-cramers_v_ci <- function(tab, R = 2000, conf.level = 0.95, seed = NULL) {
-  if (!is.null(seed)) {
-    # set.seed() mutates the global RNG stream; restore whatever state the
-    # caller had on exit so an opt-in, reproducible seed here does not
-    # silently reset randomness for unrelated code that runs afterwards.
-    has_state <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-    old_state <- if (has_state) get(".Random.seed", envir = .GlobalEnv) else NULL
-    on.exit({
-      if (has_state) {
-        assign(".Random.seed", old_state, envir = .GlobalEnv)
-      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
-        rm(".Random.seed", envir = .GlobalEnv)
-      }
-    }, add = TRUE)
-    set.seed(seed)
-  }
+#' sframe_cramers_v_ci(table(mtcars$am, mtcars$cyl))
+#' @family Confidence interval functions
+sframe_cramers_v_ci <- function(tab, R = 5000, conf.level = 0.95, seed = NULL) {
   tab <- as.table(as.matrix(tab))
-  cases <- as.data.frame(tab, stringsAsFactors = TRUE)
-  cases <- cases[rep(seq_len(nrow(cases)), cases$Freq), 1:2, drop = FALSE]
-  n <- nrow(cases)
-  obs <- sframe_cramers_v(table(cases[[1]], cases[[2]]))
-  if (n < 3 || is.na(obs)) {
-    return(c(estimate = unname(obs), lower = NA_real_, upper = NA_real_))
+  n <- sum(tab)
+  k <- min(dim(tab)) - 1
+  obs <- sframe_cramers_v(tab)
+  out <- c(estimate = unname(obs), lower = NA_real_, upper = NA_real_)
+  if (n < 3 || k < 1 || is.na(obs)) return(out)
+  chi <- unname(suppressWarnings(stats::chisq.test(tab, correct = FALSE))$statistic)
+  df <- (nrow(tab) - 1) * (ncol(tab) - 1)
+  ncp <- sframe_ncp_ci(chi, function(ncp) stats::pchisq(chi, df, ncp), conf.level)
+  out[c("lower", "upper")] <- pmin(1, sqrt(ncp / (n * k)))
+  attr(out, "level") <- conf.level
+  attr(out, "method") <- "noncentral chi-square"
+  out
+}
+
+# The 2-sided interval for a noncentrality parameter: the values of lambda
+# at which the observed statistic sits at the upper and lower tail. `cdf`
+# gives P(statistic <= observed) at a noncentrality, decreasing in it. A
+# bound is 0 when even lambda = 0 leaves the statistic inside that tail,
+# which is how the interval reaches 0.
+sframe_ncp_ci <- function(stat, cdf, conf.level = 0.95) {
+  a <- (1 - conf.level) / 2
+  bound <- function(p) {
+    if (!is.finite(stat) || cdf(0) <= p) return(0)
+    stats::uniroot(function(l) cdf(l) - p, c(0, max(10, stat * 2)),
+                   extendInt = "downX", tol = 1e-10)$root
   }
-  boots <- replicate(R, {
-    idx <- sample.int(n, replace = TRUE)
-    sframe_cramers_v(table(cases[[1]][idx], cases[[2]][idx]))
-  })
-  sframe_percentile_ci(boots, obs, conf.level)
+  c(bound(1 - a), bound(a))
 }
 
 # Cramer's V (phi for 2 by 2) from a contingency table, NA when degenerate.
@@ -236,59 +249,57 @@ sframe_cramers_v <- function(tbl) {
   sqrt(unname(chi) / (n * k))
 }
 
-#' Bootstrap confidence interval for eta squared
+#' Confidence interval for eta squared
 #'
-#' Percentile bootstrap for the proportion of variance in `outcome`
-#' explained by `group`, resampling observations jointly so the group
-#' structure travels with each resample.
+#' The noncentrality interval for the proportion of variance in `outcome`
+#' explained by `group`, as `effectsize::eta_squared(partial = FALSE,
+#' alternative = "two.sided")` computes it for a one-way ANOVA: the 2-sided
+#' interval for the noncentrality
+#' \ifelse{html}{\out{&lambda;}}{\eqn{\lambda}{lambda}} of the F statistic, each
+#' bound turned into
+#' \ifelse{html}{\out{&lambda; / (&lambda; + df<sub>error</sub>)}}{\eqn{\lambda / (\lambda + df_{error})}{lambda / (lambda + df_error)}}. The interval
+#' reaches 0 when the test is far from significant. Until 0.4.3 this was a
+#' percentile bootstrap, whose resampled eta squared is 0 or above, so 40
+#' samples with equal group means all had an interval above 0.
 #'
 #' @param outcome A numeric vector.
 #' @param group A grouping vector of the same length.
-#' @param R Integer. Number of bootstrap resamples. Defaults to 2000.
+#' @param R Kept so existing calls still run. Unused since 0.4.3.
 #' @param conf.level Confidence level. Defaults to 0.95.
-#' @param seed Integer or NULL. When supplied, sets the random seed.
+#' @param seed Kept so existing calls still run. Unused since 0.4.3, as
+#'   the interval uses no resampling.
 #'
-#' @return A named numeric vector: `estimate`, `lower`, `upper`, with
-#'   attributes `resamples`, `valid_resamples` and, when the interval is
-#'   withheld, `reason`. The bounds are `NA` when fewer than 90% of resamples
-#'   give a value, or when every resample gives the same value, since neither
-#'   leaves a sampling distribution to read. The bounds
-#'   are `NA` with fewer than 3 complete observations or fewer than 2 groups.
+#' @return A named numeric vector: `estimate`, `lower`, `upper`, with the
+#'   attributes `level` and `method` (`"noncentral F"`). The bounds are `NA`
+#'   with fewer than 3 complete observations, fewer than 2 groups or no
+#'   variation within the groups.
 #' @export
-#' @seealso [bootstrap_ci()]
+#' @seealso [sframe_cramers_v_ci()], [sframe_bootstrap_ci()]
 #'
 #' @examples
-#' eta_sq_ci(mtcars$mpg, mtcars$cyl, seed = 42)
-eta_sq_ci <- function(outcome, group, R = 2000, conf.level = 0.95,
+#' sframe_eta_sq_ci(mtcars$mpg, mtcars$cyl)
+#' @family Confidence interval functions
+sframe_eta_sq_ci <- function(outcome, group, R = 5000, conf.level = 0.95,
                       seed = NULL) {
-  if (!is.null(seed)) {
-    # set.seed() mutates the global RNG stream; restore whatever state the
-    # caller had on exit so an opt-in, reproducible seed here does not
-    # silently reset randomness for unrelated code that runs afterwards.
-    has_state <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-    old_state <- if (has_state) get(".Random.seed", envir = .GlobalEnv) else NULL
-    on.exit({
-      if (has_state) {
-        assign(".Random.seed", old_state, envir = .GlobalEnv)
-      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
-        rm(".Random.seed", envir = .GlobalEnv)
-      }
-    }, add = TRUE)
-    set.seed(seed)
-  }
   keep <- is.finite(suppressWarnings(as.numeric(outcome))) & !is.na(group)
   outcome <- as.numeric(outcome)[keep]
-  group <- as.factor(as.vector(group)[keep])
+  group <- droplevels(as.factor(as.vector(group)[keep]))
   n <- length(outcome)
   obs <- sframe_eta_sq(outcome, group)
-  if (n < 3 || nlevels(droplevels(group)) < 2 || is.na(obs)) {
-    return(c(estimate = unname(obs), lower = NA_real_, upper = NA_real_))
-  }
-  boots <- replicate(R, {
-    idx <- sample.int(n, replace = TRUE)
-    sframe_eta_sq(outcome[idx], group[idx])
-  })
-  sframe_percentile_ci(boots, obs, conf.level)
+  out <- c(estimate = unname(obs), lower = NA_real_, upper = NA_real_)
+  k <- nlevels(group)
+  if (n < 3 || k < 2 || n <= k || is.na(obs)) return(out)
+  df1 <- k - 1
+  df2 <- n - k
+  ss_within <- sum((outcome - stats::ave(outcome, group))^2)
+  if (!is.finite(ss_within) || ss_within <= 0) return(out)
+  ss_between <- sum((stats::ave(outcome, group) - mean(outcome))^2)
+  f <- (ss_between / df1) / (ss_within / df2)
+  ncp <- sframe_ncp_ci(f, function(ncp) stats::pf(f, df1, df2, ncp), conf.level)
+  out[c("lower", "upper")] <- ncp / (ncp + df2)
+  attr(out, "level") <- conf.level
+  attr(out, "method") <- "noncentral F"
+  out
 }
 
 # Eta squared as between-group over total sum of squares, NA when degenerate
@@ -314,7 +325,8 @@ sframe_fisher_z_ci <- function(r, n, conf.level = 0.95) {
   z <- atanh(r)
   se <- 1 / sqrt(n - 3)
   crit <- stats::qnorm(1 - (1 - conf.level) / 2)
-  c(estimate = r, lower = tanh(z - crit * se), upper = tanh(z + crit * se))
+  structure(c(estimate = r, lower = tanh(z - crit * se), upper = tanh(z + crit * se)),
+            level = conf.level)
 }
 
 # " [lower, upper]" for an apa string, or "" when the interval is missing,
@@ -326,7 +338,7 @@ sframe_ci_string <- function(ci) {
   if (is.null(ci) || anyNA(ci[c("lower", "upper")])) return("")
   # A bare bracketed pair says nothing about what it covers, and APA asks for
   # the level. The level travels on the interval where a caller set one.
-  level <- attr(ci, "level") %||% 0.95
+  level <- attr(ci, "level") %||% attr(ci, "conf.level") %||% 0.95
   # ", 95% CI [a, b]" reads as APA writes it: the estimate, a comma, then the
   # labelled interval. A bare bracketed pair said nothing about the level.
   sprintf(", %g%% CI [%.2f, %.2f]", 100 * level, ci[["lower"]], ci[["upper"]])
@@ -334,7 +346,7 @@ sframe_ci_string <- function(ci) {
 
 # --- Internal helpers backing the runners' CI keys ------------------------
 # Fast recomputations of the rank-based effect sizes the runners report, so
-# a 2000-resample bootstrap does not pay wilcox.test/kruskal.test overhead
+# a 5000-resample bootstrap does not pay wilcox.test/kruskal.test overhead
 # on every draw. Each mirrors the normal approximation the corresponding
 # test uses (tie-corrected).
 
@@ -353,12 +365,13 @@ sframe_rank_z <- function(g1, g2) {
   (U - mu) / sqrt(sig2)
 }
 
-# Rank effect r = |z| / sqrt(n) for two independent groups (Mann-Whitney).
+# Rank effect r = z / sqrt(n) for two independent groups (Mann-Whitney),
+# signed as z is, positive when g1 ranks higher.
 sframe_rank_r <- function(g1, g2) {
-  abs(sframe_rank_z(g1, g2)) / sqrt(length(g1) + length(g2))
+  sframe_rank_z(g1, g2) / sqrt(length(g1) + length(g2))
 }
 
-sframe_rank_r_ci <- function(g1, g2, R = 2000, conf.level = 0.95) {
+sframe_rank_r_ci <- function(g1, g2, R = 5000, conf.level = 0.95) {
   obs <- sframe_rank_r(g1, g2)
   if (length(g1) < 3 || length(g2) < 3 || is.na(obs)) {
     return(c(estimate = unname(obs), lower = NA_real_, upper = NA_real_))
@@ -385,12 +398,13 @@ sframe_signed_rank_z <- function(d) {
   (V - mu) / sqrt(sig2)
 }
 
-# Signed-rank effect r = |z| / sqrt(n), n being the non-zero differences.
+# Signed-rank effect r = z / sqrt(n), n being the non-zero differences,
+# positive when the differences are mostly positive.
 sframe_signed_rank_r <- function(d) {
-  abs(sframe_signed_rank_z(d)) / sqrt(sum(is.finite(d) & d != 0))
+  sframe_signed_rank_z(d) / sqrt(sum(is.finite(d) & d != 0))
 }
 
-sframe_signed_rank_r_ci <- function(d, R = 2000, conf.level = 0.95) {
+sframe_signed_rank_r_ci <- function(d, R = 5000, conf.level = 0.95) {
   obs <- sframe_signed_rank_r(d)
   if (length(d) < 3 || is.na(obs)) {
     return(c(estimate = unname(obs), lower = NA_real_, upper = NA_real_))
@@ -418,7 +432,7 @@ sframe_kw_eta_sq <- function(outcome, group) {
   max(0, (H - k + 1) / (n - k))
 }
 
-sframe_kw_eta_sq_ci <- function(outcome, group, R = 2000, conf.level = 0.95,
+sframe_kw_eta_sq_ci <- function(outcome, group, R = 5000, conf.level = 0.95,
                                 seed = NULL) {
   if (!is.null(seed)) {
     return(sframe_with_seed(seed, sframe_kw_eta_sq_ci(outcome, group, R,
@@ -438,7 +452,7 @@ sframe_kw_eta_sq_ci <- function(outcome, group, R = 2000, conf.level = 0.95,
 }
 
 # Bootstrap CI for Spearman and Kendall correlations by resampling pairs.
-sframe_cor_boot_ci <- function(x, y, method, R = 2000, conf.level = 0.95) {
+sframe_cor_boot_ci <- function(x, y, method, R = 5000, conf.level = 0.95) {
   n <- length(x)
   obs <- suppressWarnings(stats::cor(x, y, method = method))
   if (n < 4 || is.na(obs)) {

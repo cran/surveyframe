@@ -17,19 +17,19 @@ labels) and a \code{choice_set} naming the shared response scale.}
 \item{choice_set}{The item's choice set object (\code{values}, \code{labels}),
 typically looked up from \code{instrument$choices} by \code{item$choice_set}.}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object, or \code{NULL} if no row has response data.
 }
 \description{
-A matrix question asks several rows against one shared response scale
-(a "grid" of Likert items). Plotting each row as its own separate
-\code{\link[=sframe_draw_likert_diverging]{sframe_draw_likert_diverging()}} chart loses the grouping the question
-was designed with, so this draws every row as one diverging bar inside a
-single chart, sharing one x scale and one legend, the standard way a
-Likert matrix is reported (compare a typical multi-item satisfaction
-grid). Same diverging-stack convention as the single-item chart: the
+A matrix question asks 2 or more rows against one shared response scale
+(a "grid" of Likert items). A chart per row would lose the grouping the
+question was designed with, so this draws every row as one diverging bar
+inside a single chart, sharing one x scale and one legend, the standard
+way a Likert matrix is reported. It follows the single-item chart's
+diverging-stack convention: the
 middle category of an odd-length scale is neutral and split evenly
 across the zero line, and colour saturation increases toward each pole.
 }
@@ -44,5 +44,32 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link[=sframe_draw_likert_diverging]{sframe_draw_likert_diverging()}}
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

@@ -202,8 +202,13 @@ sframe_expansion_values <- function(item, instrument, input_values) {
     }), cols))
   }
 
+  # An Other text column carries the typed text when Other is chosen, as the
+  # static survey does, and an indicator column for every other option.
   stats::setNames(lapply(opts, function(o) {
-    if (o %in% chosen) "1" else "0"
+    if (identical(o, "other_text") && sframe_item_allows_other(instrument, item)) {
+      if (!"other" %in% chosen) return(NA_character_)
+      sframe_serialise_response_value(input_values[[paste0(item$id, "__other_text")]])
+    } else if (o %in% chosen) "1" else "0"
   }), cols)
 }
 
@@ -231,7 +236,10 @@ sframe_response_row <- function(instrument, input_values, branch_lookup,
                       sframe_expanded_comparison_types)
   expanded_items <- Filter(function(i) i$type %in% expanded_types,
                            instrument$items)
-  plain_items <- Filter(function(i) !i$type %in% expanded_types,
+  # Section breaks and text blocks collect nothing, so they get no column,
+  # as on the static page and in the Google Sheet.
+  plain_items <- Filter(function(i) !i$type %in% c(expanded_types,
+                                                   "section_break", "text_block"),
                         instrument$items)
 
   item_values <- lapply(plain_items, function(item) {
@@ -240,6 +248,17 @@ sframe_response_row <- function(instrument, input_values, branch_lookup,
     sframe_serialise_response_value(sframe_item_input_value(item, input_values))
   })
   names(item_values) <- vapply(plain_items, function(i) i$id, character(1))
+  # A single choice that allows Other posts <id>__other_text beside its code,
+  # as the static survey does, so both routes give the same columns.
+  for (item in Filter(function(i) identical(i$type, "single_choice") &&
+                        sframe_item_allows_other(instrument, i), plain_items)) {
+    chosen_other <- identical(as.character(item_values[[item$id]]), "other")
+    item_values[[paste0(item$id, "__other_text")]] <- if (chosen_other) {
+      sframe_serialise_response_value(input_values[[paste0(item$id, "__other_text")]])
+    } else {
+      NA_character_
+    }
+  }
 
   for (item in expanded_items) {
     visible <- sframe_item_visible(item, input_values, branch_lookup)
@@ -321,7 +340,26 @@ sframe_persist_response <- function(row, output_path, on_submit, state) {
     }
   }
   state$notified <- TRUE
-  list(state = state, saved = TRUE, notified = TRUE, message = NULL)
+  list(state = state, saved = TRUE, notified = TRUE, message = NULL,
+       outcome = sframe_delivery_outcome(output_path, on_submit))
+}
+
+# What a submission did with the answers: "written" to the CSV, "handed" to
+# on_submit, or "none", where nothing stored them.
+sframe_delivery_outcome <- function(output_path, on_submit) {
+  if (!is.null(output_path)) "written"
+  else if (is.function(on_submit)) "handed"
+  else "none"
+}
+
+# The status line of a Shiny thank-you screen. It is the package's own
+# voice, kept apart from the researcher's message below it, so a survey that
+# stores nothing says so.
+sframe_delivery_status <- function(outcome) {
+  switch(outcome,
+    written = "Your answers were received and saved.",
+    handed  = "Your answers were submitted.",
+    "Your answers have not been saved.")
 }
 
 # The header of an existing response file, or NULL when there is none yet.
@@ -429,7 +467,99 @@ sframe_blank_date_input <- function(tag) {
 # every control is drawn with its answer restored. A control drawn at its
 # default reports that default to the server when it binds, so drawing a
 # page again without restoring would erase what the participant entered.
-sframe_render_input <- function(item, choices_lookup, values = list()) {
+# "Other, please specify", drawn as the static survey draws it: the
+# code "other" last in the options, outside any shuffle, and a text box under
+# them whose input is <id>__other_text. Typing in the box chooses Other.
+sframe_other_label <- "Other, please specify"
+
+# A Google Sheets cell holds at most 50,000 characters, so an open answer is
+# cut in the form, where the respondent sees it, not later in the Sheet. The
+# static survey's template.html uses the same limit (TEXT_MAX).
+sframe_text_max <- 50000L
+
+sframe_cap_text <- function(tag, selector = "input") {
+  shiny::tagAppendAttributes(tag, maxlength = sframe_text_max,
+                             .cssSelector = selector)
+}
+
+sframe_other_choices <- function(cs, allow_other) {
+  cs <- cs %||% character(0)
+  if (isTRUE(allow_other)) c(cs, stats::setNames("other", sframe_other_label))
+  else cs
+}
+
+sframe_with_other <- function(item, values, allow_other, control) {
+  if (!isTRUE(allow_other)) return(control)
+  text_id <- paste0(item$id, "__other_text")
+  typed <- values[[text_id]]
+  shiny::tags$div(class = "sf-other-wrap", control,
+    shiny::tags$input(id = text_id, type = "text",
+      class = "form-control sf-other-txt",
+      `aria-label` = sframe_other_label,
+      maxlength = sframe_text_max,
+      value = if (sframe_has_answer(typed)) as.character(typed)[1] else "",
+      oninput = sprintf("sfOtherTyped(this, %s)", sframe_js_string(item$id))))
+}
+
+# The items of `items` shown to the respondent with Other chosen and nothing
+# typed, which says nothing, so the page or the submission stops there.
+sframe_other_unspecified_items <- function(instrument, items, input_values,
+                                           branch_lookup) {
+  Filter(function(i) {
+    sframe_item_allows_other(instrument, i) &&
+      sframe_item_visible(i, input_values, branch_lookup) &&
+      "other" %in% as.character(unlist(input_values[[i$id]])) &&
+      !sframe_has_answer(input_values[[paste0(i$id, "__other_text")]])
+  }, items)
+}
+
+# A slider or numeric limit as 1 number, or NULL when none is declared.
+sframe_limit_value <- function(value) {
+  if (is.null(value) || length(value) == 0) return(NULL)
+  num <- suppressWarnings(as.numeric(value)[1])
+  if (is.na(num)) NULL else num
+}
+
+# The visible numeric questions among `items` whose answer lies outside the
+# accepted range the question declares, so the page or the submission stops
+# there, as the static respondent page does.
+sframe_out_of_range_items <- function(items, input_values, branch_lookup) {
+  Filter(function(i) {
+    if (!identical(i$type, "numeric")) return(FALSE)
+    lo <- sframe_limit_value(i$slider_min)
+    hi <- sframe_limit_value(i$slider_max)
+    if (is.null(lo) && is.null(hi)) return(FALSE)
+    if (!sframe_item_visible(i, input_values, branch_lookup)) return(FALSE)
+    v <- suppressWarnings(as.numeric(unlist(input_values[[i$id]]))[1])
+    if (length(v) == 0 || is.na(v)) return(FALSE)
+    (!is.null(lo) && v < lo) || (!is.null(hi) && v > hi)
+  }, items)
+}
+
+sframe_out_of_range_message <- function(items) {
+  parts <- vapply(items, function(i) {
+    lo <- sframe_limit_value(i$slider_min)
+    hi <- sframe_limit_value(i$slider_max)
+    range <- if (!is.null(lo) && !is.null(hi)) {
+      paste0("a number from ", format(lo), " to ", format(hi))
+    } else if (!is.null(lo)) {
+      paste0("a number of ", format(lo), " or more")
+    } else {
+      paste0("a number of ", format(hi), " or less")
+    }
+    paste0(i$label, " (", range, ")")
+  }, character(1))
+  paste0("Please enter an accepted value: ", paste(parts, collapse = "; "))
+}
+
+sframe_other_unspecified_message <- function(items) {
+  paste0("Please say what \"Other\" is: ",
+         paste(vapply(items, function(i) i$label, character(1)),
+               collapse = "; "))
+}
+
+sframe_render_input <- function(item, choices_lookup, values = list(),
+                                allow_other = FALSE) {
   tags <- shiny::tags
   radioButtons <- shiny::radioButtons
   checkboxGroupInput <- shiny::checkboxGroupInput
@@ -466,24 +596,28 @@ sframe_render_input <- function(item, choices_lookup, values = list()) {
       choices = cs %||% character(0), inline = TRUE,
       selected = if (answered) as.character(current)[1] else character(0)),
 
-    single_choice = radioButtons(item$id, lbl,
-      choices = cs %||% character(0),
-      selected = if (answered) as.character(current)[1] else character(0)),
+    single_choice = sframe_with_other(item, values, allow_other,
+      radioButtons(item$id, lbl,
+        choices = sframe_other_choices(cs, allow_other),
+        selected = if (answered) as.character(current)[1] else character(0))),
 
-    multiple_choice = checkboxGroupInput(item$id, lbl,
-      choices = cs %||% character(0),
-      selected = if (answered) as.character(current) else NULL),
+    multiple_choice = sframe_with_other(item, values, allow_other,
+      checkboxGroupInput(item$id, lbl,
+        choices = sframe_other_choices(cs, allow_other),
+        selected = if (answered) as.character(current) else NULL)),
 
     numeric = numericInput(item$id, lbl,
-      value = if (answered) current else NA),
+      value = if (answered) current else NA,
+      min = sframe_limit_value(item$slider_min) %||% NA,
+      max = sframe_limit_value(item$slider_max) %||% NA),
 
-    text = textInput(item$id, lbl,
+    text = sframe_cap_text(textInput(item$id, lbl,
       value = if (answered) as.character(current) else "",
-      placeholder = item$placeholder %||% ""),
+      placeholder = item$placeholder %||% "")),
 
-    textarea = textAreaInput(item$id, lbl,
+    textarea = sframe_cap_text(textAreaInput(item$id, lbl,
       value = if (answered) as.character(current) else "",
-      placeholder = item$placeholder %||% "", rows = 4),
+      placeholder = item$placeholder %||% "", rows = 4), "textarea"),
 
     date = {
       date_tag <- dateInput(item$id, lbl,
@@ -755,7 +889,7 @@ sframe_render_input <- function(item, choices_lookup, values = list()) {
   )
 }
 
-# The respondent-side JavaScript for render_survey(): ranking by drag, by
+# The respondent-side JavaScript for run_survey(): ranking by drag, by
 # keyboard and by confirmation, slider touch tracking, star ratings, and
 # branching visibility sent from the server.
 sframe_survey_js <- function() {
@@ -825,6 +959,11 @@ sframe_survey_js <- function() {
     document.addEventListener('pointerdown', sfSliderTouched, true);
     document.addEventListener('keydown', sfSliderTouched, true);
   }
+  function sfOtherTyped(box, id) {
+    if (!box.value.trim()) return;
+    var opt = document.querySelector('input[name=\"' + id + '\"][value=\"other\"]');
+    if (opt && !opt.checked) { opt.checked = true; $(opt).trigger('change'); }
+  }
   function sfSetRating(id, val, max) {
     var btns = document.querySelectorAll('[id^=\"' + id + '_star_\"]');
     btns.forEach(function(b, i) { b.classList.toggle('active', i < val); });
@@ -888,17 +1027,18 @@ sframe_progress_ui <- function(answered, total, colour) {
 #'
 #' @examples
 #' \donttest{
-#' cs    <- sf_choices("ag5", 1:5,
-#'            c("Strongly disagree", "Disagree", "Neutral",
-#'              "Agree", "Strongly agree"))
-#' item  <- sf_item("sat_1", "How satisfied are you?",
-#'                  type = "likert", choice_set = "ag5")
-#' instr <- sf_instrument("My Survey", components = list(cs, item))
-#' app <- render_survey(instr)
-#' app <- render_survey(instr, save_responses = "csv",
-#'                       output_path = tempfile(fileext = ".csv"))
+#' cs <- sframe_choice_set("ag5", 1:5,
+#'                         c("Strongly disagree", "Disagree", "Neutral",
+#'                           "Agree", "Strongly agree"))
+#' item <- sframe_item("sat_1", "How satisfied are you?",
+#'                     type = "likert", choice_set = "ag5")
+#' instr <- sframe_instrument("My Survey", components = list(cs, item))
+#' app <- run_survey(instr)
+#' app <- run_survey(instr, save_responses = "csv",
+#'                   output_path = tempfile(fileext = ".csv"))
 #' }
-render_survey <- function(
+#' @family Preview functions
+run_survey <- function(
     instrument,
     mode           = c("shiny"),
     title          = NULL,
@@ -907,7 +1047,7 @@ render_survey <- function(
     output_path    = NULL,
     on_submit      = NULL
 ) {
-  sframe_require_shiny("to deploy surveys with render_survey()")
+  sframe_require_shiny("to deploy surveys with run_survey()")
   sframe_check_instrument(instrument)
   mode           <- rlang::arg_match(mode)
   save_responses <- rlang::arg_match(save_responses)
@@ -1025,6 +1165,7 @@ render_survey <- function(
     .sf-conv-nav{display:flex;gap:10px;margin-top:20px}
     .sf-conv-hint{font-size:12px;color:#aaa;margin-top:8px}
     .sf-error-msg{color:#ef5350;font-size:13px;margin-top:6px}
+    .sf-other-txt{margin:-6px 0 12px;max-width:420px}
     .btn-primary{background:%s;color:#fff;border:none;border-radius:8px;
                   padding:12px 28px;font-size:15px;font-weight:600;
                   cursor:pointer;width:100%%;transition:opacity .15s}
@@ -1037,6 +1178,7 @@ render_survey <- function(
     .sf-thankyou-icon{font-size:56px;margin-bottom:16px}
     .sf-thankyou-title{font-size:24px;font-weight:700;margin-bottom:10px}
     .sf-thankyou-msg{color:#555;font-size:15px;line-height:1.6}
+    .sf-thankyou-status{color:#0f172a;font-weight:600;margin-bottom:10px}
   ", colour, colour, colour, colour, colour, colour, colour)
   tags <- shiny::tags
 
@@ -1068,6 +1210,7 @@ render_survey <- function(
   server <- function(input, output, session) {
     started_at  <- Sys.time()
     page_state  <- shiny::reactiveVal("welcome")   # welcome | survey | thankyou
+    delivery_outcome <- shiny::reactiveVal("none")
     conv_idx    <- shiny::reactiveVal(1L)
     submitted_row <- shiny::reactiveVal(NULL)
     # What this submission has already done, so a retry after a failure
@@ -1108,6 +1251,19 @@ render_survey <- function(
             paste("Please answer:", item$label), type = "warning", duration = 3)
           return()
         }
+        unspecified <- sframe_other_unspecified_items(instrument, list(item),
+                                                      iv, branch_lookup)
+        if (length(unspecified)) {
+          shiny::showNotification(sframe_other_unspecified_message(unspecified),
+                                  type = "warning", duration = 4)
+          return()
+        }
+        outside <- sframe_out_of_range_items(list(item), iv, branch_lookup)
+        if (length(outside)) {
+          shiny::showNotification(sframe_out_of_range_message(outside),
+                                  type = "warning", duration = 4)
+          return()
+        }
         if (cur < n) conv_idx(cur + 1L)
         else shiny::updateActionButton(session, "submit_btn",
                                        label = submit_label)
@@ -1130,6 +1286,19 @@ render_survey <- function(
           type = "error", duration = 6)
         return()
       }
+      unspecified <- sframe_other_unspecified_items(instrument, instrument$items,
+                                                    iv, bl)
+      if (length(unspecified)) {
+        shiny::showNotification(sframe_other_unspecified_message(unspecified),
+                                type = "error", duration = 6)
+        return()
+      }
+      outside <- sframe_out_of_range_items(instrument$items, iv, bl)
+      if (length(outside)) {
+        shiny::showNotification(sframe_out_of_range_message(outside),
+                                type = "error", duration = 6)
+        return()
+      }
       row <- submitted_row() %||% sframe_response_row(instrument, iv, bl,
                                                       started_at)
       res <- sframe_persist_response(
@@ -1145,6 +1314,7 @@ render_survey <- function(
         shiny::showNotification(res$message, type = "error", duration = 10)
         return()
       }
+      delivery_outcome(res$outcome)
       page_state("thankyou")
     })
 
@@ -1176,8 +1346,10 @@ render_survey <- function(
           tags$div(class = "sf-card",
             tags$div(class = "sf-survey-title", welcome_title),
             if (nzchar(welcome_intro))
-              tags$div(class = "sf-welcome-intro",
-                shiny::HTML(gsub("\n", "<br>", welcome_intro))),
+              # Plain text, as the static export shows it: the intro comes
+              # from the .sframe, so it is never read as HTML.
+              tags$div(class = "sf-welcome-intro", style = "white-space:pre-wrap",
+                welcome_intro),
             if (nzchar(welcome_consent))
               tags$div(class = "sf-consent-box",
                 if (need_consent)
@@ -1198,12 +1370,17 @@ render_survey <- function(
         return(tags$div(class = "sf-wrap",
           tags$div(class = "sf-card sf-thankyou",
             tags$div(class = "sf-thankyou-icon", "\u2705"),
-            tags$div(class = "sf-thankyou-title", "Submitted successfully"),
+            tags$div(class = "sf-thankyou-title", "Thank You"),
+            tags$div(class = "sf-thankyou-msg sf-thankyou-status", role = "status",
+                     sframe_delivery_status(delivery_outcome())),
             tags$div(class = "sf-thankyou-msg", thankyou_msg),
-            if (nzchar(thankyou_redirect)) {
-              tags$script(sprintf(
-                "setTimeout(function(){window.location.href='%s';}, 3000);",
-                thankyou_redirect))
+            # Only an http or https address is followed, written into the
+            # script as a JSON string, so nothing in it can end the script.
+            if (nzchar(thankyou_redirect) &&
+                sframe_safe_url(thankyou_redirect, c("http", "https"), relative = FALSE)) {
+              tags$script(shiny::HTML(sprintf(
+                "setTimeout(function(){window.location.href=%s;}, 3000);",
+                gsub("</", "<\\\\/", jsonlite::toJSON(thankyou_redirect, auto_unbox = TRUE), fixed = TRUE))))
             },
             if (thankyou_download && !is.null(submitted_row())) {
               shiny::downloadButton("dl_response", "Download my response",
@@ -1239,7 +1416,8 @@ render_survey <- function(
 
         item_ui <- tags$div(
           class = "sf-item-wrap",
-          sframe_render_input(item, choices_lookup, iv),
+          sframe_render_input(item, choices_lookup, iv,
+            sframe_item_allows_other(instrument, item)),
           tags$div(class = "sf-conv-hint",
             if (n > 1)
               sprintf("Question %d of %d", cur, n)
@@ -1280,7 +1458,8 @@ render_survey <- function(
         tags$div(class = "sf-item-wrap",
           id = paste0("sf_item_", item$id),
           style = if (!sframe_item_visible(item, iv, branch_lookup)) "display:none",
-          sframe_render_input(item, choices_lookup, iv))
+          sframe_render_input(item, choices_lookup, iv,
+            sframe_item_allows_other(instrument, item)))
       })
 
       # Initialise ranking JS after render

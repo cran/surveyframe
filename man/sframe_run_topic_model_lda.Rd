@@ -11,26 +11,25 @@ sframe_run_topic_model_lda(data, roles, options, instrument)
 
 \item{roles}{A list with \code{item}, the text/textarea item id.}
 
-\item{options}{A list; \code{k} (topic count, default \code{4L} -- a demonstration
-value, not a recommendation; see \code{vignette("text-analysis")}'s topic-
+\item{options}{A list with \code{k} (topic count, default \code{4L}, which is a demonstration
+value to tune for real data: see \code{vignette("text-analysis")}'s topic-
 modelling section for \code{topicmodels::perplexity()}-based selection),
 \code{seed} (default \code{42L}), \code{stop_words} (passed through to the tokeniser).}
 
 \item{instrument}{Optional \code{sframe} instrument, passed to
-\code{\link[=clean_text_responses]{clean_text_responses()}} for item-type validation.}
+\code{\link[=sframe_clean_text]{sframe_clean_text()}} for item-type validation.}
 }
 \value{
 A runner-contract result list: \code{test = "topic_model_lda"},
 \code{table} (topic/term/beta/rank, top 10 terms per topic), \code{fit} (a
 runtime-only list holding the LDA model object and the document-row-to-
-respondent mapping needed by \code{\link[=extract_quotes]{extract_quotes()}}), \code{apa}, \code{prompt}. On
+respondent mapping needed by \code{\link[=sframe_extract_quotes]{sframe_extract_quotes()}}), \code{apa}, \code{prompt}. On
 failure: \verb{list(test = "topic_model_lda", error = <message>)}.
 }
 \description{
-Cleans the text item via \code{\link[=clean_text_responses]{clean_text_responses()}}, tokenises with the
-package's shared internal tokeniser (reused rather than a second
-tidytext-based tokeniser, so LDA and \code{term_frequency()} can never
-drift on cleaning/stop-word rules), casts the token counts to a
+Cleans the text item via \code{\link[=sframe_clean_text]{sframe_clean_text()}}, tokenises with the
+tokeniser that \code{\link[=sframe_term_frequency]{sframe_term_frequency()}} uses, so both apply the same
+cleaning and stop-word rules, casts the token counts to a
 document-term matrix with \code{tidytext::cast_dtm()}, and fits
 \code{topicmodels::LDA()}.
 }

@@ -1,87 +1,129 @@
-# The \if{latex} line in @description is for the PDF manual. Inline code is
+# The \if{latex} line in @details is for the PDF manual. Inline code is
 # set in a typewriter font that cannot be hyphenated, so a long function name
 # near the end of a line ran past the right margin, 83 times in 0.4.2's
 # manual. This page is typeset first, which is why it is no longer marked
 # internal, and \global carries the looser line breaking to every page after
 # it. HTML help and pkgdown ignore the line.
-#' surveyframe: Survey Instrument Workflows for R
+#' surveyframe: Design, Plan, Seal and Report Questionnaire Studies
 #'
-#' @description
+#' @details
 #' \if{latex}{\out{\global\emergencystretch=3em\global\tolerance=3000\global\hbadness=10000}}
-#' surveyframe defines a survey instrument as a first-class R object and
-#' supports a complete workflow from questionnaire design through data
-#' collection, quality checking, scoring, psychometric diagnostics, and
-#' reproducible reporting. The package covers static HTML survey export,
-#' an embeddable Shiny survey module, an interactive response dashboard,
-#' a role-based analysis planner with pre-declared research questions, common
-#' survey statistics with small-sample alternatives (Hodges-Lehmann,
-#' pseudomedian, exact odds-ratio, and Firth logistic regression), multi-
-#' criteria decision analysis (AHP, ANP, DEMATEL, VIKOR, MOORA, SMART,
-#' WASPAS, PROMETHEE, ELECTRE, and TOPSIS), and model syntax planning for
-#' EFA, CFA, CB-SEM, and PLS-SEM.
 #'
-#' ## Core workflow
+#' ## Start here
 #'
-#' 1. **Design** an instrument with [launch_builder()] or [sf_instrument()] and
-#'    its component constructors: [sf_item()], [sf_choices()], [sf_scale()],
-#'    [sf_branch()], [sf_check()].
-#' 2. **Validate and save** with [validate_sframe()] and [write_sframe()].
-#'    `validate_sframe()` returns an `sframe_validation` diagnostic rather
-#'    than the instrument itself. Recover a validated instrument with
-#'    [as_sframe()].
-#' 3. **Deploy** a Shiny survey with [render_survey()].
-#' 4. **Load responses** with [read_responses()] or [read_sheet_responses()].
-#' 5. **Check quality** with [quality_report()].
-#' 6. **Score and analyse** with [score_scales()], [descriptives_report()],
-#'    [missing_data_report()], [reliability_report()], [item_report()],
-#'    [efa_report()], [cfa_syntax()], and [run_analysis_plan()], which also
-#'    runs any decision-analysis blocks in the plan.
-#' 7. **Report** with [codebook_report()], [render_report()], and
-#'    [render_results()].
+#' [launch_studio()] opens SurveyStudio, which takes a study through 5
+#' stages in the order its left menu lists them: Build, Collect, Analyse,
+#' Report and Record. `launch_studio(demo = "first_survey")` opens it on a
+#' whole survey to try, and in RStudio the Addins menu opens the same
+#' screens. In code, `sframe_demo("first_survey")` loads the same survey,
+#' and [sframe_list_demos()] lists 25 teaching demos.
+#'
+#' The functions fall into the 9 groups below, in the order of the stages.
+#' Build holds Design and Plan, Collect holds Preview and Collect, Analyse
+#' holds Responses and Analyse, Report is its own group, and Record holds
+#' References and Amendments. Each group names its SurveyStudio screen and
+#' the functions that do it in code.
+#'
+#' ## Design
+#'
+#' In SurveyStudio, the Design screen, under Build. In SurveyBuilder,
+#' [launch_builder()], the Build mode. In code, [sframe_instrument()] and its
+#' makers: [sframe_item()], [sframe_choice_set()], [sframe_scale()],
+#' [sframe_branch()] and [sframe_attention_check()]. [validate_sframe()]
+#' checks the questionnaire and [write_sframe()] saves it as a `.sframe`
+#' file. `validate_sframe()` returns an `sframe_validation` diagnostic, and
+#' [as_sframe()] recovers the validated instrument.
+#'
+#' ## Plan
+#'
+#' In SurveyStudio, Plan, under Build. In SurveyBuilder, the Plan mode. In
+#' code, `sframe_plan(x) <- plan`, read back with [sframe_plan()].
+#' [sframe_sample_size_plan()] says how many responses the plan needs.
+#'
+#' ## Preview
+#'
+#' In SurveyStudio, Try it on the Design screen. In code, [preview_survey()],
+#' which collects nothing, or [run_survey()] for a local Shiny survey.
+#'
+#' ## Collect
+#'
+#' In SurveyStudio, the Collect screen. In SurveyBuilder, Export survey. In
+#' code, [export_survey()] writes a standalone page, optionally saving
+#' answers to a Google Sheet through [export_google_sheet()].
+#' [sframe_survey_ui()] and [sframe_survey_server()] put the survey inside
+#' your own Shiny app.
+#'
+#' ## Responses
+#'
+#' In SurveyStudio, the Responses and Quality screens, under Analyse. In
+#' code, [read_responses()] or [read_sheet_responses()], then
+#' [sframe_quality_results()]. [export_responses()] writes them with labels
+#' for SPSS or Stata.
+#'
+#' ## Analyse
+#'
+#' In SurveyStudio, the Explore, Reliability and validity, and Analyse
+#' screens. In code, [score_scales()] and [run_analysis_plan()], which runs
+#' every research question of the plan, decision analyses included. The
+#' `_results` functions, such as [sframe_reliability_results()], run one
+#' analysis on its own.
+#'
+#' ## Report
+#'
+#' In SurveyStudio, the Report screen. In code, [render_report()],
+#' [render_results()] and [sframe_codebook()].
+#'
+#' ## References
+#'
+#' In SurveyStudio, the References screen, under Record. In code,
+#' [sframe_reference()] and [sframe_add_references()]. The report lists each
+#' work once, at the end.
+#'
+#' ## Amendments
+#'
+#' In SurveyStudio, the Amendments screen, under Record. In code,
+#' [amend_sframe()], read back with [sframe_get_amendments()].
 #'
 #' ## The instrument object
 #'
 #' The workflow runs on an `sframe` object. It is the single source of truth
 #' for item definitions, scale structure, reverse-coding keys, branching
-#' rules, check specifications, analysis plans, and optional model
-#' specifications. Accessors such as [sf_meta()], [sf_items()], [sf_scales()],
-#' [sf_plan()], and [sf_models()] read its parts without reaching into the
+#' rules, check specifications, analysis plans and optional model
+#' specifications. Accessors such as [sframe_meta()], [sframe_get_items()], [sframe_get_scales()],
+#' [sframe_plan()], and [sframe_get_models()] read its parts without reaching into the
 #' object directly.
 #'
 #' Some helpers work on plain vectors, for use beside that workflow or on
-#' their own: the text helpers such as [term_frequency()], and the interval
-#' helpers [bootstrap_ci()], [cohens_d_ci()], [cramers_v_ci()] and
-#' [eta_sq_ci()].
-#'
-#' ## A first session
-#'
-#' [sframe_demos()] lists 22 worked demos, each one instrument, its responses
-#' and the results surveyframe produced. `sframe_demo("two_group")` loads one,
-#' and `sframe_demo_qmd("two_group")` writes a notebook to edit.
-#' `vignette("learn-by-example")` teaches from the same library.
+#' their own: the text helpers such as [sframe_term_frequency()], and the interval
+#' helpers [sframe_bootstrap_ci()], [sframe_cohens_d_ci()], [sframe_cramers_v_ci()] and
+#' [sframe_eta_sq_ci()].
 #'
 #' ## How functions are named
 #'
-#' Three families, which the prefix tells apart.
+#' Names come in 2 kinds, so a function says which stage it belongs to.
 #'
-#' * `sf_` builds or reads the instrument object model: the constructors
-#'   [sf_item()] and [sf_scale()], the accessors [sf_items()] and [sf_plan()],
-#'   and the replacement forms such as `sf_plan<-`.
-#' * `sframe_` covers everything the package adds around that object: the
-#'   plots such as [sframe_plot_reliability()], the demo library through
-#'   [sframe_demos()], the decision helpers, and the builder's own state.
-#' * The workflow verbs carry no prefix, because they name the step a
-#'   researcher is taking: [validate_sframe()], [score_scales()],
-#'   [run_analysis_plan()], [render_report()], and the `_report()` family.
+#' * The stage verbs name the step a researcher is taking and carry no
+#'   prefix: [read_sframe()], [validate_sframe()], [write_sframe()],
+#'   [amend_sframe()], [preview_survey()], [run_survey()], [export_survey()],
+#'   [read_responses()], [export_responses()],
+#'   [score_scales()], [run_analysis_plan()], [render_report()],
+#'   [launch_builder()] and [launch_studio()].
+#' * Everything else takes `sframe_`: the makers such as [sframe_item()] and
+#'   [sframe_scale()], the listers such as [sframe_get_items()], the accessors
+#'   such as [sframe_plan()], the `_results` functions such as
+#'   [sframe_reliability_results()], which return results and write no file,
+#'   the `sframe_syntax_` generators, the plots and the demo library.
 #'
-#' The prefixes group functions; they do not pair them. No name stem appears
-#' under both, so there is no `sframe_` twin of an `sf_` function to look for.
+#' Lister names use the `sframe_get_` prefix, such as `sframe_get_items()`.
+#' The names used before 0.4.3 still work, silently. The help page
+#' `?superseded` lists each old name with its replacement.
 #'
 #' ## File format
 #'
 #' Instruments are stored as UTF-8 JSON files with the `.sframe` extension.
 #' Each file includes a SHA-256 integrity hash for reproducibility auditing.
 #'
+#' @family Entry points
 "_PACKAGE"
 
 ## usethis namespace: start

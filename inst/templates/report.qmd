@@ -1,14 +1,68 @@
 ---
 title: "Survey Research Report"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
+# A table too wide for a portrait page gets a landscape section of its own.
+filters:
+  - report-tables.lua
 format:
+  # Word first, so Render in RStudio on a report source folder gives Word.
+  docx:
+    reference-doc: apa-reference.docx
+    toc: true
+  odt:
+    reference-doc: apa-reference.odt
+    toc: true
+  pdf:
+    toc: true
+    # A4, as the Word and OpenDocument reference documents.
+    papersize: a4
+    # Tables single-spaced in a smaller size, as APA 7 allows, so that 10
+    # columns fit the text width.
+    include-in-header:
+      text: |
+        \usepackage{etoolbox}
+        \usepackage{pdflscape}
+        \AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{4pt}\ifdefined\setstretch\setstretch{1}\fi}
+        % Code single-spaced, where it took the body's double spacing.
+        \AtBeginEnvironment{Shaded}{\ifdefined\setstretch\setstretch{1}\fi}
+        \AtBeginEnvironment{verbatim}{\ifdefined\setstretch\setstretch{1}\fi}
+        % Long code lines wrap at the margin instead of running off the page.
+        \usepackage{fvextra}
+        \AtBeginDocument{\ifcsname Highlighting\endcsname\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,breakanywhere,commandchars=\\\{\}}\fi}
+        % A Times face, as APA 7 and the Word and ODT reports use:
+        % TeX Gyre Termes, else Times New Roman, else the default.
+        \ifdefined\setmainfont
+          \IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{%
+            \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}}
+        \fi
+        % A new page when less than #1 is left on this one, so a table's
+        % number and title stay with it (the needspace package's test,
+        % written out so no extra package is needed).
+        % Space above each research question (### headings), so one analysis
+        % ends before the next begins. KOMA's command, as Quarto's PDF class.
+        \ifdefined\RedeclareSectionCommand
+          \RedeclareSectionCommand[beforeskip=-6ex plus -1ex minus -.2ex]{subsubsection}
+        \fi
+        \newcommand{\sfneedspace}[1]{\par\penalty-100\begingroup\dimen0=#1\relax\dimen2=\pagegoal\advance\dimen2 by -\pagetotal\ifdim\dimen0>\dimen2\vfill\penalty-10000\fi\endgroup}
+    fontsize: 12pt
+    linestretch: 2
+    geometry: margin=1in
+  typst:
+    toc: true
+    fontsize: 12pt
+    citeproc: true
   html:
     toc: true
+    # Only the HTML file is published or written, so no links to the other
+    # formats, which pointed to files that did not exist.
+    format-links: false
     toc-depth: 3
     toc-location: left
     embed-resources: true
-    theme: cosmo
+    theme: [cosmo, report.scss]
     code-fold: true
+    # Equations as MathML: no script, so an offline report shows them.
+    html-math-method: mathml
     grid:
       sidebar-width: 280px
       body-width: 900px
@@ -23,11 +77,27 @@ params:
   include_missing:     true
   include_descriptives: true
   include_models:      true
+  include_study:       true
+  include_distributions: true
+  include_references:  true
+  include_provenance:  true
+  include_reproducibility: true
+  descriptives_scope:  "full"
   show_code:           true
   plot_palette:        "web"
   interpretations_path: ""
+  declarations_path: ""
+  content_path:      ""
+  provenance_path:   ""
+  source_dir:        ""
   instrument_hash:     ""
   analysis_seed:       ""
+  use_citations:       false
+  fig_width:           ""
+  fig_height:          ""
+  fig_dpi:             ""
+  fig_format:          ""
+  quarto_found:        ""
 execute:
   echo:    false
   warning: false
@@ -35,22 +105,35 @@ execute:
 ---
 
 ```{r setup}
+#| dev: png
+# PNG for this chunk alone, which draws nothing: knitr opens its device
+# before the svg() check can run.
 library(surveyframe)
-library(knitr)
+# Everything the sections print, read from this report's inputs: the
+# instrument, the responses, the plan results, the codebook, the charts and
+# the provenance. In a report source folder it also checks every number
+# against the recorded results. Each chunk below prints 1 section.
+report <- sframe_report_data(params)
+```
 
-`%||%` <- function(x, y) if (is.null(x)) y else x
+```{=typst}
+// No words broken at line ends, as APA 7 asks. Typst's line-end hyphen also
+// shares its glyph with a typed hyphen, so after one break every hyphen in
+// that face was copied and searched as a space ("Item wise").
+#set text(hyphenate: false)
+```
 
-instrument <- readRDS(params$instrument_path)
-has_data   <- nzchar(params$data_path) && file.exists(params$data_path)
-responses  <- if (has_data) readRDS(params$data_path) else NULL
-# Written interpretations keyed by analysis-plan block id, supplied by
-# render_report(interpretations = ...). Empty when none were given.
-interps    <- if (nzchar(params$interpretations_path %||% "") &&
-                  file.exists(params$interpretations_path)) {
-  readRDS(params$interpretations_path)
-} else {
-  list()
-}
+```{=typst}
+// Tables single-spaced in a smaller size and set ragged right, as APA 7
+// allows, so that 10 columns fit the text width.
+#show table: set text(size: 10pt)
+#show table: set par(justify: false, leading: 0.55em)
+```
+
+```{=typst}
+// Space above each research question, so one analysis ends before the next
+// begins.
+#show heading.where(level: 3): set block(above: 2.2em)
 ```
 
 ```{=html}
@@ -61,6 +144,9 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
        color: #1a1a2e; }
 h1, h2, h3, h4, h5, #title-block-header .title { color: #1a1a2e; }
 a { color: #16B3B1; }
+/* Space above each research question, so one analysis ends before the next
+   begins. No rule: the space alone marks it. */
+.sf-rq { margin-top: 2.75rem; }
 #TOC .active, .sidebar-item .active { color: #16B3B1; }
 
 /* Academic (APA) tables: horizontal rules only, no shading, no vertical lines.
@@ -75,501 +161,119 @@ thead th { border-top: 2px solid #1a1a2e !important;
 tbody tr { background: none !important; }
 tbody tr:last-child td { border-bottom: 2px solid #1a1a2e !important; }
 .cell-output-display, .cell-output { overflow-x: auto; max-width: 100%; }
+/* APA 7 table and figure titles above the float: the number in bold, the
+   title in italics below it. The theme puts captions below, in grey. */
+caption.sf-apa-caption, figcaption.sf-apa-caption {
+  caption-side: top; text-align: left; color: inherit;
+  font-size: .95em; margin-bottom: 4px; }
+figure.sf-figure { margin: 16px 0; }
 
 /* Shared footer */
 .sf-foot { text-align: center; font-size: 12px; color: #94a3b8;
            margin-top: 48px; padding-top: 16px; border-top: 1px solid #eee; }
 .sf-foot a { color: #16B3B1; font-weight: 600; text-decoration: none; }
+/* References, one list at the end in a standard bibliography layout: a
+   hanging indent, and a little space between entries. */
+#refs .csl-entry, .sf-references p { padding-left: 2em; text-indent: -2em; margin: 0 0 0.6em; line-height: 1.5; }
 </style>
 ```
 
----
-
-*Generated by [surveyframe](https://github.com/MohammedAliSharafuddin/surveyframe). Reproduce this report by calling `render_report()` with the same instrument and data.*
-
----
 
 ```{r meta}
 #| output: asis
-m <- instrument$meta
-cat(sprintf("**Instrument:** %s\n\n", m$title %||% "Untitled"))
-cat(sprintf("**Version:** %s\n\n", m$version %||% ""))
-if (!is.null(m$description) && nzchar(m$description))
-  cat(sprintf("**Description:** %s\n\n", m$description))
-if (!is.null(m$authors) && length(m$authors) > 0)
-  cat(sprintf("**Authors:** %s\n\n", paste(m$authors, collapse = ", ")))
-cat(sprintf("**Validation status:** %s\n\n",
-  if (isTRUE(m$validated)) "Valid" else "Not validated"))
+sframe_report_section(report, "meta")
+```
+
+```{r study}
+#| output: asis
+sframe_report_section(report, "study")
 ```
 
 ---
 
-## Codebook {#sec-codebook .unnumbered}
-
-```{r codebook, eval=params$include_codebook}
-#| tbl-cap: "Survey items"
-cb <- codebook_report(instrument)
-items_d <- sframe_codebook_items_display(cb)
-items_d$reverse  <- ifelse(items_d$reverse,  "Yes", "")
-items_d$required <- ifelse(items_d$required, "Yes", "")
-kable(format = "html", items_d,
-  col.names = c("ID","Label","Type","Response options","Scale","Reverse","Required"),
-  align = c("l","l","l","l","l","c","c"))
-```
-
-```{r codebook-scales, eval=params$include_codebook && nrow(cb$scales_table) > 0}
-#| tbl-cap: "Scale definitions"
-kable(format = "html", cb$scales_table,
-  col.names = c("ID","Label","Method","Items (n)","Item IDs"),
-  align = c("l","l","l","c","l"))
-```
-
-```{r codebook-plan, eval=params$include_codebook && !is.null(cb$plan_table) && nrow(cb$plan_table) > 0}
-#| tbl-cap: "Pre-declared analysis plan"
-kable(format = "html", cb$plan_table,
-  col.names = c("ID","Research question","Method","Variables","Decision rule"),
-  align = c("l","l","l","l","l"))
-```
-
-```{r codebook-models, eval=params$include_codebook && !is.null(cb$models_table) && nrow(cb$models_table) > 0}
-#| tbl-cap: "Measurement and structural models"
-kable(format = "html", cb$models_table,
-  col.names = c("ID","Label","Type","Engine","Constructs","Paths"),
-  align = c("l","l","l","l","c","c"))
+```{r quality}
+#| output: asis
+sframe_report_section(report, "quality")
 ```
 
 ---
 
-## Data Quality {#sec-quality .unnumbered}
-
-```{r quality-check, eval=params$include_quality && has_data}
-qr <- quality_report(responses, instrument)
-```
-
-```{r quality-summary, eval=params$include_quality && has_data}
+```{r missing}
 #| output: asis
-cat(sprintf("**Respondents:** %d | **Items:** %d | **Flagged:** %d (%.1f%%)\n\n",
-  qr$summary$n_respondents, qr$summary$n_items,
-  qr$summary$n_flagged, qr$summary$flag_rate * 100))
-```
-
-```{r quality-attention, eval=params$include_quality && has_data && length(qr$attention) > 0}
-#| tbl-cap: "Attention check results"
-attn_df <- do.call(rbind, lapply(qr$attention, function(a)
-  data.frame(Check=a$check_id, Type=a$type,
-    Pass_rate=sprintf("%.1f%%", a$pass_rate*100),
-    Failures=a$n_fail, Action=a$fail_action,
-    stringsAsFactors=FALSE)))
-kable(format = "html", attn_df, align=c("l","l","r","r","l"))
-```
-
-```{r quality-missing, eval=params$include_quality && has_data}
-#| output: asis
-miss_pct <- mean(qr$missing$respondent_miss > qr$missing$flagged_threshold, na.rm=TRUE)*100
-cat(sprintf("**Respondent missingness:** %.1f%% exceed the %.0f%% threshold.\n\n",
-  miss_pct, qr$missing$flagged_threshold*100))
-high_miss <- qr$missing$item_miss_rate[qr$missing$item_miss_rate > 0.10]
-if (length(high_miss) > 0) {
-  cat("Items with >10% missing:\n\n")
-  print(kable(format = "html", data.frame(Item=names(high_miss),
-    Missing=sprintf("%.1f%%", high_miss*100), stringsAsFactors=FALSE),
-    align=c("l","r")))
-} else { cat("No items exceed 10% missing values.\n\n") }
-```
-
-```{r quality-sl, eval=params$include_quality && has_data && length(qr$straightline) > 0}
-#| tbl-cap: "Straight-lining by scale"
-sl_df <- do.call(rbind, lapply(qr$straightline, function(s)
-  data.frame(Scale=s$scale_id, Items=s$n_items,
-    Flagged=sprintf("%.1f%%", s$flag_rate*100), stringsAsFactors=FALSE)))
-kable(format = "html", sl_df, align=c("l","c","r"))
+sframe_report_section(report, "missing")
 ```
 
 ---
 
-## Missing Data {#sec-missing .unnumbered}
-
-```{r missing-data, eval=params$include_missing && has_data}
+```{r descriptives}
 #| output: asis
-mr <- tryCatch(missing_data_report(responses, instrument), error = function(e) NULL)
-if (is.null(mr)) {
-  cat("Missing-data diagnostics could not be computed from the supplied data.\n\n")
-} else {
-  print(kable(format = "html", mr$item_missing, digits = 2, caption = "Item-wise missingness"))
-  patterns_display <- mr$patterns[, intersect(c("description", "n", "percent"), names(mr$patterns)), drop = FALSE]
-  print(kable(format = "html", patterns_display, digits = 2, caption = "Missing-data patterns",
-              col.names = c("Pattern", "n", "Percent")))
-  if (!is.null(mr$scale_missing_rules) && nrow(mr$scale_missing_rules) > 0)
-    print(kable(format = "html", mr$scale_missing_rules, digits = 2, caption = "Scale missing rules"))
-}
+sframe_report_section(report, "descriptives")
 ```
 
 ---
 
-## Descriptives {#sec-descriptives .unnumbered}
-
-```{r descriptives, eval=params$include_descriptives && has_data}
+```{r distributions, fig.width=7, fig.height=3.2, fig.align='left'}
 #| output: asis
-dr <- tryCatch(descriptives_report(responses), error = function(e) NULL)
-if (is.null(dr)) {
-  cat("Descriptive statistics could not be computed from the supplied data.\n\n")
-} else {
-  print(kable(format = "html", dr$table, digits = 2, caption = "Descriptive statistics"))
-}
+sframe_report_section(report, "distributions")
 ```
 
 ---
 
-## Response distributions {#sec-distributions .unnumbered}
-
-```{r distributions, eval=params$include_descriptives && has_data, fig.width=7, fig.height=3.2, fig.align='left'}
+```{r reliability}
 #| output: asis
-THEME <- instrument$render$theme %||% "#16B3B1"
-if (!grepl("^#[0-9A-Fa-f]{3,6}$", THEME)) THEME <- "#16B3B1"
-
-choice_by <- function(id) {
-  for (c in instrument$choices %||% list()) if (identical(c$id, id)) return(c)
-  NULL
-}
-q_items <- Filter(function(i) !(i$type %in% c("section_break", "text_block")),
-                  instrument$items %||% list())
-
-has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
-plot_palette <- params$plot_palette %||% "web"
-show_code <- isTRUE(params$show_code %||% TRUE)
-
-# A scale's separate Likert items get one grouped diverging chart, the same
-# way a matrix question's rows do, instead of scattering a related batch of
-# items across several single-item charts.
-scale_groups <- sframe_likert_scale_groups(instrument)
-group_of <- character(0)
-for (g in scale_groups) {
-  ids <- vapply(g$items, function(i) i$id, character(1))
-  group_of[ids] <- g$scale_id
-}
-rendered_groups <- character(0)
-
-# One bar chart per categorical item, one histogram per numeric item. Every
-# chart here shares the ggplot2 theme_surveyframe() (theme_classic()-based)
-# look used everywhere else in the report, so this section reads as one
-# consistent chart family rather than a mix of base-R and ggplot styling.
-for (item in q_items) {
-  t <- item$type
-  if (item$id %in% names(group_of) && has_ggplot) {
-    gid <- group_of[[item$id]]
-    if (gid %in% rendered_groups) next
-    rendered_groups <- c(rendered_groups, gid)
-    g <- scale_groups[[gid]]
-    gg <- sframe_plot_likert_scale(g$items, responses, g$choice_set, g$title,
-                                   palette = plot_palette)
-    if (is.null(gg)) next
-    cat(sprintf("\n**%s**\n\n", g$title))
-    print(gg)
-    cat("\n\n")
-    next
-  }
-  # Without ggplot2 a grouped item falls through to the base-graphics
-  # single-item chart below. Skipping here removed those distributions
-  # altogether, though the package can draw every one of them without the
-  # optional package. The R engine does the same, so the 2 agree.
-  if (identical(t, "matrix")) {
-    # A matrix question has no base response column of its own, only one
-    # expanded <id>__<row> column per row, so it needs its own existence
-    # check and its own chart: every row plotted together, grouped, rather
-    # than as separate single-item charts that lose the question's grouping.
-    if (!has_ggplot) next
-    cs <- choice_by(item$choice_set %||% "")
-    gg <- sframe_plot_likert_matrix(item, responses, cs, palette = plot_palette)
-    if (is.null(gg)) next
-    cat(sprintf("\n**%s**\n\n", item$label %||% item$id))
-    print(gg)
-    cat("\n\n")
-    next
-  }
-  # A multiple-choice question posts one indicator column per option, named
-  # item__option, and never a column under its own id, so requiring the parent
-  # column dropped every collected multi-select from this section. The R engine
-  # does the same, so the 2 agree.
-  if (identical(t, "multiple_choice") && !item$id %in% names(responses)) {
-    cs <- choice_by(item$choice_set %||% "")
-    # Matched by prefix rather than through sframe_item_expansion_columns(),
-    # which is internal: this template runs in a separate session against the
-    # installed package, so it can call exported functions only. The indicator
-    # columns are item__option by construction, and matching the names the
-    # collector actually wrote also covers an option outside the choice set.
-    present <- grep(paste0("^", item$id, "__"), names(responses), value = TRUE)
-    if (length(present) == 0) next
-    picked <- vapply(present, function(cn) {
-      sum(as.character(responses[[cn]]) %in% c("1", "TRUE", "true", "yes"),
-          na.rm = TRUE)
-    }, numeric(1))
-    labels <- sub(paste0("^", item$id, "__"), "", present)
-    if (!is.null(cs)) {
-      hit <- match(labels, as.character(cs$values))
-      labels[!is.na(hit)] <- cs$labels[hit[!is.na(hit)]]
-    }
-    names(picked) <- labels
-    if (!sum(picked)) next
-    cat(sprintf("\n**%s**\n\n", item$label %||% item$id))
-    cat(sprintf("%d respondents, who could pick more than one.\n\n",
-                nrow(responses)))
-    op <- par(mar = c(4, 9, 1, 1))
-    barplot(rev(picked), horiz = TRUE, las = 1, col = THEME,
-            border = "white", xlab = "Respondents")
-    par(op)
-    cat("\n\n")
-    next
-  }
-  if (!item$id %in% names(responses)) next
-  col <- responses[[item$id]]
-  if (t %in% c("likert", "single_choice", "multiple_choice")) {
-    cs <- choice_by(item$choice_set %||% "")
-    if (!is.null(cs)) {
-      freq <- table(factor(col, levels = as.character(cs$values)))
-      names(freq) <- cs$labels
-    } else freq <- table(col)
-    if (!sum(freq)) next
-    cat(sprintf("\n**%s**\n\n", item$label %||% item$id))
-    if (identical(t, "likert") && length(freq) >= 2) {
-      # A Likert item is an ordered agree/disagree scale: a diverging bar
-      # shows which way opinion leans in one glance, unlike a plain
-      # frequency bar that does not distinguish "agree" from "disagree".
-      sframe_draw_likert_diverging(freq, THEME, palette = plot_palette)
-    } else if (has_ggplot) {
-      print(sframe_plot_item_chart(item, col, cs, palette = plot_palette))
-    } else {
-      op <- par(mar = c(4, 11, 1, 1)); barplot(freq, horiz = TRUE, las = 1,
-        col = THEME, border = NA, xlab = "Frequency", cex.names = .8); par(op)
-    }
-    cat("\n\n")
-  } else if (t %in% c("numeric", "slider", "rating")) {
-    num <- suppressWarnings(as.numeric(col)); num <- num[!is.na(num)]
-    if (!length(num)) next
-    cat(sprintf("\n**%s**\n\n", item$label %||% item$id))
-    if (has_ggplot) {
-      print(sframe_plot_item_chart(item, col, NULL, palette = plot_palette))
-    } else {
-      op <- par(mar = c(4, 4, 1, 1)); hist(num, col = THEME, border = "white",
-        main = NULL, xlab = item$label, ylab = "Count", las = 1); par(op)
-    }
-    cat("\n\n")
-  }
-}
-
-# One histogram per scale score, from score_scales(), so the declared method,
-# reversal, weights and min_valid all apply
-scale_scores <- NULL
-if (length(instrument$scales %||% list()) > 0) {
-  scale_scores <- tryCatch(
-    score_scales(responses, instrument, keep_items = FALSE, keep_meta = FALSE),
-    error = function(e) {
-      cat(sprintf("\n*Scale scores could not be computed: %s*\n\n", conditionMessage(e)))
-      NULL
-    })
-}
-for (sc in instrument$scales %||% list()) {
-  if (is.null(scale_scores) || !sc$id %in% names(scale_scores)) next
-  scores <- scale_scores[[sc$id]]; scores <- scores[!is.na(scores)]
-  if (!length(scores)) next
-  cat(sprintf("\n**%s (scale score)**\n\n", sc$label %||% sc$id))
-  if (has_ggplot) {
-    print(sframe_plot_scale_chart(scores, sc$label %||% sc$id, palette = plot_palette))
-  } else {
-    op <- par(mar = c(4, 4, 1, 1)); hist(scores, col = THEME, border = "white",
-      main = NULL, xlab = paste0(sc$label %||% sc$id, " score"), ylab = "Count", las = 1)
-    abline(v = mean(scores), col = "#dc2626", lwd = 2, lty = 2); par(op)
-  }
-  cat("\n\n")
-}
+sframe_report_section(report, "reliability")
 ```
 
 ---
 
-## Reliability {#sec-reliability .unnumbered}
-
-```{r reliability, eval=params$include_reliability && has_data}
+```{r results}
 #| output: asis
-rr <- tryCatch(reliability_report(responses, instrument), error = function(e) NULL)
-if (is.null(rr)) {
-  cat("Reliability statistics could not be computed from the supplied data.\n\n")
-} else if (length(rr) == 0) {
-  cat("No scales with two or more matching response columns found.\n\n")
-} else {
-  rel_df <- do.call(rbind, lapply(rr, function(s)
-    data.frame(Scale=paste0(s$label," (",s$scale_id,")"),
-      N_items=s$n_items, N=s$n,
-      Alpha   = if (!is.null(s$alpha))   sprintf("%.2f", s$alpha)   else "n/a",
-      Omega_h = if (!is.null(s$omega_h)) sprintf("%.2f", s$omega_h) else "n/a",
-      Omega_t = if (!is.null(s$omega_t)) sprintf("%.2f", s$omega_t) else "n/a",
-      stringsAsFactors=FALSE)))
-  print(kable(format = "html", rel_df,
-    col.names=c("Scale","Items","N","Alpha","Omega h","Omega total"),
-    align=c("l","c","c","r","r","r"),
-    caption="Scale reliability statistics"))
-}
+# Every research question in the plan's order. One alone:
+# sframe_report_section(report, "results", rq = 2)
+sframe_report_section(report, "results")
 ```
 
 ---
 
-## Analysis Plan {#sec-analysis .unnumbered}
-
-```{r analysis, eval=params$include_analysis && length(instrument$analysis_plan) > 0}
+```{r references}
 #| output: asis
-if (!has_data) {
-  for (i in seq_along(instrument$analysis_plan)) {
-    rq <- instrument$analysis_plan[[i]]
-    cat(sprintf("### RQ %d: %s\n\n", i, rq$research_question %||% "(untitled)"))
-    cat(sprintf("**Planned test:** %s\n\n", rq$test %||% ""))
-    if (length(rq$variables %||% character(0)) > 0)
-      cat(sprintf("**Variables:** %s\n\n", paste(rq$variables, collapse = ", ")))
-    if (nzchar(rq$interpretation %||% ""))
-      cat(sprintf("**Interpretation prompt:** %s\n\n", rq$interpretation))
-    override <- interps[[rq$id %||% ""]] %||% ""
-    if (nzchar(override))
-      cat(sprintf("**Interpretation:** %s\n\n", override))
-  }
-} else {
-  results <- tryCatch(
-    run_analysis_plan(responses, instrument,
-                      plots = requireNamespace("ggplot2", quietly = TRUE),
-                      plot_palette = params$plot_palette %||% "web"),
-    error=function(e) NULL)
-  if (is.null(results)) {
-    cat("Analysis plan could not be executed. Check that variable names match response columns.\n\n")
-  } else {
-    for (i in seq_along(results)) {
-      r <- results[[i]]
-      cat(sprintf("### RQ %d: %s\n\n", i, r$research_question %||% "(untitled)"))
-      if (!is.null(r$error)) {
-        cat(sprintf("> **Error:** %s\n\n", r$error))
-      } else {
-        scale_entries <- Filter(function(e) is.list(e) && !is.null(e$scale_id), r)
-        if (!is.null(r$apa)) {
-          cat(sprintf("**Result:** %s\n\n", r$apa))
-        } else if (length(scale_entries) == 0) {
-          cat("**Result:** see the matching section of this report above.\n\n")
-        }
-        if (!is.null(r$syntax)) {
-          cat("````\n")
-          cat(r$syntax)
-          cat("\n````\n\n")
-        }
-        if (is.null(r$apa) && length(scale_entries) > 0) {
-          rel_tab <- do.call(rbind, lapply(scale_entries, function(s)
-            data.frame(
-              Scale = paste0(s$label %||% s$scale_id, " (", s$scale_id, ")"),
-              Items = s$n_items %||% NA,
-              Alpha = if (!is.null(s$alpha)) sprintf("%.2f", s$alpha) else "n/a",
-              stringsAsFactors = FALSE)))
-          print(kable(format = "html", rel_tab, align = c("l", "c", "r"), row.names = FALSE))
-          cat("\n")
-        }
-        if (!is.null(r$effect_label))
-          cat(sprintf("**Effect size:** %s\n\n", r$effect_label))
-        if (!is.null(r$table) && is.data.frame(r$table))
-          print(kable(format = "html", r$table, digits = 2))
-        # A second table the result carries: the quanteda runner's leading
-        # features, or a moderation's conditional slopes at the moderator's own
-        # values. Both were retained by their runner and rendered by neither
-        # engine. sframe_result_supplement() is shared with the
-        # built-in engine so the 2 agree on what a result shows.
-        sup <- sframe_result_supplement(r)
-        if (!is.null(sup)) {
-          cat("\n")
-          print(kable(format = "html", sup$table, digits = 2,
-                      caption = sup$caption, row.names = FALSE))
-          cat("\n")
-        }
-        # The statistical call behind the numbers, folded away. Showing this
-        # chunk's own code would display the dispatch loop instead, which says
-        # nothing about which test ran with which options.
-        if (show_code) {
-          code <- analysis_syntax(r)
-          if (!is.null(code)) {
-            cat("\n::: {.callout-note collapse=\"true\" title=\"Show R code\"}\n")
-            cat("```r\n", paste(code, collapse = "\n"), "\n```\n", sep = "")
-            cat(":::\n\n")
-          }
-        }
-        # The chart for this result sits directly under its table, as one
-        # unit per research question, rather than in a separate section.
-        if (!is.null(r$plot)) {
-          cat("\n")
-          print(r$plot)
-          cat("\n")
-        }
-        override <- interps[[r$block_id %||% r$id %||% ""]] %||% ""
-        if (nzchar(override)) {
-          # A written interpretation renders alongside the pre-declared
-          # decision rule, so the prospective contract stays visible.
-          if (nzchar(r$decision_rule %||% ""))
-            cat(sprintf("\n**Planned decision rule:** %s\n\n", r$decision_rule))
-          cat(sprintf("\n**Interpretation:** %s\n\n", override))
-        } else if (nzchar(r$interpretation %||% "")) {
-          cat(sprintf("\n**Interpretation:** %s\n\n", r$interpretation))
-        }
-        if (length(r$citations) > 0) {
-          cat("**References:**\n\n")
-          lapply(r$citations, function(cit) cat(sprintf("- %s\n", cit)))
-          cat("\n")
-        }
-      }
-    }
-  }
-}
+sframe_report_section(report, "references")
 ```
 
 ---
 
-## Model Appendix {#sec-models .unnumbered}
-
-```{r models, eval=params$include_models && length(instrument$models %||% list()) > 0}
+```{r codebook}
 #| output: asis
-for (model in instrument$models) {
-  cat(sprintf("### %s\n\n", model$label %||% model$id))
-  cat(sprintf("**Type:** %s  \n**Engine:** %s\n\n", model$type %||% "", model$engine %||% ""))
-  syntax <- tryCatch(
-    switch(model$type,
-      cfa = cfa_lavaan_syntax(instrument = instrument, model = model),
-      cb_sem = sem_lavaan_syntax(model, instrument = instrument),
-      pls_sem = seminr_syntax(model),
-      efa = efa_syntax(unlist(lapply(model$measurement$constructs, function(con) con$items))),
-      ""
-    ),
-    error = function(e) paste("Model syntax could not be generated:", conditionMessage(e))
-  )
-  cat("```r\n")
-  cat(syntax)
-  cat("\n```\n\n")
-  cat("```json\n")
-  cat(model_json(model, pretty = TRUE))
-  cat("\n```\n\n")
-}
+sframe_report_section(report, "codebook")
 ```
 
 ---
 
-## Reproducibility {#sec-repro .unnumbered}
-
-```{r repro}
+```{r models}
 #| output: asis
-hash_val <- params$instrument_hash
-if (is.null(hash_val) || !nzchar(hash_val)) hash_val <- "see .sframe file"
-cat(sprintf("**Instrument hash:** `%s`\n\n", hash_val))
-# The engine and the seed belong next to the hash: the hash says which
-# instrument this describes, the engine says which of surveyframe's 2
-# renderers produced it, and the seed says what reproducing the numbers takes.
-cat("**Rendering engine:** Quarto\n\n")
-seed_val <- params$analysis_seed
-if (is.null(seed_val) || !nzchar(seed_val)) seed_val <- "not recorded"
-cat(sprintf("**Analysis seed:** `%s`\n\n", seed_val))
-cat(sprintf("**Report generated:** %s\n\n", format(Sys.time(), "%Y-%m-%d %H:%M %Z")))
-cat("**To reproduce:**\n\n")
-cat("```r\nlibrary(surveyframe)\n")
-cat("instr     <- read_sframe(\"your_instrument.sframe\")\n")
-cat("responses <- read_responses(\"your_responses.csv\", instr)\n")
-cat("render_report(instr, data = responses, output_file = \"report.html\")\n```\n\n")
+sframe_report_section(report, "models")
 ```
+
+```{r full-tables}
+#| output: asis
+sframe_report_section(report, "full_tables")
+```
+
+---
+
+```{r provenance}
+#| output: asis
+sframe_report_section(report, "provenance")
+```
+
+---
+
+```{r reproducibility}
+#| output: asis
+sframe_report_section(report, "reproducibility")
+```
+
+---
 
 ```{=html}
 <div class="sf-foot">Built with <a href="https://cran.r-project.org/package=surveyframe" target="_blank" rel="noopener">surveyframe</a></div>

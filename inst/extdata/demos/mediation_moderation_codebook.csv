@@ -1,0 +1,5 @@
+"item_id","item_label","type","scale_id","value","value_label"
+"workload","How heavy has your workload been this month? (0 to 100)","slider",,,"Accepted values 0 to 100"
+"support","How much support does your manager give you? (0 to 100)","slider",,,"Accepted values 0 to 100"
+"stress","How stressed have you felt at work this month? (0 to 100)","slider",,,"Accepted values 0 to 100"
+"wellbeing","How would you rate your wellbeing this month? (0 to 100)","slider",,,"Accepted values 0 to 100"

@@ -14,13 +14,14 @@ launch_studio(
   screen = "auto",
   port = NULL,
   host = "127.0.0.1",
-  launch.browser = interactive()
+  launch.browser = interactive(),
+  demo = NULL
 )
 }
 \arguments{
 \item{instrument}{An \code{sframe} object or NULL.}
 
-\item{responses}{A data.frame, tibble, CSV file path, or NULL.}
+\item{responses}{A data.frame, tibble, CSV file path or NULL.}
 
 \item{respondent_id}{Character or NULL. Response ID column when \code{responses}
 is a CSV path.}
@@ -35,35 +36,50 @@ is a CSV path.}
 CSV path.}
 
 \item{screen}{The screen to open on. One of \code{"auto"}, which picks by what
-you supply, or a screen name: \code{"open"}, \code{"amendments"}, \code{"preview"},
-\code{"responses"}, \code{"quality"}, \code{"reliability"}, \code{"analysis"},
-\code{"dashboard"} or \code{"export"}. \code{"data"} is accepted for \code{"responses"}.}
+you supply, or a screen name, given here with its sidebar label:
+\code{"open"} (Open Questionnaire), \code{"design"} (Design), \code{"preview"} (Design
+with its canvas in Try it, the whole survey working),
+\code{"collect"} (Collect), \code{"responses"} (Responses), \code{"quality"} (Quality),
+\code{"dashboard"} (Explore), \code{"reliability"} (Reliability and validity), \code{"analysis"}
+(Analyse), \code{"export"} (Report), \code{"references"} (References) or
+\code{"amendments"} (Amendments). \code{"data"} is accepted for \code{"responses"}.}
 
 \item{port}{TCP port for the Shiny server.}
 
 \item{host}{Host address passed to \code{\link[shiny:runApp]{shiny::runApp()}}.}
 
-\item{launch.browser}{Whether to open the browser automatically.}
+\item{launch.browser}{Logical. Whether to open the browser automatically.
+Defaults to \code{interactive()}.}
+
+\item{demo}{Optional. A demo name from \code{\link[=sframe_list_demos]{sframe_list_demos()}}. Studio then
+opens with that demo's instrument and responses loaded, in place of
+\code{instrument} and \code{responses}, which must be left out.
+\code{"input_types"} uses every input type Studio supports.}
 }
 \value{
-Called for its side effect.
+Called for its side effect of running the app. When the app
+closes, the value \code{\link[shiny:runApp]{shiny::runApp()}} returns, invisibly.
 }
 \description{
 Opens the SurveyStudio Shiny application, the visual interface for working
-with an instrument that already exists. Its screens open an instrument,
-record and read amendments, preview the survey, upload responses, review
-data quality, inspect reliability, work on the analysis plan, read the
-dashboard, and export.
+with an instrument. Its sidebar follows the study: open an instrument,
+then Build (design it, plan its analysis and preview it), Collect (set up
+collection and load the responses), Analyse (check their quality, explore
+them, check reliability and validity and run the plan), Report and Record (its
+references and amendments).
 }
 \details{
-Studio reads and analyses an instrument. To author one, question by
-question, use \code{\link[=launch_builder]{launch_builder()}}, and open the result here.
+The Design screen holds the SurveyBuilder, and a save there becomes the
+instrument Studio has open. \code{\link[=launch_builder]{launch_builder()}} opens the builder on its own.
 }
 \examples{
 \dontrun{
 launch_studio()
 
-demo <- sframe_demo_data()
+# A demo, opened on its Design screen
+launch_studio(demo = "two_group", screen = "design")
+
+demo <- sframe_demo("two_group")
 launch_studio(instrument = demo$instrument, launch.browser = FALSE)
 
 launch_studio(
@@ -75,6 +91,10 @@ launch_studio(
 }
 }
 \seealso{
-\code{\link[=launch_builder]{launch_builder()}}, \code{\link[=launch_dashboard]{launch_dashboard()}}, \code{\link[=read_sframe]{read_sframe()}},
+\code{\link[=launch_builder]{launch_builder()}}, \code{\link[=read_sframe]{read_sframe()}},
 \code{\link[=read_responses]{read_responses()}}
+
+Other Entry points:
+\code{\link{surveyframe-package}}
 }
+\concept{Entry points}

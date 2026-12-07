@@ -7,30 +7,60 @@
 sframe_plot_efa_loadings(x, palette = c("web", "print"))
 }
 \arguments{
-\item{x}{An \code{sframe_efa_solution} object from \code{\link[=efa_solution]{efa_solution()}}.}
+\item{x}{An \code{sframe_efa_solution} object from \code{\link[=sframe_efa_solution]{sframe_efa_solution()}}.}
 
 \item{palette}{One of \code{"web"} (diverging red/teal gradient) or \code{"print"}
-(white-to-black gradient by magnitude, with sign conveyed by the
-printed label rather than colour, so it stays legible in monochrome). See
-\code{sframe_brand()}.}
+(white-to-black gradient by magnitude, with the sign shown by the
+printed label, so it stays legible in monochrome). See
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object.
 }
 \description{
-Loadings heatmap from a fitted EFA solution
+Draws each item's loading on each factor as a tile, so the item groups
+behind each factor stand out.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE) &&
     requireNamespace("psych", quietly = TRUE)) {
-  demo <- sframe_demo_data()
-  fit <- efa_solution(demo$responses, demo$instrument,
-                       scales = "service_quality", nfactors = 1)
+  demo <- sframe_demo("factor_structure")
+  fit <- sframe_efa_solution(demo$responses, demo$instrument,
+                       scales = c("organisation", "content"), nfactors = 2)
   sframe_plot_efa_loadings(fit)
 }
 }
 }
 \seealso{
-\code{\link[=efa_solution]{efa_solution()}}
+\code{\link[=sframe_efa_solution]{sframe_efa_solution()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

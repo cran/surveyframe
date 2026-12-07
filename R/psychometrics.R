@@ -16,20 +16,27 @@
 #'   `TRUE`.
 #'
 #' @return An object of class `sframe_reliability_report`, a list with one
-#'   element per scale. Each element is a list of statistics and a summary
-#'   tibble.
+#'   element per scale. Each element holds `scale_id`, `label`, `n_items`,
+#'   `n`, `alpha`, `alpha_ci` (Feldt's 95% confidence interval, as `lower`
+#'   and `upper`), `alpha_std` and `alpha_if_deleted`, and with `omega =
+#'   TRUE`, `omega_t`, McDonald's omega total from a 1-factor model. Every
+#'   display reports alpha and `omega_t`. `omega_h` is kept for code that
+#'   reads it: in a 1-factor model there are no group factors, so it carries
+#'   no hierarchical meaning and can come out a rounding step above
+#'   `omega_t`.
 #' @export
-#' @seealso [sf_scale()], [item_report()]
+#' @seealso [sframe_scale()], [sframe_item_results()]
 #'
 #' @examples
 #' \donttest{
 #' if (requireNamespace("psych", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   rr <- reliability_report(demo$responses, demo$instrument, omega = FALSE)
+#'   demo <- sframe_demo("likert_scale")
+#'   rr <- sframe_reliability_results(demo$responses, demo$instrument, omega = FALSE)
 #'   print(rr)
 #' }
 #' }
-reliability_report <- function(
+#' @family Analyse functions
+sframe_reliability_results <- function(
     data,
     instrument,
     scales = NULL,
@@ -72,6 +79,11 @@ reliability_report <- function(
       ))
       result$alpha      <- a$total$raw_alpha
       result$alpha_std  <- a$total$std.alpha
+      # Feldt's (1965) 95% interval, the one psych::alpha.ci() gives, from
+      # the F distribution on n - 1 and (n - 1)(k - 1) degrees of freedom
+      result$alpha_ci <- sframe_alpha_ci(result$alpha, result$n, result$n_items)
+      # Alpha with each item left out, for sframe_item_flags().
+      result$alpha_if_deleted <- stats::setNames(a$alpha.drop$raw_alpha, rownames(a$alpha.drop))
     }
     if (omega) {
       if (ncol(scale_data) < 3L) {
@@ -117,15 +129,27 @@ reliability_report <- function(
   structure(results, class = "sframe_reliability_report")
 }
 
+# Feldt's confidence interval for Cronbach's alpha, as c(lower, upper) with
+# a "level" attribute, or NULL when it cannot be computed.
+sframe_alpha_ci <- function(alpha, n, k, level = 0.95) {
+  if (is.null(alpha) || !is.finite(alpha) || n < 3 || k < 2) return(NULL)
+  df1 <- n - 1
+  df2 <- (n - 1) * (k - 1)
+  g <- (1 - level) / 2
+  structure(c(lower = 1 - (1 - alpha) * stats::qf(1 - g, df1, df2),
+              upper = 1 - (1 - alpha) * stats::qf(g, df1, df2)),
+            level = level)
+}
+
 #' @exportS3Method print sframe_reliability_report
 print.sframe_reliability_report <- function(x, ...) {
   cat("Reliability Report\n\n")
   for (s in x) {
     cat(sprintf("Scale: %s (%s)\n", s$scale_id, s$label))
     cat(sprintf("  Items: %d   N: %d\n", s$n_items, s$n))
-    if (!is.null(s$alpha))   cat(sprintf("  Alpha:   %.3f\n", s$alpha))
-    if (!is.null(s$omega_h)) cat(sprintf("  Omega h: %.3f\n", s$omega_h))
-    if (!is.null(s$omega_t)) cat(sprintf("  Omega t: %.3f\n", s$omega_t))
+    if (!is.null(s$alpha))   cat("  Cronbach's alpha: ", sframe_apa_number(s$alpha, 2, bounded = TRUE), "\n", sep = "")
+    if (!is.null(s$omega_t)) cat("  McDonald's omega: ", sframe_apa_number(s$omega_t, 2, bounded = TRUE), "\n", sep = "")
+    if (!is.null(s$omega_note)) cat("  Omega: ", s$omega_note, "\n", sep = "")
     cat("\n")
   }
   invisible(x)
@@ -137,14 +161,14 @@ print.sframe_reliability_report <- function(x, ...) {
 #' Generate item-level diagnostics
 #'
 #' Produces, for each item within each scale, the item-rest correlation,
-#' floor and ceiling proportions, and the item mean and standard deviation.
+#' floor and ceiling proportions and the item mean and standard deviation.
 #'
 #' Diagnostics use the scale's scoring orientation, so an item the scale
 #' reverse-codes is reversed first, as in [score_scales()] and
-#' [reliability_report()]. The item-rest correlation is the correlation
+#' [sframe_reliability_results()]. The item-rest correlation is the correlation
 #' between an item and the sum of the scale's other items. It is computed
 #' on respondents who answered every item in the scale, the same rows
-#' [reliability_report()] uses, and `n_missing` counts the item's own missing
+#' [sframe_reliability_results()] uses, and `n_missing` counts the item's own missing
 #' values in `data`.
 #'
 #' Floor and ceiling are the proportions at the item's declared lowest and
@@ -160,22 +184,25 @@ print.sframe_reliability_report <- function(x, ...) {
 #' @return An object of class `sframe_item_report`: a named list with one
 #'   element per scale, each a list holding `scale_id`, `label` and
 #'   `diagnostics`, a data frame with one row per item and columns `item_id`,
-#'   `mean`, `sd`, `item_rest_r`, `floor_pct`, `ceiling_pct` and `n_missing`.
+#'   `mean`, `sd`, `item_rest_r`, `floor_prop`, `ceiling_prop` and `n_missing`. The floor and ceiling
+#'   shares are proportions. `floor_pct` and `ceiling_pct` give the same
+#'   shares as percentages from 0 to 100.
 #'   `as.data.frame()` stacks every scale's diagnostics into one table.
 #' @export
-#' @seealso [reliability_report()], [sf_scale()]
+#' @seealso [sframe_reliability_results()], [sframe_scale()]
 #'
 #' @examples
 #' \donttest{
-#' demo <- sframe_demo_data()
-#' ir <- item_report(demo$responses, demo$instrument)
+#' demo <- sframe_demo("likert_scale")
+#' ir <- sframe_item_results(demo$responses, demo$instrument)
 #' print(ir)
 #' # one scale's diagnostics
 #' ir[[1]]$diagnostics
 #' # every scale in one table
 #' as.data.frame(ir)
 #' }
-item_report <- function(data, instrument, scales = NULL) {
+#' @family Analyse functions
+sframe_item_results <- function(data, instrument, scales = NULL) {
   sframe_check_instrument(instrument)
   stopifnot(is.data.frame(data))
 
@@ -202,15 +229,19 @@ item_report <- function(data, instrument, scales = NULL) {
       rest      <- rowSums(scale_data[, setdiff(cols, col), drop = FALSE])
       item_rest <- if (nrow(scale_data) > 2) stats::cor(vals, rest) else NA_real_
       bounds    <- sframe_item_bounds(instrument, col)
-      list(
+      d <- list(
         item_id      = col,
         mean         = mean(vals),
         sd           = stats::sd(vals),
         item_rest_r  = item_rest,
-        floor_pct    = if (is.null(bounds)) NA_real_ else mean(vals == bounds[1]),
-        ceiling_pct  = if (is.null(bounds)) NA_real_ else mean(vals == bounds[2]),
+        floor_prop   = if (is.null(bounds)) NA_real_ else mean(vals == bounds[1]),
+        ceiling_prop = if (is.null(bounds)) NA_real_ else mean(vals == bounds[2]),
         n_missing    = sum(is.na(oriented[[col]]))
       )
+      # floor_pct and ceiling_pct hold percentages, as their names say
+      d$floor_pct <- 100 * d$floor_prop
+      d$ceiling_pct <- 100 * d$ceiling_prop
+      d
     })
 
     list(
@@ -239,9 +270,9 @@ print.sframe_item_report <- function(x, ...) {
 
 # efa_report.R
 
-#' Prepare a survey instrument for exploratory factor analysis
+#' Check whether scale items are ready for exploratory factor analysis
 #'
-#' Reports KMO sampling adequacy, Bartlett's test of sphericity, and a
+#' Reports KMO sampling adequacy, Bartlett's test of sphericity and a
 #' parallel analysis scree plot to inform factor number selection. The
 #' suggested number of factors from parallel analysis is returned in
 #' `$suggested_nfactors`. The report
@@ -260,24 +291,25 @@ print.sframe_item_report <- function(x, ...) {
 #'   `"oblimin"`.
 #'
 #' @return An object of class `sframe_efa_report` with elements `kmo`,
-#'   `bartlett`, `parallel`, and `suggested_nfactors`.
+#'   `bartlett`, `parallel` and `suggested_nfactors`.
 #' @section Fitting the solution:
 #' This report says whether the data suit a factor analysis and how many
-#' factors to extract. [efa_solution()] then fits that solution and returns
+#' factors to extract. [sframe_efa_solution()] then fits that solution and returns
 #' the loadings, so the whole route stays in surveyframe. Take the result to
 #' another package when you want a method surveyframe leaves out.
 #' @export
-#' @seealso [efa_solution()], [reliability_report()], [cfa_syntax()]
+#' @seealso [sframe_efa_solution()], [sframe_reliability_results()], [sframe_syntax_cfa()]
 #'
 #' @examples
 #' \donttest{
 #' if (requireNamespace("psych", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   er <- efa_report(demo$responses, demo$instrument)
+#'   demo <- sframe_demo("factor_structure")
+#'   er <- sframe_efa_readiness_results(demo$responses, demo$instrument)
 #'   print(er)
 #' }
 #' }
-efa_report <- function(
+#' @family Analyse functions
+sframe_efa_readiness_results <- function(
     data,
     instrument,
     scales    = NULL,
@@ -297,8 +329,17 @@ efa_report <- function(
   cols      <- intersect(all_items, colnames(data))
 
   item_data <- as.data.frame(lapply(data[, cols, drop = FALSE],
-                                    function(x) suppressWarnings(as.numeric(x))))
+                                    sframe_num))
   item_data <- item_data[complete.cases(item_data), , drop = FALSE]
+  if (length(cols) < 2 || nrow(item_data) < 3) {
+    rlang::abort(
+      sprintf(paste0("EFA readiness has %d usable item column%s and %d complete row%s after removing missing values. ",
+                     "It needs at least two numeric item columns and three complete rows. ",
+                     "Check that the scales name items with answers."),
+              length(cols), if (length(cols) == 1) "" else "s",
+              nrow(item_data), if (nrow(item_data) == 1) "" else "s"),
+      class = c("sframe_validation_error", "sframe_error"))
+  }
 
   # KMO(), cortest.bartlett(), and fa.parallel() all print "R was not square ..."
   # to stderr (and fa.parallel prints its suggestion to stdout) when given raw
@@ -342,60 +383,4 @@ print.sframe_efa_report <- function(x, ...) {
   cat(sprintf("  Planned rotation: %s\n", x$rotation_note))
   cat("\nNote: estimate the EFA solution with a dedicated modelling package.\n")
   invisible(x)
-}
-
-
-# cfa_syntax.R
-
-#' Generate lavaan CFA syntax from an instrument object
-#'
-#' Produces a character string of `lavaan` model syntax derived from the
-#' scale structure in the instrument. The syntax can be passed directly to
-#' `lavaan::cfa()`. Reverse-coded items are noted in a comment but are not
-#' transformed in the syntax. Recoding should be applied to the data before
-#' fitting the model.
-#'
-#' @param instrument An `sframe` object.
-#' @param scales Character vector or NULL. A subset of scale IDs to include.
-#'   When NULL, all scales are included.
-#' @param std_lv Logical. Whether to include the `std.lv = TRUE` argument note
-#'   in the output comment header. Defaults to `TRUE`.
-#'
-#' @return A character string of `lavaan` CFA model syntax.
-#' @section Which of the two to use:
-#' This is the instrument-only convenience wrapper: one call, constructs taken
-#' from the instrument's scales. [cfa_lavaan_syntax()] is the general entry
-#' point, and takes those same arguments plus a declared [sf_model()],
-#' correlated residuals and latent covariances. Reach for it where the
-#' constructs differ from the scales. This wrapper stays supported, so a script
-#' calling it keeps working.
-#' @export
-#' @seealso [cfa_lavaan_syntax()], [efa_report()], [reliability_report()]
-#'
-#' @examples
-#' cs    <- sf_choices("ag5", 1:5,
-#'            c("Strongly disagree", "Disagree", "Neutral",
-#'              "Agree", "Strongly agree"))
-#' i1    <- sf_item("sat_1", "Item 1", type = "likert",
-#'                  choice_set = "ag5", scale_id = "sat")
-#' i2    <- sf_item("sat_2", "Item 2", type = "likert",
-#'                  choice_set = "ag5", scale_id = "sat")
-#' i3    <- sf_item("sat_3", "Item 3 (reverse)", type = "likert",
-#'                  choice_set = "ag5", scale_id = "sat", reverse = TRUE)
-#' scale <- sf_scale("sat", "Satisfaction",
-#'                   items = c("sat_1", "sat_2", "sat_3"))
-#' instr <- sf_instrument("Demo Survey", components = list(cs, i1, i2, i3, scale))
-#'
-#' syntax <- cfa_syntax(instr)
-#' cat(syntax)
-#'
-#' \dontrun{
-#' # lavaan is not installed by default. Install it before fitting.
-#' demo   <- sframe_demo_data()
-#' scored <- score_scales(demo$responses, demo$instrument)
-#' fit    <- lavaan::cfa(syntax, data = scored, std.lv = TRUE)
-#' summary(fit, fit.measures = TRUE)
-#' }
-cfa_syntax <- function(instrument, scales = NULL, std_lv = TRUE) {
-  cfa_lavaan_syntax(instrument = instrument, scales = scales, std_lv = std_lv)
 }

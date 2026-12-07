@@ -1,0 +1,874 @@
+{
+ "about": "The method chooser: from a research question to the plan method that answers it. Read by pkgdown/method_chooser/chooser.js for the flowcharts, by the test pages and by tests/testthat/test-method-tree.R. Each run node's id is a plan method, and its slug names its page at surveyframe.org/articles/tests/<slug>.html.",
+ "version": 1,
+ "charts": [
+  {
+   "id": "difference",
+   "title": "Difference between groups or conditions",
+   "desc": "By the outcome's level of measurement, then related or independent samples, then the test. A third group or condition leads to the test below each two-sample test.",
+   "links": [
+    [
+     "a",
+     "ord",
+     "No, or n < 30"
+    ]
+   ],
+   "root": {
+    "t": "Difference",
+    "k": "root",
+    "c": [
+     {
+      "t": "Level of measurement?",
+      "k": "ask",
+      "c": [
+       {
+        "t": "Scale",
+        "k": "kind",
+        "c": [
+         {
+          "t": "Normal distribution expected?",
+          "hint": "You answer this before collecting data, from what you expect: a mean or sum of several items, or a measurement such as age or minutes, is usually roughly normal; a single rating item, a count with many zeros or a very skewed answer is not. With fewer than 30 per group, plan the rank test. Your answer only picks the planned test. When the responses arrive, surveyframe tests normality on the data. If it fails, the rank test is reported as the main result, with the check that failed, and the planned test is shown beside it, so no result rests on an assumption the data broke.",
+          "k": "ask",
+          "key": "a",
+          "c": [
+           {
+            "t": "Related samples",
+            "k": "design",
+            "el": "Yes, n \u2265 30",
+            "c": [
+             {
+              "t": "Paired t test",
+              "k": "run",
+              "id": "t_test_pair",
+              "slug": "paired-samples-t-test",
+              "c": [
+               {
+                "t": "Repeated-measures ANOVA",
+                "k": "run",
+                "id": "repeated_anova",
+                "slug": "repeated-measures-anova",
+                "el": "k \u2265 3"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "t": "Independent samples",
+            "k": "design",
+            "el": "Yes, n \u2265 30",
+            "c": [
+             {
+              "t": "Independent t test",
+              "k": "run",
+              "id": "t_test_ind",
+              "slug": "independent-samples-t-test",
+              "c": [
+               {
+                "t": "One-way ANOVA",
+                "k": "run",
+                "id": "anova_one",
+                "slug": "one-way-anova",
+                "el": "k \u2265 3",
+                "c": [
+                 {
+                  "t": "Two-way ANOVA",
+                  "k": "run",
+                  "id": "anova_two",
+                  "slug": "two-way-anova",
+                  "el": "2 factors"
+                 },
+                 {
+                  "t": "ANCOVA",
+                  "k": "run",
+                  "id": "ancova",
+                  "slug": "ancova",
+                  "el": "covariate"
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "Ordinal",
+        "k": "kind",
+        "skip": 1,
+        "key": "ord",
+        "c": [
+         {
+          "t": "Related samples",
+          "k": "design",
+          "c": [
+           {
+            "t": "Wilcoxon signed-rank",
+            "k": "run",
+            "id": "wilcoxon_pair",
+            "slug": "wilcoxon-signed-rank-test",
+            "c": [
+             {
+              "t": "Friedman",
+              "k": "run",
+              "id": "friedman",
+              "slug": "friedman-test",
+              "el": "k \u2265 3"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "Independent samples",
+          "k": "design",
+          "c": [
+           {
+            "t": "Mann-Whitney U",
+            "k": "run",
+            "id": "mann_whitney",
+            "slug": "mann-whitney-u-test",
+            "c": [
+             {
+              "t": "Kruskal-Wallis",
+              "k": "run",
+              "id": "kruskal_wallis",
+              "slug": "kruskal-wallis-test",
+              "el": "k \u2265 3"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "Nominal",
+        "k": "kind",
+        "skip": 1,
+        "c": [
+         {
+          "t": "Related samples",
+          "k": "design",
+          "c": [
+           {
+            "t": "McNemar",
+            "k": "run",
+            "id": "mcnemar",
+            "slug": "mcnemar-test",
+            "c": [
+             {
+              "t": "Cochran's Q",
+              "k": "run",
+              "id": "cochran_q",
+              "slug": "cochrans-q-test",
+              "el": "k \u2265 3"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "Independent samples",
+          "k": "design",
+          "c": [
+           {
+            "t": "Chi-squared",
+            "k": "run",
+            "id": "chi_square",
+            "slug": "chi-squared-test",
+            "c": [
+             {
+              "t": "Fisher's exact",
+              "k": "run",
+              "id": "fisher_exact",
+              "slug": "fishers-exact-test",
+              "el": "expected < 5"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "relationship",
+   "title": "Relationship between variables",
+   "desc": "By level of measurement: scale variables that are linear and normal go to Pearson correlation, otherwise to Spearman; nominal variables go to the chi-squared test.",
+   "links": [
+    [
+     "a",
+     "ord",
+     "No, or n < 30"
+    ]
+   ],
+   "root": {
+    "t": "Relationship",
+    "k": "root",
+    "c": [
+     {
+      "t": "Level of measurement?",
+      "k": "ask",
+      "c": [
+       {
+        "t": "Scale",
+        "k": "kind",
+        "c": [
+         {
+          "t": "Linear and normal expected?",
+          "hint": "You answer this before collecting data, from what you expect: a straight-line relationship between 2 roughly normal scores, with at least 30 respondents. If you expect a curve, outliers or a single rating item, plan Spearman's rho. Your answer only picks the planned test. When the responses arrive, surveyframe checks linearity, normality and outliers on the data. If a check fails, Spearman's rho is reported as the main result, with the check that failed, and Pearson's r is shown beside it.",
+          "k": "ask",
+          "key": "a",
+          "c": [
+           {
+            "t": "Pearson correlation",
+            "k": "run",
+            "id": "correlation_pearson",
+            "slug": "pearson-correlation",
+            "el": "Yes, n \u2265 30",
+            "c": [
+             {
+              "t": "Partial correlation",
+              "k": "run",
+              "id": "partial_correlation",
+              "slug": "partial-correlation",
+              "el": "controlling"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "Ordinal",
+        "k": "kind",
+        "skip": 1,
+        "key": "ord",
+        "c": [
+         {
+          "t": "Spearman correlation",
+          "k": "run",
+          "id": "correlation_spearman",
+          "slug": "spearman-correlation",
+          "c": [
+           {
+            "t": "Kendall's tau",
+            "k": "run",
+            "id": "correlation_kendall",
+            "slug": "kendalls-tau",
+            "el": "small n, ties"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "Nominal",
+        "k": "kind",
+        "skip": 1,
+        "c": [
+         {
+          "t": "Chi-squared",
+          "k": "run",
+          "id": "chi_square",
+          "slug": "chi-squared-test",
+          "c": [
+           {
+            "t": "Fisher's exact",
+            "k": "run",
+            "id": "fisher_exact",
+            "slug": "fishers-exact-test",
+            "el": "expected < 5"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "prediction",
+   "title": "Predict an outcome",
+   "desc": "One outcome: its level of measurement picks the regression model. A third variable that changes an effect is a moderator; one that carries it is a mediator.",
+   "links": [],
+   "root": {
+    "t": "Prediction",
+    "k": "root",
+    "c": [
+     {
+      "t": "1 outcome",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Level of measurement?",
+        "k": "ask",
+        "c": [
+         {
+          "t": "Scale",
+          "k": "design",
+          "skip": 1,
+          "c": [
+           {
+            "t": "Linear regression",
+            "k": "run",
+            "id": "regression_linear",
+            "slug": "linear-regression"
+           }
+          ]
+         },
+         {
+          "t": "Binary",
+          "k": "design",
+          "c": [
+           {
+            "t": "Rare outcome or small n expected?",
+            "hint": "You answer this before collecting data. Plan Firth's regression when you expect a rare outcome (fewer than about 10 cases per predictor in the smaller outcome group), a small sample, or a predictor that may separate the outcome completely. Your answer only picks the planned model. When the responses arrive, surveyframe checks for separation. If it finds it, Firth's regression is reported as the main result, with the reason, and the planned model is shown beside it.",
+            "k": "ask",
+            "c": [
+             {
+              "t": "Binary logistic",
+              "k": "run",
+              "id": "regression_logistic_binary",
+              "slug": "binary-logistic-regression",
+              "el": "No"
+             },
+             {
+              "t": "Firth logistic",
+              "k": "run",
+              "id": "firth_logistic",
+              "slug": "firth-logistic-regression",
+              "el": "Yes"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "t": "Ordinal",
+          "k": "design",
+          "skip": 1,
+          "c": [
+           {
+            "t": "Ordinal logistic",
+            "k": "run",
+            "id": "regression_logistic_ordinal",
+            "slug": "ordinal-logistic-regression"
+           }
+          ]
+         },
+         {
+          "t": "Nominal",
+          "k": "design",
+          "skip": 1,
+          "c": [
+           {
+            "t": "Multinomial logistic",
+            "k": "run",
+            "id": "regression_logistic_multinomial",
+            "slug": "multinomial-logistic-regression"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Third variable",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Moderator",
+        "k": "design",
+        "skip": 1,
+        "c": [
+         {
+          "t": "Moderation",
+          "k": "run",
+          "id": "moderation",
+          "slug": "moderation-analysis"
+         }
+        ]
+       },
+       {
+        "t": "Mediator",
+        "k": "design",
+        "skip": 1,
+        "c": [
+         {
+          "t": "Mediation",
+          "k": "run",
+          "id": "mediation",
+          "slug": "mediation-analysis"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "measurement",
+   "title": "Measure a construct",
+   "desc": "Internal consistency with alpha, omega and item diagnostics. An exploratory structure goes to the sampling adequacy check, then exploratory factor analysis. A confirmatory structure goes to CFA, CB-SEM or PLS-SEM syntax.",
+   "links": [],
+   "root": {
+    "t": "Measurement",
+    "k": "root",
+    "c": [
+     {
+      "t": "Internal consistency",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Cronbach's alpha",
+        "k": "run",
+        "id": "reliability_alpha",
+        "slug": "cronbachs-alpha"
+       },
+       {
+        "t": "McDonald's omega",
+        "k": "run",
+        "id": "reliability_omega",
+        "slug": "mcdonalds-omega"
+       },
+       {
+        "t": "Item diagnostics",
+        "k": "run",
+        "id": "item_diagnostics",
+        "slug": "item-analysis"
+       }
+      ]
+     },
+     {
+      "t": "Exploratory",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Sampling adequacy (KMO, Bartlett)",
+        "k": "run",
+        "id": "efa_readiness",
+        "slug": "kmo-and-bartletts-test",
+        "c": [
+         {
+          "t": "Exploratory factor analysis",
+          "k": "run",
+          "id": "efa_solution",
+          "slug": "exploratory-factor-analysis",
+          "el": "then"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Confirmatory",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Structural paths?",
+        "k": "ask",
+        "c": [
+         {
+          "t": "CFA syntax",
+          "k": "run",
+          "id": "cfa_lavaan_syntax",
+          "slug": "confirmatory-factor-analysis",
+          "el": "No"
+         },
+         {
+          "t": "CB-SEM syntax",
+          "k": "run",
+          "id": "sem_lavaan_syntax",
+          "slug": "structural-equation-modelling",
+          "el": "Yes"
+         },
+         {
+          "t": "PLS-SEM syntax",
+          "k": "run",
+          "id": "seminr_syntax",
+          "slug": "pls-sem",
+          "el": "Yes, predictive"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "describe",
+   "title": "Descriptive statistics",
+   "desc": "Univariate: nominal or ordinal variables go to a frequency table, scale variables to descriptives. A multi-item scale goes to scale descriptives, 2 nominal variables to a cross-tab, and data screening to missing values and the quality report.",
+   "links": [],
+   "root": {
+    "t": "Descriptive statistics",
+    "k": "root",
+    "c": [
+     {
+      "t": "Univariate",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Nominal or ordinal",
+        "k": "design",
+        "c": [
+         {
+          "t": "Frequency table",
+          "k": "run",
+          "id": "frequency",
+          "slug": "frequency-table"
+         }
+        ]
+       },
+       {
+        "t": "Scale",
+        "k": "design",
+        "c": [
+         {
+          "t": "Descriptives",
+          "k": "run",
+          "id": "descriptives",
+          "slug": "descriptive-statistics"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Multi-item scale",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Scale descriptives",
+        "k": "run",
+        "id": "scale_descriptives",
+        "slug": "scale-descriptives"
+       }
+      ]
+     },
+     {
+      "t": "Bivariate nominal",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Cross-tab",
+        "k": "run",
+        "id": "crosstab",
+        "slug": "cross-tabulation"
+       }
+      ]
+     },
+     {
+      "t": "Data screening",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Missing values",
+        "k": "run",
+        "id": "missing_data",
+        "slug": "missing-data-analysis"
+       },
+       {
+        "t": "Quality report",
+        "k": "run",
+        "id": "quality",
+        "slug": "data-quality-checks"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "weights",
+   "title": "Weight the criteria",
+   "desc": "Pairwise comparison of criteria goes to AHP, or to ANP when the criteria are interdependent. Causal relations among criteria go to DEMATEL.",
+   "links": [],
+   "root": {
+    "t": "Weight the criteria",
+    "k": "root",
+    "c": [
+     {
+      "t": "Pairwise comparison",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Criteria interdependent?",
+        "k": "ask",
+        "c": [
+         {
+          "t": "AHP",
+          "k": "run",
+          "id": "ahp",
+          "slug": "analytic-hierarchy-process",
+          "el": "No"
+         },
+         {
+          "t": "ANP",
+          "k": "run",
+          "id": "anp",
+          "slug": "analytic-network-process",
+          "el": "Yes"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Causal relations among criteria",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "DEMATEL",
+        "k": "run",
+        "id": "dematel",
+        "slug": "dematel"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "rank",
+   "title": "Rank the alternatives",
+   "desc": "Compensatory methods: weighted scoring (SMART, WASPAS), distance to a reference (TOPSIS, VIKOR) or a ratio system (MOORA). Non-compensatory outranking: PROMETHEE II for a complete ranking, ELECTRE I for a kernel.",
+   "geom": {
+    "BW": 112,
+    "COL": 120
+   },
+   "links": [],
+   "root": {
+    "t": "Rank the alternatives",
+    "k": "root",
+    "c": [
+     {
+      "t": "Compensatory",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Aggregation?",
+        "k": "ask",
+        "c": [
+         {
+          "t": "Weighted scoring",
+          "k": "design",
+          "c": [
+           {
+            "t": "SMART",
+            "k": "run",
+            "id": "smart",
+            "slug": "smart-method",
+            "el": "additive"
+           },
+           {
+            "t": "WASPAS",
+            "k": "run",
+            "id": "waspas",
+            "slug": "waspas",
+            "el": "sum, product"
+           }
+          ]
+         },
+         {
+          "t": "Distance to reference",
+          "k": "design",
+          "c": [
+           {
+            "t": "TOPSIS",
+            "k": "run",
+            "id": "topsis",
+            "slug": "topsis",
+            "el": "ideal"
+           },
+           {
+            "t": "VIKOR",
+            "k": "run",
+            "id": "vikor",
+            "slug": "vikor",
+            "el": "compromise"
+           }
+          ]
+         },
+         {
+          "t": "Ratio system",
+          "k": "design",
+          "c": [
+           {
+            "t": "MOORA",
+            "k": "run",
+            "id": "moora",
+            "slug": "moora"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Outranking (non-compensatory)",
+      "k": "kind",
+      "skip": 2,
+      "c": [
+       {
+        "t": "PROMETHEE II",
+        "k": "run",
+        "id": "promethee",
+        "slug": "promethee-ii",
+        "el": "complete"
+       },
+       {
+        "t": "ELECTRE I",
+        "k": "run",
+        "id": "electre",
+        "slug": "electre-i",
+        "el": "kernel"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "text",
+   "title": "Text analysis",
+   "desc": "Word frequency, concordance (keyword in context), collocation with its network, sentiment, topic modelling (LDA, or STM with document covariates) and the document-feature matrix.",
+   "links": [],
+   "root": {
+    "t": "Text analysis",
+    "k": "root",
+    "c": [
+     {
+      "t": "Word frequency",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Term frequency",
+        "k": "run",
+        "id": "term_freq",
+        "slug": "term-frequency"
+       },
+       {
+        "t": "N-gram frequency",
+        "k": "run",
+        "id": "ngram_freq",
+        "slug": "n-gram-frequency"
+       }
+      ]
+     },
+     {
+      "t": "Concordance (KWIC)",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Keyword in context",
+        "k": "run",
+        "id": "term_context",
+        "slug": "keyword-in-context"
+       }
+      ]
+     },
+     {
+      "t": "Collocation",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Co-occurrence",
+        "k": "run",
+        "id": "co_occurrence",
+        "slug": "word-co-occurrence",
+        "c": [
+         {
+          "t": "Co-occurrence network",
+          "k": "run",
+          "id": "co_occurrence_network",
+          "slug": "co-occurrence-network",
+          "el": "as a network"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Sentiment",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Sentiment analysis",
+        "k": "run",
+        "id": "tidy_sentiment",
+        "slug": "sentiment-analysis"
+       }
+      ]
+     },
+     {
+      "t": "Topic modelling",
+      "k": "kind",
+      "c": [
+       {
+        "t": "Document covariates?",
+        "k": "ask",
+        "c": [
+         {
+          "t": "Topic model (LDA)",
+          "k": "run",
+          "id": "topic_model_lda",
+          "slug": "lda-topic-model",
+          "el": "No"
+         },
+         {
+          "t": "Topic model (STM)",
+          "k": "run",
+          "id": "stm_topics",
+          "slug": "structural-topic-model",
+          "el": "Yes"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Text representation",
+      "k": "kind",
+      "skip": 1,
+      "c": [
+       {
+        "t": "Document-feature matrix",
+        "k": "run",
+        "id": "quanteda_dfm",
+        "slug": "document-feature-matrix"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

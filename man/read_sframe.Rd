@@ -4,37 +4,87 @@
 \alias{read_sframe}
 \title{Read an instrument from a .sframe file}
 \usage{
-read_sframe(path, validate = TRUE)
+read_sframe(path = NULL, validate = TRUE, text = NULL, verify = TRUE)
 }
 \arguments{
-\item{path}{Character. The path to a \code{.sframe} file.}
+\item{path}{Character. The path to a \code{.sframe} file. Leave it \code{NULL} and
+give \code{text} to read JSON text held in memory.}
 
 \item{validate}{Logical. Whether to validate the loaded instrument with
 \code{\link[=validate_sframe]{validate_sframe()}}. Defaults to \code{TRUE}. This controls structural
-validation only. The integrity hash is verified either way.}
+validation only. \code{verify} controls the integrity hash.}
+
+\item{text}{Character. The \code{.sframe} JSON itself, for example the JSON text a
+host keeps in a database, read directly from memory. One string, or
+lines to be joined.}
+
+\item{verify}{Logical. Whether to refuse content whose hash is missing or
+differs. Defaults to \code{TRUE}. With \code{FALSE}, such content is read
+with a warning of class \code{sframe_unverified_warning} and the instrument is
+marked unverified (see the Unverified reads section).}
 }
 \value{
 An \code{sframe} object.
 }
 \description{
-Reads a \code{.sframe} JSON file and reconstructs an \code{sframe} instrument object.
-The SHA-256 integrity hash is always verified, and a file whose content does
-not match its hash is refused. The hash covers a canonical form of the
+Reads a \code{.sframe} JSON file, or the same JSON held as text, and
+reconstructs an \code{sframe} instrument object. The SHA-256 integrity hash is
+verified by default, and content must match its hash. The hash covers a canonical form of the
 content, so it detects a change to the content of a written file, and it
 ignores whitespace and key order. It is unsigned, so anyone who edits a file
 can also recompute it.
 }
 \details{
+The hash's \code{canonical} field names the form it was taken in. A file naming
+\code{"rfc8785"} is checked in RFC 8785 alone. A file with an empty form was written
+before the field existed: it is checked in RFC 8785 and then in the forms
+surveyframe used before 0.4.3, and any match is accepted with a message of
+class \code{sframe_locale_order_hash} asking you to save it again. A file naming
+any other form is refused, since it needs a newer surveyframe.
+
 The instrument remembers the content and amendment log it was read with, so
-\code{\link[=write_sframe]{write_sframe()}} can refuse an undisclosed revision.
+\code{\link[=write_sframe]{write_sframe()}} can refuse a change that was not recorded as an amendment.
 }
+\section{Unverified reads}{
+
+\code{verify = FALSE} lets a host preserve every field in JSON text whose
+integrity it has not established. The result
+carries the attribute \code{sframe_verified}, \code{FALSE} (it is \code{TRUE} on every
+verified read), and \code{print()} says so. \code{\link[=write_sframe]{write_sframe()}} refuses to write an
+unverified instrument unless \code{new_instrument = TRUE} declares it new, since
+its content lacks a link to a state someone wrote. That holds with the
+amendment log it was read with too, since the log was read unchecked: a
+sign-off, a tier or a timestamp edited as text would otherwise be written
+back and read verified. A new instrument starts a new log, so clear the old
+one first with \code{instrument$amendments <- list()}. No amendment can start
+from it: \code{\link[=amend_sframe]{amend_sframe()}} refuses it.
+}
+
 \examples{
 instr <- read_sframe(
-  system.file("extdata", "tourism_services_demo.sframe",
+  system.file("extdata", "demos", "two_group.sframe",
               package = "surveyframe")
 )
 print(instr)
 }
 \seealso{
 \code{\link[=write_sframe]{write_sframe()}}, \code{\link[=validate_sframe]{validate_sframe()}}
+
+Other Design functions:
+\code{\link[=as_sframe]{as_sframe()}},
+\code{\link[=launch_builder]{launch_builder()}},
+\code{\link[=sframe_attention_check]{sframe_attention_check()}},
+\code{\link[=sframe_author]{sframe_author()}},
+\code{\link[=sframe_branch]{sframe_branch()}},
+\code{\link[=sframe_choice_set]{sframe_choice_set()}},
+\code{\link[=sframe_conjoint_design]{sframe_conjoint_design()}},
+\code{\link[=sframe_get_study]{sframe_get_study()}},
+\code{\link[=sframe_instrument]{sframe_instrument()}},
+\code{\link[=sframe_item]{sframe_item()}},
+\code{\link[=sframe_sampling_methods]{sframe_sampling_methods()}},
+\code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link{sframe_validation}},
+\code{\link[=validate_sframe]{validate_sframe()}},
+\code{\link[=write_sframe]{write_sframe()}}
 }
+\concept{Design functions}

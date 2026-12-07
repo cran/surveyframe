@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "cf0b7acfce9040c87066c65a63d3e7340f26d90e523863f109ddfc39ceb8eeba"
+    "value": "69013abf4e7c65c6f625f8cef01124334ee75c03d1a33c5cade4665e7208ef95",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Was the event well organised?",
     "version": "1.0.0",
-    "description": "One 4-item scale, and what reliability analysis says about it.",
-    "authors": null,
+    "description": "A thesis questionnaire measuring how well organised attendees found an event, on a 4-item Likert scale with 1 reverse-worded item.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:40Z"
@@ -31,6 +32,14 @@
       "required": false,
       "choice_set": "agree5",
       "scale_id": "organisation",
+      "reverse": false
+    },
+    {
+      "id": "attention",
+      "label": "To show you are reading each statement, please choose Disagree.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "agree5",
       "reverse": false
     },
     {
@@ -72,7 +81,17 @@
     }
   ],
   "branching": [],
-  "checks": [],
+  "checks": [
+    {
+      "id": "read_check",
+      "item_id": "attention",
+      "type": "instructional",
+      "pass_values": 2,
+      "fail_action": "flag",
+      "label": "Instructed answer: Disagree",
+      "notes": null
+    }
+  ],
   "analysis_plan": [
     {
       "id": "RQ1",
@@ -80,6 +99,7 @@
       "family": "descriptive",
       "method": "scale_descriptives",
       "roles": [],
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -95,8 +115,9 @@
       "family": "reliability",
       "method": "reliability_alpha",
       "roles": [],
+      "objective": "O2",
+      "decision_rule": "Treat the scale as reliable when Cronbach's alpha is .70 or above.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -106,12 +127,13 @@
     },
     {
       "id": "RQ3",
-      "research_question": "Same question, omega rather than alpha.",
+      "research_question": "Is the scale internally consistent according to omega?",
       "family": "reliability",
       "method": "reliability_omega",
       "roles": [],
+      "objective": "O2",
+      "decision_rule": "Treat the scale as reliable when omega is .70 or above.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -125,16 +147,77 @@
       "family": "reliability",
       "method": "item_diagnostics",
       "roles": [],
+      "objective": "O2",
+      "decision_rule": "Review any item whose corrected item-total correlation is below .30.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
       "test": "item_diagnostics",
       "interpretation": "",
       "citations": []
+    },
+    {
+      "id": "RQ5",
+      "research_question": "Which respondents does the plan exclude, and why?",
+      "family": "data_quality",
+      "method": "quality",
+      "roles": [],
+      "options": {
+        "speed_ratio": 0.3333333333333333,
+        "exclude": [
+          "speed",
+          "straightline",
+          "missing",
+          "duplicate"
+        ]
+      },
+      "objective": "O3",
+      "decision_rule": "Exclude a respondent who took less than a third of the median time, gave the same answer to every item of a scale or grid of 4 or more items, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own.",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "quality",
+      "interpretation": "",
+      "citations": []
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Was the event well organised?",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "A student's thesis needs a short scale of perceived event organisation, and the scale must hold together before its score is used.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe how organised the event felt to attendees."
+      },
+      {
+        "id": "O2",
+        "text": "Check that the organisation scale is reliable."
+      },
+      {
+        "id": "O3",
+        "text": "Screen the answers for speeding, straight-lining, missing answers and repeated submissions, and set aside those the plan excludes."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of a regional conference",
+      "method": "convenience",
+      "planned_n": 80
+    },
+    "preregistration": {
+      "exclusion_rules": "Exclude a respondent who took less than a third of the median time, gave the same answer to every item of a scale or grid of 4 or more items, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own."
+    }
+  }
 }

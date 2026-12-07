@@ -4,13 +4,13 @@
 # the pre-declared decision rule, never written into the instrument.
 
 interp_fixture <- function() {
-  cs <- sf_choices("ag5", 1:5,
+  cs <- sframe_choice_set("ag5", 1:5,
     c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"))
-  i1 <- sf_item("sat_1", "The service was fast.", type = "likert",
+  i1 <- sframe_item("sat_1", "The service was fast.", type = "likert",
                 choice_set = "ag5", required = TRUE)
-  i2 <- sf_item("sat_2", "The service was friendly.", type = "likert",
+  i2 <- sframe_item("sat_2", "The service was friendly.", type = "likert",
                 choice_set = "ag5", required = TRUE)
-  instr <- sf_instrument("Interpretation check",
+  instr <- sframe_instrument("Interpretation check",
     components = list(cs, i1, i2),
     analysis_plan = list(
       list(id = "rq_fast", research_question = "How fast was the service?",
@@ -62,31 +62,34 @@ test_that("fallback report pairs the override with the planned decision rule", {
   friendly <- rq_chunk(html, "RQ 2: How friendly")
   expect_match(friendly, "Planned decision rule:")
   expect_match(friendly, "modal response for friendliness")
-  expect_match(friendly, "Interpretation:")
+  expect_no_match(friendly, "Interpretation (written after the results)", fixed = TRUE)
   expect_match(friendly, "above the rule threshold")
 
   fast <- rq_chunk(html, "RQ 1: How fast")
-  expect_no_match(fast, "Planned decision rule:")
-  expect_no_match(fast, "Interpretation:")
+  # The decision rule is declared before the data, so it prints with
+  # or without a written interpretation.
+  expect_match(fast, "Planned decision rule:")
+  expect_no_match(fast, "Interpretation")
 })
 
-test_that("NULL interpretations leaves the report unchanged", {
+test_that("NULL interpretations prints the decision rules and no interpretation", {
   fx <- interp_fixture()
   html <- render_fallback(fx$instr, fx$dat)
-  expect_no_match(html, "Planned decision rule:")
-  expect_no_match(html, "Interpretation:")
+  expect_match(html, "Planned decision rule:")
+  expect_no_match(html, "Interpretation (written", fixed = TRUE)
 })
 
-test_that("codebook-only report also renders the override", {
+test_that("a report with no data is the plan: decision rules, and no interpretation", {
+  # With no data render_report() writes the pre-analysis plan.
+  # An interpretation is written after the results, so the plan prints each
+  # block's decision rule and leaves interpretations to the results report.
   fx <- interp_fixture()
   html <- render_fallback(fx$instr,
     interpretations = list(rq_fast = "Speed was pre-drafted before data collection."))
   fast <- rq_chunk(html, "RQ 1: How fast")
   expect_match(fast, "Planned decision rule:")
-  expect_match(fast, "Interpretation:")
-  expect_match(fast, "pre-drafted before data collection")
-  friendly <- rq_chunk(html, "RQ 2: How friendly")
-  expect_no_match(friendly, "Interpretation:")
+  expect_no_match(fast, "Interpretation")
+  expect_no_match(html, "pre-drafted before data collection", fixed = TRUE)
 })
 
 test_that("block-id keying survives a plan reorder", {
@@ -99,7 +102,7 @@ test_that("block-id keying survives a plan reorder", {
   friendly <- rq_chunk(html, "RQ 1: How friendly")
   expect_match(friendly, "Friendliness override after reorder")
   fast <- rq_chunk(html, "RQ 2: How fast")
-  expect_no_match(fast, "Interpretation:")
+  expect_no_match(fast, "Interpretation")
 })
 
 test_that("render_results shows the override in place of the prompt fallback", {
@@ -137,6 +140,7 @@ test_that("interpretations are cleaned and validated", {
 
 test_that("the Quarto template renders the override", {
   skip_on_cran()
+  skip_if_not_slow()
   skip_if(!nzchar(Sys.which("quarto")), "Quarto is not installed")
   fx <- interp_fixture()
   out <- tempfile(fileext = ".html")

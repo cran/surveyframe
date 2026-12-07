@@ -37,7 +37,9 @@ sframe_check_decision_input <- function(x, weights, criteria_types) {
   weights <- suppressWarnings(as.numeric(weights))
   if (length(weights) != ncol(x)) {
     return(list(error = sprintf(
-      "There are %d weight(s) for %d criteria.", length(weights), ncol(x)
+      "There %s %s for %s.", sframe_plural(length(weights), "is", "are"),
+      sframe_count_noun(length(weights), "weight"),
+      sframe_count_noun(ncol(x), "criterion", "criteria")
     )))
   }
   if (anyNA(weights) || any(weights < 0)) {
@@ -57,8 +59,9 @@ sframe_check_decision_input <- function(x, weights, criteria_types) {
   criteria_types <- as.character(criteria_types)
   if (length(criteria_types) != ncol(x)) {
     return(list(error = sprintf(
-      "There are %d criterion type(s) for %d criteria.",
-      length(criteria_types), ncol(x)
+      "There %s %s for %s.", sframe_plural(length(criteria_types), "is", "are"),
+      sframe_count_noun(length(criteria_types), "criterion type"),
+      sframe_count_noun(ncol(x), "criterion", "criteria")
     )))
   }
   bad <- setdiff(unique(criteria_types), c("benefit", "cost"))
@@ -70,6 +73,40 @@ sframe_check_decision_input <- function(x, weights, criteria_types) {
   }
   list(matrix = x, weights = weights, criteria_types = criteria_types,
        note = note)
+}
+
+# Words joined as a sentence lists them: "A", "A and B", "A, B and C".
+sframe_and_list <- function(x) {
+  x <- as.character(x)
+  if (length(x) < 2) return(x)
+  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+}
+
+# The subject of a "carried the highest weight" clause: "'Price' carried",
+# or "'Price' and 'Location' each carried" when weights tie at the top.
+sframe_top_names <- function(names, weights) {
+  top <- which(abs(weights - max(weights)) < 1e-12)
+  shown <- sframe_decision_names(names[top])
+  if (length(top) == 1) paste(shown, "carried") else paste(sframe_and_list(shown), "each carried")
+}
+
+# The first-place clause of a ranking method's result line. Alternatives
+# that share rank 1 are all named, as the table shows them, where the line
+# named only the first of them: "A ranked first with a closeness coefficient
+# of 0.701", or "A and B tied for first, each with a closeness coefficient of
+# 0.701".
+sframe_first_place_text <- function(alternatives, ranks, values, measure) {
+  top <- which(ranks == min(ranks))
+  # Every MCDA score reported this way cannot exceed 1, so it has no
+  # leading zero, as in its table.
+  value <- sframe_decision_num(values[top[1]])
+  shown <- sframe_decision_names(alternatives[top])
+  if (length(top) == 1) {
+    sprintf("%s ranked first with %s of %s", shown, measure, value)
+  } else {
+    sprintf("%s tied for first, each with %s of %s",
+            sframe_and_list(shown), measure, value)
+  }
 }
 
 # Bounds for the tuning values the ranking methods read. Returns an error
@@ -92,6 +129,14 @@ sframe_check_decision_tuning <- function(method, options, n_criteria) {
         return(sprintf("ELECTRE's %s must be a single number from 0 to 1.", key))
       }
     }
+    sc <- options[["discordance_scale"]]
+    if (!is.null(sc) && !(is.character(sc) && length(sc) == 1 && sc %in% c("range", "scale"))) {
+      return("ELECTRE's discordance_scale must be \"range\" or \"scale\".")
+    }
+    if (!is.null(options[["scale_extent"]])) {
+      problem <- sframe_check_scale_extent(options[["scale_extent"]], n_criteria)
+      if (!is.null(problem)) return(problem)
+    }
   }
   if (identical(method, "promethee")) {
     fn <- options[["preference_function"]] %||% "usual"
@@ -99,6 +144,8 @@ sframe_check_decision_tuning <- function(method, options, n_criteria) {
       return(sprintf("PROMETHEE's preference_function must be usual, linear or level, not '%s'.", fn))
     }
     thr <- options[["thresholds"]]
+    missing_thr <- sframe_promethee_threshold_problem(fn, thr, n_criteria)
+    if (!is.null(missing_thr)) return(missing_thr)
     if (!is.null(thr)) {
       if (!is.list(thr) || length(thr) != n_criteria) {
         return(sprintf("PROMETHEE needs one threshold set per criterion, %d in all.", n_criteria))
@@ -190,9 +237,10 @@ sframe_resolve_decision_inputs <- function(data, roles, options, instrument,
     out$matrix <- rated$matrix
     out$matrix_source <- "collected"
     out$rated <- rated
+    out$performance_items <- performance_items
     out$notes <- c(out$notes, sprintf(
-      "The performance matrix is the respondent %s of %d rated item(s).",
-      rated$statistic, length(performance_items)
+      "The performance matrix is the respondent %s of %s.",
+      rated$statistic, sframe_count_noun(length(performance_items), "rated item")
     ))
   }
   criteria <- colnames(out$matrix)
@@ -217,9 +265,11 @@ sframe_resolve_decision_inputs <- function(data, roles, options, instrument,
     )
     if (length(collected$weights) != ncol(out$matrix)) {
       return(list(error = sprintf(
-        paste0("Item '%s' weights %d criterion/criteria but the performance ",
-               "matrix has %d column(s)."),
-        weights_item[1], length(collected$weights), ncol(out$matrix)
+        paste0("Item '%s' weights %s but the performance ",
+               "matrix has %s."),
+        weights_item[1],
+        sframe_count_noun(length(collected$weights), "criterion", "criteria"),
+        sframe_count_noun(ncol(out$matrix), "column")
       )))
     }
     # Weights follow the matrix by criterion name. A matrix supplied with no
@@ -228,18 +278,25 @@ sframe_resolve_decision_inputs <- function(data, roles, options, instrument,
       colnames(out$matrix) <- names(collected$weights)
       criteria <- colnames(out$matrix)
       out$notes <- c(out$notes, sprintf(
-        "The supplied matrix names no criteria, so its columns take item '%s' criteria in order.",
-        weights_item[1]))
+        "The supplied matrix names no criteria, so its columns take the criteria of %s in order.",
+        sframe_question_text(instrument, weights_item[1])))
     } else if (setequal(names(collected$weights), criteria)) {
       # aligned by name below
     } else if (identical(out$matrix_source, "collected")) {
       # Rated items are declared one per criterion in criterion order, and
       # their ids need not match the weight item's criterion names. They pair
       # in declared order, and every pairing is written into the notes.
+      # Named by wording, as a reader of the report knows them.
+      rated_text <- vapply(criteria, function(i)
+        sub("^the question ", "", sframe_question_text(instrument, i)), "")
       out$notes <- c(out$notes, sprintf(
-        "The rated items pair with item '%s' criteria in declared order: %s.",
-        weights_item[1],
-        paste(paste(criteria, "with", names(collected$weights)), collapse = ", ")))
+        "The rated questions pair with the criteria of %s in declared order: %s.",
+        sframe_question_text(instrument, weights_item[1]),
+        paste(paste(rated_text, "with", sframe_decision_names(names(collected$weights))),
+              collapse = ", ")))
+      # The criteria keep the weight question's names, which the report
+      # shows: a rated question's id is internal.
+      out$criterion_labels <- stats::setNames(names(collected$weights), criteria)
       names(collected$weights) <- criteria
     } else {
       return(list(error = sprintf(
@@ -251,8 +308,9 @@ sframe_resolve_decision_inputs <- function(data, roles, options, instrument,
     out$weights_source <- "collected"
     out$collected_weights <- collected
     out$notes <- c(out$notes, sprintf(
-      "Weights come from %d respondent(s) via item '%s'%s.",
-      collected$n_respondents, collected$item_id,
+      "Weights come from %s to %s%s.",
+      sframe_count_noun(collected$n_respondents, "respondent"),
+      sframe_question_text(instrument, collected$item_id),
       if (collected$n_dropped > 0) {
         sprintf(", with %d dropped as incomplete or inconsistent",
                 collected$n_dropped)
@@ -285,6 +343,12 @@ sframe_resolve_decision_inputs <- function(data, roles, options, instrument,
   }
   out$alternatives <- rownames(out$matrix)
   out$criteria <- criteria
+  # Each criterion as the report names it: the weight question's name where
+  # the rated questions paired with it, otherwise the criterion itself.
+  out$criterion_labels <- unname(out$criterion_labels[criteria] %||% criteria)
+  if (length(out$criterion_labels) != length(criteria) || anyNA(out$criterion_labels)) {
+    out$criterion_labels <- criteria
+  }
   out$options <- options
   out
 }
@@ -309,21 +373,31 @@ sframe_run_topsis <- function(data, roles, options, instrument) {
 
   alternatives <- resolved$alternatives
   order_by_rank <- order(fit$ranks)
+  # The separations and the closeness coefficient they give, at full
+  # precision: the report formats them, and the chart plots the same values.
   table <- data.frame(
     Alternative = alternatives[order_by_rank],
-    Score       = round(as.numeric(fit$scores)[order_by_rank], 4),
+    `D+`        = as.numeric(fit$d_plus)[order_by_rank],
+    Dminus      = as.numeric(fit$d_minus)[order_by_rank],
+    `Closeness coefficient` = as.numeric(fit$scores)[order_by_rank],
     Rank        = as.integer(fit$ranks)[order_by_rank],
-    stringsAsFactors = FALSE
+    stringsAsFactors = FALSE, check.names = FALSE
   )
-  best <- alternatives[which.min(fit$ranks)]
+  names(table)[3] <- "D\u2212"
+  table <- sframe_decision_table(table, bounded = c("D+", "D\u2212", "Closeness coefficient"))
   notes <- c(resolved$notes, checked$note)
+  table_note <- sframe_decision_table_note(paste0(
+    "Each criterion was vector-normalised and weighted. D+ and D\u2212 are each ",
+    "alternative's Euclidean distances from the ideal and the anti-ideal alternative, ",
+    "and the closeness coefficient is D\u2212 / (D+ + D\u2212), higher is better ",
+    "(Hwang & Yoon, 1981)."), resolved, checked, instrument)
 
   list(
     test           = "topsis",
     apa            = sprintf(
-      paste0("TOPSIS ranked %d alternatives on %d criteria. %s ranked first ",
-             "with a closeness coefficient of %.3f."),
-      length(alternatives), ncol(checked$matrix), best, max(fit$scores)
+      "TOPSIS ranked %d alternatives on %d criteria. %s.",
+      length(alternatives), ncol(checked$matrix),
+      sframe_first_place_text(alternatives, fit$ranks, fit$scores, "a closeness coefficient")
     ),
     prompt         = paste0(
       "Report the full ranking, not the winner alone. Closeness ",
@@ -341,11 +415,15 @@ sframe_run_topsis <- function(data, roles, options, instrument) {
     weights        = checked$weights,
     weights_source = resolved$weights_source,
     matrix_source  = resolved$matrix_source,
+    criterion_labels = resolved$criterion_labels,
     separation_positive = fit$d_plus,
     separation_negative = fit$d_minus,
     ideal          = fit$ideal,
     anti_ideal     = fit$anti_ideal,
     consistency    = resolved$collected_weights$consistency,
+    table_note     = table_note,
+    figure_note    = sframe_decision_figure_note(resolved, instrument,
+      "Alternatives are ordered by rank, the first at the top."),
     notes          = notes[!vapply(notes, is.null, logical(1))]
   )
 }
@@ -366,14 +444,18 @@ sframe_run_topsis <- function(data, roles, options, instrument) {
 sframe_ahp_cr <- function(m) {
   n <- nrow(m)
   if (n > length(sframe_saaty_ri)) {
-    return(list(error = sprintf(
-      paste0("AHP's consistency ratio is only defined for up to %d ",
-             "criteria (Saaty's random index table stops there). This ",
-             "matrix compares %d."),
-      length(sframe_saaty_ri), n
-    )))
+    # The weights do not depend on the random index; only CR = CI / RI does.
+    # So past the table the weights stand and the ratio is NA with a note,
+    # as the aggregation path already reports it.
+    return(list(cr = NA_real_, error = NULL, note = sprintf(
+      paste0("The consistency ratio is not available for more than %d criteria. ",
+             "AHP should compare fewer than 10 elements, so that each priority ",
+             "stays above about 10 per cent (R. W. Saaty, 1987, p. 172), and the ",
+             "random index table ends at 10. This matrix compares %d, so the ",
+             "weights are reported without a ratio."),
+      length(sframe_saaty_ri), n)))
   }
-  list(cr = sframe_consistency_ratio(m), error = NULL)
+  list(cr = sframe_consistency_ratio(m), error = NULL, note = NULL)
 }
 
 # The AHP priority-vector computation: the principal eigenvector of a square
@@ -418,8 +500,10 @@ sframe_ahp_compute <- function(m) {
   eig <- sframe_principal_eigen(m)
   list(
     weights             = eig$weights,
-    lambda_max          = eig$lambda_max,
+    # At least n for a reciprocal matrix (see sframe_consistency_ratio()).
+    lambda_max          = max(nrow(m), eig$lambda_max),
     cr                  = cr_result$cr,
+    cr_note             = cr_result$note,
     consistency_warning = !is.na(cr_result$cr) && cr_result$cr >= 0.10
   )
 }
@@ -467,8 +551,8 @@ sframe_resolve_pairwise_matrix <- function(data, roles, options, instrument,
     if (nrow(raw) != ncol(raw)) {
       return(list(error = sprintf(
         paste0("%s needs a square pairwise judgement matrix, but ",
-               "`options$matrix` has %d row(s) and %d column(s)."),
-        method, nrow(raw), ncol(raw)
+               "`options$matrix` has %s and %s."),
+        method, sframe_count_noun(nrow(raw), "row"), sframe_count_noun(ncol(raw), "column")
       )))
     }
     if (anyNA(raw)) {
@@ -480,9 +564,10 @@ sframe_resolve_pairwise_matrix <- function(data, roles, options, instrument,
                              paste0("C", seq_len(nrow(raw))))
     if (length(criteria) != nrow(raw)) {
       return(list(error = sprintf(
-        paste0("`options$criteria` names %d criterion/criteria but ",
-               "`options$matrix` has %d row(s)."),
-        length(criteria), nrow(raw)
+        paste0("`options$criteria` names %s but ",
+               "`options$matrix` has %s."),
+        sframe_count_noun(length(criteria), "criterion", "criteria"),
+        sframe_count_noun(nrow(raw), "row")
       )))
     }
     dimnames(raw) <- list(criteria, criteria)
@@ -532,9 +617,12 @@ sframe_resolve_pairwise_matrix <- function(data, roles, options, instrument,
   out$matrix <- agg$matrix
   out$matrix_source <- "collected"
   out$aggregate <- agg
+  out$pairwise_item <- pairwise_item[1]
   out$notes <- c(out$notes, sprintf(
-    "Weights come from %d respondent judgement matrice(s) via item '%s'%s.",
-    agg$n_respondents, pairwise_item[1],
+    "Weights come from %s to %s%s.",
+    sframe_count_noun(agg$n_respondents, "respondent judgement matrix",
+                      "respondent judgement matrices"),
+    sframe_question_text(instrument, pairwise_item[1]),
     if (agg$n_dropped_consistency > 0) {
       sprintf(", with %d dropped for a consistency ratio at or above 0.10",
               agg$n_dropped_consistency)
@@ -562,13 +650,15 @@ sframe_run_ahp <- function(data, roles, options, instrument) {
   order_by_weight <- order(fit$weights, decreasing = TRUE)
   table <- data.frame(
     Criterion = criteria[order_by_weight],
-    Weight    = round(as.numeric(fit$weights)[order_by_weight], 4),
-    Rank      = seq_along(criteria),
+    Weight    = as.numeric(fit$weights)[order_by_weight],
+    Rank      = as.integer(rank(-fit$weights, ties.method = "min"))[order_by_weight],
     stringsAsFactors = FALSE
   )
-  best <- criteria[which.max(fit$weights)]
+  table <- sframe_decision_table(table, bounded = "Weight")
+  best <- sframe_top_names(criteria, fit$weights)
+  cons <- sframe_decision_consistency(resolved$matrix, resolved, instrument)
 
-  notes <- resolved$notes
+  notes <- c(resolved$notes, fit$cr_note)
   if (isTRUE(fit$consistency_warning)) {
     notes <- c(notes, sprintf(
       paste0("The pairwise judgements are inconsistent (CR = %.3f, at or ",
@@ -578,16 +668,29 @@ sframe_run_ahp <- function(data, roles, options, instrument) {
     ))
   }
 
+  table_note <- paste(c(
+    "Weights are the principal eigenvector of the judgement matrix, normalised to sum to 1.",
+    cons$note,
+    sframe_decision_kept_notes(setdiff(unlist(notes), c(fit$cr_note, unlist(resolved$notes))))),
+    collapse = " ")
+
   list(
     test                = "ahp",
-    apa                 = sprintf(
-      paste0("AHP derived priority weights for %d criteria from a pairwise ",
-             "judgement matrix. '%s' carried the highest weight (%.3f)%s."),
-      length(criteria), best, max(fit$weights),
-      if (isTRUE(fit$consistency_warning)) {
-        sprintf(", though the judgements' consistency ratio (%.3f) is at or ",
-                fit$cr)
-      } else ""
+    apa                 = paste0(sprintf(
+      paste0("AHP derived priority weights for %d criteria from %s. Of these, %s the ",
+             "highest weight (%s)%s."),
+      length(criteria), cons$aggregation %||% "a pairwise judgement matrix", best,
+      sframe_decision_num(max(fit$weights)),
+      if (is.na(fit$cr)) {
+        sprintf(", with the consistency ratio not available for more than %d criteria",
+                length(sframe_saaty_ri))
+      } else if (isTRUE(fit$consistency_warning)) {
+        sprintf(", though the judgements' consistency ratio (CR = %.3f, \u03bbmax = %.3f) is at or above 0.10",
+                fit$cr, fit$lambda_max)
+      } else sprintf(", with a consistency ratio of CR = %.3f (\u03bbmax = %.3f)", fit$cr, fit$lambda_max)),
+      if (!is.null(cons$above)) sprintf(" Of the %s, %s had a consistency ratio at or above 0.10.",
+        sframe_count_noun(cons$total, "respondent matrix", "respondent matrices"),
+        if (cons$above == 0) "none" else cons$above) else ""
     ),
     prompt              = paste0(
       "Report the full weight vector, not the top criterion alone, and ",
@@ -604,6 +707,14 @@ sframe_run_ahp <- function(data, roles, options, instrument) {
     cr                  = fit$cr,
     lambda_max          = fit$lambda_max,
     consistency_warning = fit$consistency_warning,
+    consistency         = resolved$aggregate$consistency,
+    n_respondents       = resolved$aggregate$n_respondents,
+    table_note          = table_note,
+    figure_note         = paste(c("Criteria are ordered by weight, the largest at the top.",
+                                  if (!is.null(cons$aggregation))
+                                    sprintf("The weights come from %s.", cons$aggregation)
+                                  else "The judgement matrix was declared in the analysis plan."),
+                                collapse = " "),
     notes               = notes[!vapply(notes, is.null, logical(1))]
   )
 }
@@ -737,20 +848,34 @@ sframe_run_anp <- function(data, roles, options, instrument) {
   criteria <- names(fit$weights)
   order_by_weight <- order(fit$weights, decreasing = TRUE)
   table <- data.frame(
-    Node   = criteria[order_by_weight],
-    Weight = round(as.numeric(fit$weights)[order_by_weight], 4),
-    Rank   = seq_along(criteria),
+    Criterion = criteria[order_by_weight],
+    Weight    = as.numeric(fit$weights)[order_by_weight],
+    Rank      = as.integer(rank(-fit$weights, ties.method = "min"))[order_by_weight],
     stringsAsFactors = FALSE
   )
-  best <- criteria[which.max(fit$weights)]
+  table <- sframe_decision_table(table, bounded = "Weight")
+  best <- sframe_top_names(criteria, fit$weights)
+  cons <- sframe_decision_consistency(resolved$matrix, resolved, instrument)
+  limit_text <- if (identical(fit$limit_method, "cesaro")) {
+    "the stationary vector of the periodic network (Saaty, 1996)"
+  } else sprintf("power iteration, after %s (Saaty, 1996)",
+                 sframe_count_noun(fit$iterations, "step"))
+  table_note <- paste(c(
+    sprintf(paste0("Weights are the limiting priorities of the column-normalised ",
+                   "supermatrix, reached by %s, and sum to 1."), limit_text),
+    cons$note),
+    collapse = " ")
 
   list(
     test          = "anp",
-    apa           = sprintf(
+    apa           = paste0(sprintf(
       paste0("ANP resolved the limiting priorities of a %d-node comparison ",
-             "network after %d power-iteration step(s). '%s' carried the ",
-             "highest limiting weight (%.3f)."),
-      length(criteria), fit$iterations, best, max(fit$weights)
+             "network after %s. Of the %d criteria, %s the ",
+             "highest limiting weight (%s)."),
+      length(criteria), sframe_count_noun(fit$iterations, "power-iteration step"),
+      length(criteria), best, sframe_decision_num(max(fit$weights))),
+      if (!is.na(cons$cr)) sprintf(" The comparison matrix had a consistency ratio of CR = %.3f (\u03bbmax = %.3f).",
+                                   cons$cr, cons$lambda_max) else ""
     ),
     prompt        = paste0(
       "Report the full limiting-priority vector, not the top node alone, ",
@@ -765,6 +890,14 @@ sframe_run_anp <- function(data, roles, options, instrument) {
     matrix_source = resolved$matrix_source,
     iterations    = fit$iterations,
     converged     = fit$converged,
+    cr            = cons$cr,
+    lambda_max    = cons$lambda_max,
+    table_note    = table_note,
+    figure_note   = paste(c("Criteria are ordered by limiting weight, the largest at the top.",
+                            if (!is.null(cons$aggregation))
+                              sprintf("The comparison matrix is %s.", cons$aggregation)
+                            else "The comparison matrix was declared in the analysis plan."),
+                          collapse = " "),
     notes         = resolved$notes[!vapply(resolved$notes, is.null, logical(1))]
   )
 }

@@ -370,42 +370,40 @@ companion to the study. The validity summary runs on the loadings the
 paper reported, which is all it needs.</p>
 <div id="reliability-from-the-instrument" class="section level2">
 <h2>Reliability from the instrument</h2>
-<p><code>reliability_report()</code> reads the scale definitions and
-reports Cronbach’s alpha and, with the optional <code>psych</code>
+<p><code>sframe_reliability_results()</code> reads the scale definitions
+and reports Cronbach’s alpha and, with the optional <code>psych</code>
 package, McDonald’s omega. The published study reported strong
 reliability for every construct. At the higher-order level the alpha and
 composite reliability were 0.828 and 0.883 for digital marketing
 effectiveness, 0.792 and 0.906 for service quality, 0.769 and 0.843 for
 sustainability quality, 0.897 and 0.936 for satisfaction, and 0.921 and
 0.950 for behavioural intention.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>demo      <span class="ot">&lt;-</span> <span class="fu">sframe_demo_data</span>()</span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>demo      <span class="ot">&lt;-</span> <span class="fu">sframe_demo</span>(<span class="st">&quot;tourism_services&quot;</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>instr     <span class="ot">&lt;-</span> demo<span class="sc">$</span>instrument</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>responses <span class="ot">&lt;-</span> demo<span class="sc">$</span>responses</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>rr <span class="ot">&lt;-</span> <span class="fu">reliability_report</span>(responses, instr, <span class="at">omega =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>rr <span class="ot">&lt;-</span> <span class="fu">sframe_reliability_results</span>(responses, instr, <span class="at">omega =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co"># as.data.frame() gives one row per scale, so no reaching into the object.</span></span>
 <span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>rr_df <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(rr)</span>
 <span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>rel_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">Scale   =</span> <span class="fu">paste0</span>(rr_df<span class="sc">$</span>label, <span class="st">&quot; (&quot;</span>, rr_df<span class="sc">$</span>scale_id, <span class="st">&quot;)&quot;</span>),</span>
 <span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">Items   =</span> rr_df<span class="sc">$</span>n_items,</span>
 <span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">N       =</span> rr_df<span class="sc">$</span>n,</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">Alpha   =</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rr_df<span class="sc">$</span>alpha),   <span class="st">&quot;n/a&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, rr_df<span class="sc">$</span>alpha)),</span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">Omega_h =</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rr_df<span class="sc">$</span>omega_h), <span class="st">&quot;n/a&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, rr_df<span class="sc">$</span>omega_h)),</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">Omega_t =</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rr_df<span class="sc">$</span>omega_t), <span class="st">&quot;n/a&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, rr_df<span class="sc">$</span>omega_t)),</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu">kable</span>(rel_df, <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>      <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Scale&quot;</span>, <span class="st">&quot;Items&quot;</span>, <span class="st">&quot;N&quot;</span>, <span class="st">&quot;Alpha&quot;</span>, <span class="st">&quot;Omega h&quot;</span>, <span class="st">&quot;Omega total&quot;</span>),</span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>      <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;c&quot;</span>, <span class="st">&quot;c&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>      <span class="at">caption =</span> <span class="st">&quot;Scale reliability statistics&quot;</span>)</span></code></pre></div>
-<table style="width:100%;">
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">Alpha =</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rr_df<span class="sc">$</span>alpha),   <span class="st">&quot;n/a&quot;</span>, <span class="fu">sub</span>(<span class="st">&quot;^0</span><span class="sc">\\</span><span class="st">.&quot;</span>, <span class="st">&quot;.&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, rr_df<span class="sc">$</span>alpha))),</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">Omega =</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(rr_df<span class="sc">$</span>omega_t), <span class="st">&quot;n/a&quot;</span>, <span class="fu">sub</span>(<span class="st">&quot;^0</span><span class="sc">\\</span><span class="st">.&quot;</span>, <span class="st">&quot;.&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, rr_df<span class="sc">$</span>omega_t))),</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">kable</span>(rel_df, <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>      <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Scale&quot;</span>, <span class="st">&quot;Items&quot;</span>, <span class="st">&quot;N&quot;</span>, <span class="st">&quot;Alpha&quot;</span>, <span class="st">&quot;Omega&quot;</span>),</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>      <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;c&quot;</span>, <span class="st">&quot;c&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>      <span class="at">caption =</span> <span class="st">&quot;Scale reliability statistics&quot;</span>)</span></code></pre></div>
+<table>
 <caption>Scale reliability statistics</caption>
 <colgroup>
-<col width="57%" />
-<col width="7%" />
-<col width="5%" />
+<col width="68%" />
+<col width="9%" />
 <col width="6%" />
-<col width="8%" />
-<col width="13%" />
+<col width="7%" />
+<col width="7%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -413,8 +411,7 @@ sustainability quality, 0.897 and 0.936 for satisfaction, and 0.921 and
 <th align="center">Items</th>
 <th align="center">N</th>
 <th align="right">Alpha</th>
-<th align="right">Omega h</th>
-<th align="right">Omega total</th>
+<th align="right">Omega</th>
 </tr>
 </thead>
 <tbody>
@@ -423,40 +420,35 @@ sustainability quality, 0.897 and 0.936 for satisfaction, and 0.921 and
 (digital_marketing)</td>
 <td align="center">3</td>
 <td align="center">120</td>
-<td align="right">0.84</td>
-<td align="right">0.84</td>
-<td align="right">0.84</td>
+<td align="right">.84</td>
+<td align="right">.84</td>
 </tr>
 <tr class="even">
 <td align="left">Service quality (service_quality)</td>
 <td align="center">3</td>
 <td align="center">120</td>
-<td align="right">0.84</td>
-<td align="right">0.84</td>
-<td align="right">0.84</td>
+<td align="right">.84</td>
+<td align="right">.84</td>
 </tr>
 <tr class="odd">
 <td align="left">Sustainability perception (sustainability)</td>
 <td align="center">2</td>
 <td align="center">120</td>
-<td align="right">0.77</td>
-<td align="right">n/a</td>
+<td align="right">.77</td>
 <td align="right">n/a</td>
 </tr>
 <tr class="even">
 <td align="left">Tourist satisfaction (satisfaction)</td>
 <td align="center">2</td>
 <td align="center">120</td>
-<td align="right">0.82</td>
-<td align="right">n/a</td>
+<td align="right">.82</td>
 <td align="right">n/a</td>
 </tr>
 <tr class="odd">
 <td align="left">Behavioural intention (behavioural_intention)</td>
 <td align="center">2</td>
 <td align="center">120</td>
-<td align="right">0.84</td>
-<td align="right">n/a</td>
+<td align="right">.84</td>
 <td align="right">n/a</td>
 </tr>
 </tbody>
@@ -467,26 +459,39 @@ sustainability quality, 0.897 and 0.936 for satisfaction, and 0.921 and
 <p>Item diagnostics identify sparse items, weak item-total
 relationships, and floor or ceiling effects. These are the item-level
 facts behind a retention decision.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>demo      <span class="ot">&lt;-</span> <span class="fu">sframe_demo_data</span>()</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>demo      <span class="ot">&lt;-</span> <span class="fu">sframe_demo</span>(<span class="st">&quot;tourism_services&quot;</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>instr     <span class="ot">&lt;-</span> demo<span class="sc">$</span>instrument</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>responses <span class="ot">&lt;-</span> demo<span class="sc">$</span>responses</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>items <span class="ot">&lt;-</span> <span class="fu">item_report</span>(responses, instr)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>items <span class="ot">&lt;-</span> <span class="fu">sframe_item_results</span>(responses, instr)</span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>first  <span class="ot">&lt;-</span> items[[<span class="dv">1</span>]]</span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">kable</span>(first<span class="sc">$</span>diagnostics, <span class="at">digits =</span> <span class="dv">2</span>,</span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>      <span class="at">caption =</span> <span class="fu">paste0</span>(<span class="st">&quot;Item diagnostics: &quot;</span>, first<span class="sc">$</span>label, <span class="st">&quot; (&quot;</span>, first<span class="sc">$</span>scale_id, <span class="st">&quot;)&quot;</span>))</span></code></pre></div>
 <table>
 <caption>Item diagnostics: Digital marketing effectiveness
 (digital_marketing)</caption>
+<colgroup>
+<col width="9%" />
+<col width="5%" />
+<col width="5%" />
+<col width="13%" />
+<col width="12%" />
+<col width="15%" />
+<col width="11%" />
+<col width="11%" />
+<col width="13%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th align="left">item_id</th>
 <th align="right">mean</th>
 <th align="right">sd</th>
 <th align="right">item_rest_r</th>
+<th align="right">floor_prop</th>
+<th align="right">ceiling_prop</th>
+<th align="right">n_missing</th>
 <th align="right">floor_pct</th>
 <th align="right">ceiling_pct</th>
-<th align="right">n_missing</th>
 </tr>
 </thead>
 <tbody>
@@ -498,6 +503,8 @@ facts behind a retention decision.</p>
 <td align="right">0.05</td>
 <td align="right">0.10</td>
 <td align="right">0</td>
+<td align="right">5.00</td>
+<td align="right">10.00</td>
 </tr>
 <tr class="even">
 <td align="left">dm_2</td>
@@ -507,6 +514,8 @@ facts behind a retention decision.</p>
 <td align="right">0.05</td>
 <td align="right">0.07</td>
 <td align="right">0</td>
+<td align="right">5.00</td>
+<td align="right">7.50</td>
 </tr>
 <tr class="odd">
 <td align="left">dm_3</td>
@@ -516,15 +525,18 @@ facts behind a retention decision.</p>
 <td align="right">0.06</td>
 <td align="right">0.08</td>
 <td align="right">0</td>
+<td align="right">5.83</td>
+<td align="right">8.33</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div id="efa-readiness" class="section level2">
 <h2>EFA readiness</h2>
-<p><code>efa_report()</code> reports the Kaiser-Meyer-Olkin measure and
-Bartlett’s test as a screening step before a confirmatory model.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">efa_report</span>(responses, instr)</span>
+<p><code>sframe_efa_readiness_results()</code> reports the
+Kaiser-Meyer-Olkin measure and Bartlett’s test as a screening step
+before a confirmatory model.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">sframe_efa_readiness_results</span>(responses, instr)</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; EFA Readiness Diagnostics</span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;   Items:          12</span></span>
@@ -538,11 +550,11 @@ Bartlett’s test as a screening step before a confirmatory model.</p>
 </div>
 <div id="convergent-validity-from-the-published-loadings" class="section level2">
 <h2>Convergent validity from the published loadings</h2>
-<p>This step runs on the loadings alone. <code>validity_report()</code>
-computes composite reliability and average variance extracted from
-standardised loadings. Feeding the outer loadings reported in the paper
-reproduces its convergent validity, which is a direct check of the
-measurement model.</p>
+<p>This step runs on the loadings alone.
+<code>sframe_validity_results()</code> computes composite reliability
+and average variance extracted from standardised loadings. Feeding the
+outer loadings reported in the paper reproduces its convergent validity,
+which is a direct check of the measurement model.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>published_loadings <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">DMRE =</span> <span class="fu">c</span>(<span class="at">dmre_1 =</span> .<span class="dv">815</span>, <span class="at">dmre_2 =</span> .<span class="dv">899</span>, <span class="at">dmre_3 =</span> .<span class="dv">668</span>, <span class="at">dmre_4 =</span> .<span class="dv">838</span>),</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">DMAU =</span> <span class="fu">c</span>(<span class="at">dmau_1 =</span> .<span class="dv">843</span>, <span class="at">dmau_2 =</span> .<span class="dv">915</span>, <span class="at">dmau_3 =</span> .<span class="dv">920</span>),</span>
@@ -555,7 +567,7 @@ measurement model.</p>
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="at">BI   =</span> <span class="fu">c</span>(<span class="at">bi_1 =</span> .<span class="dv">937</span>, <span class="at">bi_2 =</span> .<span class="dv">911</span>, <span class="at">bi_3 =</span> .<span class="dv">940</span>)</span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>)</span>
 <span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>validity <span class="ot">&lt;-</span> <span class="fu">validity_report</span>(published_loadings)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>validity <span class="ot">&lt;-</span> <span class="fu">sframe_validity_results</span>(published_loadings)</span>
 <span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="fu">kable</span>(<span class="fu">as.data.frame</span>(validity), <span class="at">digits =</span> <span class="dv">2</span>,</span>
 <span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>      <span class="at">caption =</span> <span class="st">&quot;Composite reliability and average variance extracted&quot;</span>)</span></code></pre></div>
 <table>
@@ -638,12 +650,12 @@ measurement model.</p>
 <p>The average variance extracted exceeds 0.5 for every construct, and
 the composite reliability exceeds 0.7, so each construct explains more
 than half the variance in its items. The sustainability construct sits
-lowest, in line with the two weaker items the paper flagged (DSUQ4 and
+lowest, in line with the 2 weaker items the paper flagged (DSUQ4 and
 DSUQ5).</p>
 </div>
 <div id="discriminant-validity" class="section level2">
 <h2>Discriminant validity</h2>
-<p>The study assessed discriminant validity in two ways. The
+<p>The study assessed discriminant validity in 2 ways. The
 Fornell-Larcker criterion compares the square root of a construct’s AVE
 with its correlations with the others. The square roots, 0.810 for
 digital marketing effectiveness, 0.910 for service quality, 0.726 for
@@ -652,34 +664,34 @@ behavioural intention, each exceeded the off-diagonal correlations. The
 Heterotrait-Monotrait ratios were all below the 0.90 threshold, the
 highest being 0.766 between ease of use and accessibility. Both results
 support discriminant validity.</p>
-<p><code>validity_report()</code> computes both, and which one you get
-depends on what you give it. Construct scores give the Fornell-Larcker
-matrix, and the <code>htmt</code> element then holds the absolute
-inter-construct correlations, which is a different quantity from the
-Henseler ratio. Item-level responses per construct give the real
-heterotrait-monotrait ratio. The report records which it computed in
-<code>htmt_method</code>, so a write-up can name the quantity it
+<p><code>sframe_validity_results()</code> computes both, and which one
+you get depends on what you give it. Construct scores give the
+Fornell-Larcker matrix, and the <code>htmt</code> element then holds the
+absolute inter-construct correlations, which is a different quantity
+from the Henseler ratio. Item-level responses per construct give the
+real heterotrait-monotrait ratio. The report records which it computed
+in <code>htmt_method</code>, so a write-up can name the quantity it
 reports.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>demo <span class="ot">&lt;-</span> <span class="fu">sframe_demo_data</span>()</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>demo <span class="ot">&lt;-</span> <span class="fu">sframe_demo</span>(<span class="st">&quot;tourism_services&quot;</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>scored <span class="ot">&lt;-</span> <span class="fu">score_scales</span>(demo<span class="sc">$</span>responses, demo<span class="sc">$</span>instrument)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>scale_ids <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">sf_scales</span>(demo<span class="sc">$</span>instrument), sf_id, <span class="fu">character</span>(<span class="dv">1</span>))</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>scale_ids <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">sframe_get_scales</span>(demo<span class="sc">$</span>instrument), sframe_id, <span class="fu">character</span>(<span class="dv">1</span>))</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>construct_scores <span class="ot">&lt;-</span> scored[, scale_ids, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>loadings <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">sf_scales</span>(demo<span class="sc">$</span>instrument), <span class="cf">function</span>(s) {</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>loadings <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">sframe_get_scales</span>(demo<span class="sc">$</span>instrument), <span class="cf">function</span>(s) {</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  stats<span class="sc">::</span><span class="fu">setNames</span>(<span class="fu">rep</span>(<span class="fl">0.8</span>, <span class="fu">length</span>(s<span class="sc">$</span>items)), s<span class="sc">$</span>items)</span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>})</span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">names</span>(loadings) <span class="ot">&lt;-</span> scale_ids</span>
 <span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>from_scores <span class="ot">&lt;-</span> <span class="fu">validity_report</span>(loadings, <span class="at">construct_scores =</span> construct_scores)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>from_scores <span class="ot">&lt;-</span> <span class="fu">sframe_validity_results</span>(loadings, <span class="at">construct_scores =</span> construct_scores)</span>
 <span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>from_scores<span class="sc">$</span>htmt_method</span>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; [1] &quot;correlation_fallback&quot;</span></span></code></pre></div>
 <p>Passing the items themselves is what asks for the Henseler ratio:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>items_by_construct <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">sf_scales</span>(demo<span class="sc">$</span>instrument), <span class="cf">function</span>(s) {</span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>items_by_construct <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">sframe_get_scales</span>(demo<span class="sc">$</span>instrument), <span class="cf">function</span>(s) {</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  scored[, s<span class="sc">$</span>items, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>})</span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">names</span>(items_by_construct) <span class="ot">&lt;-</span> scale_ids</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a></span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>real_htmt <span class="ot">&lt;-</span> <span class="fu">validity_report</span>(loadings, <span class="at">construct_scores =</span> construct_scores,</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>real_htmt <span class="ot">&lt;-</span> <span class="fu">sframe_validity_results</span>(loadings, <span class="at">construct_scores =</span> construct_scores,</span>
 <span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>                             <span class="at">items_by_construct =</span> items_by_construct)</span>
 <span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>real_htmt<span class="sc">$</span>htmt_method</span>
 <span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; [1] &quot;henseler&quot;</span></span></code></pre></div>
@@ -690,9 +702,9 @@ HTMT entries come back <code>NA</code>.</p>
 <h2>Collinearity</h2>
 <p>The study reported variance inflation factors below 5 for every
 indicator, which indicates multicollinearity mild enough to proceed.
-<code>assumption_report()</code> returns variance inflation factors when
-a regression is specified, which is shown in the “Analysing survey
-responses” vignette.</p>
+<code>sframe_assumption_results()</code> returns variance inflation
+factors when a regression is specified, which is shown in the “Analysing
+survey responses” vignette.</p>
 </div>
 <div id="cautious-interpretation" class="section level2">
 <h2>Cautious interpretation</h2>

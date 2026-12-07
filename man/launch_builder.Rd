@@ -4,16 +4,28 @@
 \alias{launch_builder}
 \title{Launch the surveyframe visual survey builder}
 \usage{
-launch_builder(open = TRUE)
+launch_builder(open = TRUE, demo = NULL, instrument = NULL)
 }
 \arguments{
 \item{open}{Logical. When \code{TRUE} (the default), the builder HTML file is
 opened in the system's default web browser with \code{\link[utils:browseURL]{utils::browseURL()}}.
 Set to \code{FALSE} to return the file path without opening it, which is
 useful for automated testing.}
+
+\item{demo}{Optional. A demo name from \code{\link[=sframe_list_demos]{sframe_list_demos()}}. The builder
+then opens from a temporary copy with that demo's questions, scales and
+analysis plan already loaded. \code{"input_types"} shows every input type
+the builder supports.}
+
+\item{instrument}{Optional. An \code{sframe} instrument. The builder then opens
+from a temporary copy with this instrument loaded, as if it had been
+opened with the builder's Open button, so its study, designs,
+amendments and references are kept on the next save. Supply 1 of \code{demo}
+and \code{instrument}.}
 }
 \value{
-The path to the bundled builder HTML file, invisibly.
+The path to the builder HTML file, invisibly: the bundled file, or
+the temporary copy when \code{demo} or \code{instrument} is given.
 }
 \description{
 Opens the SurveyBuilder, a self-contained HTML application for visual survey
@@ -22,31 +34,57 @@ Save instruments as \code{.sframe} files from the browser and load them into R
 with \code{\link[=read_sframe]{read_sframe()}}.
 }
 \details{
-The builder includes a three-mode interface.
+The builder has 3 modes.
 
 \describe{
 \item{Build}{An item editor with a persistent inspector panel,
-drag-to-reorder, undo/redo, and autosave to browser localStorage.}
-\item{Preview}{A layout preview of the welcome, body and thank-you
-pages, showing wording, order and branding. It renders from the
-builder's own markup, so answering, required checks and branching are
-left out. Use \code{\link[=export_static_survey]{export_static_survey()}} and open the file to test the
-respondent's path, or SurveyStudio's Preview screen, which exports the
-real survey with collection switched off.}
-\item{Analyse}{A role-based analysis planner with method-specific
-options, planned outputs, reporting references, and decision rules.}
+drag-to-reorder, undo/redo and autosave to browser localStorage.}
+\item{Preview}{The deployable survey, the page \code{\link[=export_survey]{export_survey()}} writes
+with \code{preview = TRUE} and SurveyStudio's Try it shows.
+Answering, required checks and branching run as a respondent sees
+them, and nothing is collected: the collector endpoint and the
+completion redirect are removed.}
+\item{Plan}{A role-based analysis planner with method-specific
+options, planned outputs, reporting references and decision rules.}
 }
 
-The builder includes a pure-JavaScript SHA-256 fallback for browsers or
-security policies where \code{crypto.subtle} is unavailable on \verb{file://}
-origins. Saved \code{.sframe} files can be loaded and validated with
-\code{\link[=read_sframe]{read_sframe()}}.
+Saving works in every current browser, also when the page is opened as a
+local file: the builder computes the file's SHA-256 hash itself when the
+browser does not offer it there. \code{\link[=read_sframe]{read_sframe()}} loads and checks a saved
+\code{.sframe} file.
 }
 \examples{
 # Retrieve the builder path for inspection without opening the browser
 path <- launch_builder(open = FALSE)
-file.exists(path)
+sframe_show(path)
+
+# The same builder with a demo preloaded
+path <- launch_builder(demo = "two_group", open = FALSE)
+sframe_show(path)
+
+# Or with an instrument of your own
+ins <- sframe_demo("likert_scale", preview = FALSE)$instrument
+path <- launch_builder(instrument = ins, open = FALSE)
+sframe_show(path)
 }
 \seealso{
 \code{\link[=launch_studio]{launch_studio()}}, \code{\link[=read_sframe]{read_sframe()}}, \code{\link[=run_analysis_plan]{run_analysis_plan()}}
+
+Other Design functions:
+\code{\link[=as_sframe]{as_sframe()}},
+\code{\link[=read_sframe]{read_sframe()}},
+\code{\link[=sframe_attention_check]{sframe_attention_check()}},
+\code{\link[=sframe_author]{sframe_author()}},
+\code{\link[=sframe_branch]{sframe_branch()}},
+\code{\link[=sframe_choice_set]{sframe_choice_set()}},
+\code{\link[=sframe_conjoint_design]{sframe_conjoint_design()}},
+\code{\link[=sframe_get_study]{sframe_get_study()}},
+\code{\link[=sframe_instrument]{sframe_instrument()}},
+\code{\link[=sframe_item]{sframe_item()}},
+\code{\link[=sframe_sampling_methods]{sframe_sampling_methods()}},
+\code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link{sframe_validation}},
+\code{\link[=validate_sframe]{validate_sframe()}},
+\code{\link[=write_sframe]{write_sframe()}}
 }
+\concept{Design functions}

@@ -82,54 +82,55 @@ sframe_conjoint_select <- function(full, n_profiles, method, tries = 200L,
 #' Declare a choice-experiment (conjoint) design
 #'
 #' Generates and stores a conjoint profile set and task schedule as part of
-#' the instrument's pre-declared contract. This is a design generator, not an
-#' estimator: it fixes what respondents will be shown, and it does not fit or
-#' analyse choice models.
+#' the instrument's pre-declared contract. It fixes what respondents will be
+#' shown. Fit and analyse the resulting choice responses with a choice-model
+#' estimator.
 #'
 #' The design is reproducible by construction. `seed` is always recorded, and
-#' generated when not supplied, so regenerating from the stored declaration
+#' generated when omitted, so regenerating from the stored declaration
 #' returns the identical profiles and tasks.
 #'
 #' @section Choosing a method:
 #' `"full"` enumerates every combination, which is exact but grows fast: 4
 #' attributes at 3 levels each is 81 profiles. `"random"` takes a seeded
-#' random subset of that size. `"balanced"` samples repeatedly and keeps the
+#' random subset of `n_profiles` of them. `"balanced"` samples repeatedly and keeps the
 #' subset with the most even level spread and the weakest association between
 #' attributes.
 #'
-#' `"balanced"` is a search, not a construction. It does not produce a
-#' catalogued orthogonal fractional factorial and does not claim the
-#' guarantees of one. The achieved balance is reported in `$balance` so the
-#' design can be inspected rather than trusted. A study needing a specific
+#' `"balanced"` uses a search. A catalogued orthogonal fractional factorial
+#' provides different guarantees. The achieved balance is reported in
+#' `$balance` for inspection. A study needing a specific
 #' D-optimal or orthogonal design should generate it elsewhere and pass it in
 #' through `profiles`, which keeps the declaration in the contract either way.
 #'
 #' @param id Design identifier. Must start with a letter and contain only
-#'   letters, numbers, and `_` characters.
+#'   letters, numbers and `_` characters.
 #' @param attributes Named list of character vectors, one per attribute,
 #'   giving that attribute's levels. At least 2 attributes, each with at
 #'   least 2 levels.
-#' @param method One of `"full"`, `"balanced"`, or `"random"`. Ignored when
+#' @param method One of `"full"`, `"balanced"` or `"random"`. Ignored when
 #'   `profiles` is supplied.
 #' @param n_profiles Number of profiles to keep. Required for `"balanced"`
 #'   and `"random"`, ignored for `"full"`.
-#' @param n_alternatives Alternatives shown per choice task, default 2.
+#' @param n_alternatives Integer. Alternatives shown per choice task. Defaults
+#'   to 2.
 #' @param n_tasks Choice tasks per block. Defaults to as many whole tasks as
 #'   the profile set supports.
-#' @param blocks Number of blocks the tasks are split across, default 1.
-#' @param seed Integer seed. Generated and stored when not supplied.
+#' @param blocks Integer. Number of blocks the tasks are split across.
+#'   Defaults to 1.
+#' @param seed Integer seed. Generated and stored when omitted.
 #' @param profiles Optional data frame of pre-built profiles, one column per
 #'   attribute. Supplying this bypasses generation and declares the design as
 #'   given.
 #' @param label Human-readable label.
 #'
 #' @return An object of class `sf_conjoint_design` with `$profiles`, `$tasks`
-#'   (long format, one row per block, task, and alternative, ready for a
-#'   choice model), `$balance`, and the declaration that produced them.
+#'   (long format, one row per block, task and alternative, ready for a
+#'   choice model), `$balance` and the declaration that produced them.
 #' @export
-#' @seealso [sf_instrument()]
+#' @seealso [sframe_instrument()]
 #' @examples
-#' design <- sf_conjoint_design(
+#' design <- sframe_conjoint_design(
 #'   "hotel_dce",
 #'   attributes = list(
 #'     price    = c("50", "100", "150"),
@@ -140,7 +141,8 @@ sframe_conjoint_select <- function(full, n_profiles, method, tries = 200L,
 #' )
 #' design$profiles
 #' design$tasks
-sf_conjoint_design <- function(id,
+#' @family Design functions
+sframe_conjoint_design <- function(id,
                                attributes,
                                method = c("full", "balanced", "random"),
                                n_profiles = NULL,
@@ -266,8 +268,8 @@ sf_conjoint_design <- function(id,
   }
   if (n_tasks > per_block) {
     sframe_abort_validation(sprintf(
-      "`n_tasks` is %d but %d profiles at %d alternatives per task supports at most %d whole task(s) per block.",
-      n_tasks, nrow(profiles), n_alternatives, per_block
+      "`n_tasks` is %d but %d profiles at %d alternatives per task supports at most %s per block.",
+      n_tasks, nrow(profiles), n_alternatives, sframe_count_noun(per_block, "whole task")
     ))
   }
 
@@ -332,8 +334,10 @@ print.sf_conjoint_design <- function(x, ...) {
   cat(sprintf("  Attributes: %d, full factorial %d profiles\n",
               length(x$attributes), x$balance$n_full_factorial))
   cat(sprintf("  Profiles declared: %d\n", nrow(x$profiles)))
-  cat(sprintf("  Tasks: %d block(s) x %d task(s) x %d alternative(s) = %d rows\n",
-              x$blocks, x$n_tasks, x$n_alternatives, nrow(x$tasks)))
+  cat(sprintf("  Tasks: %s x %s x %s = %s\n",
+              sframe_count_noun(x$blocks, "block"), sframe_count_noun(x$n_tasks, "task"),
+              sframe_count_noun(x$n_alternatives, "alternative"),
+              sframe_count_noun(nrow(x$tasks), "row")))
   if (!identical(x$method, "supplied")) {
     cat(sprintf("  Imbalance score: %.4f (0 is a perfectly even spread)\n",
                 x$balance$imbalance))

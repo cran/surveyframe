@@ -1,91 +1,263 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/MohammedAliSharafuddin/surveyframe/inst/schema/sframe_schema.json",
-  "title": "surveyframe .sframe file",
-  "description": "Schema for the .sframe instrument format written by write_sframe() and read by read_sframe(). Documented so a reviewer or a second tool can read and validate a .sframe file without installing the R package -- the file is plain UTF-8 JSON, not an R-specific or binary format. Every field here corresponds to a key produced by sframe_serialization_payload() in R/read_write_sframe.R and R/amendments.R.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MohammedAliSharafuddin/sframe-schema/schema/sframe-instrument.schema.json",
+  "title": "sframe, instrument profile",
+  "description": "The implemented profile: the shape surveyframe's write_sframe() emits as of 0.4.3. This is Layer 1 (instrument) of the five-layer model in sframe.schema.json, serialised flat rather than nested under `layers`, plus the verification hash. A file conforming to this profile is a complete, verifiable instrument declaration. It is not a complete provenance chain: response, analysis/reporting and manifest layers arrive with surveyframe 0.6.",
   "type": "object",
-  "required": ["hash", "meta", "items"],
+  "required": ["sframe_format", "hash", "meta", "items"],
+  "$defs": {
+    "cslNames": {
+      "type": "array",
+      "description": "CSL names: {\"family\", \"given\"} for a person, {\"literal\"} for an organisation.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": { "type": "string" },
+          "given": { "type": "string" },
+          "literal": { "type": "string" }
+        }
+      }
+    }
+  },
   "properties": {
     "sframe_format": {
       "type": "string",
-      "description": "The .sframe format version (SFRAME_FORMAT_VERSION in R/read_write_sframe.R), written as the first key of every file. Distinct from `version` below, which is the instrument's own version, and from the surveyframe package version. Absent in files written before 2026-08-22, which read as legacy files and still verify, since the hash is computed over whatever the file contains. Not listed in `required` for that reason. read_sframe() refuses a file whose major format version is newer than the one it supports. Conformance profiles key on this value.",
-      "examples": ["1.0"]
+      "description": "Version of the file format itself, distinct from the instrument's own `version` and from the package version. Consumers negotiate on this.",
+      "pattern": "^[0-9]+\\.[0-9]+$"
     },
     "hash": {
       "type": "object",
-      "description": "Content integrity hash over a canonical serialisation: object keys are sorted, so whitespace and key order in the file do not affect it. It confirms the content matches what was hashed. It is not byte identity, it does not prove who wrote the file or when, and it is not a proof of methodological validity. See the `amendments` field below for disclosed revisions, and run_analysis_plan() for the plan binding.",
       "required": ["algo", "value"],
+      "description": "SHA-256, hex-encoded, over the whole file with `hash.value` set to the empty string, serialised in the canonical form that `canonical` names. With `canonical` = \"rfc8785\" (surveyframe 0.4.3 and later) that form is RFC 8785, the JSON Canonicalization Scheme: object keys sorted by UTF-16 code units at every depth, numbers in their shortest round-trip form, strings minimally escaped, no whitespace, and the UTF-8 bytes of that text are hashed. `canonical` sits inside the hashed content, so changing it breaks the hash. A file without `canonical` was written before surveyframe 0.4.3, and its hash was taken with keys sorted in the writing session's locale order, or, before canonical serialisation, over jsonlite's default output in file order. Readers may check such a hash in those forms, and should ask for the file to be saved again. Reference implementations: sframe_hash_value() in surveyframe and sframeCanon() in its survey_builder.html.",
       "properties": {
         "algo": { "const": "sha256" },
-        "value": {
-          "type": "string",
-          "description": "SHA-256 digest (64 lowercase hex characters) computed over the canonical JSON serialisation of every other top-level field, with this field itself set to an empty string during hashing."
+        "value": { "type": "string", "pattern": "^[0-9a-f]{64}$|^$" },
+        "canonical": {
+          "const": "rfc8785",
+          "description": "The canonical form the hash was taken in. Optional so files written before surveyframe 0.4.3 still conform. A reader refuses any other value, since it cannot check a hash taken in a form it does not know."
         }
       }
     },
-    "version": {
-      "type": ["string", "null"],
-      "description": "The instrument's own semantic version string (sf_instrument()'s `version` argument), not the surveyframe package version. Optional."
-    },
+    "version": { "type": ["string", "null"], "description": "The instrument's version, not the format's." },
     "meta": {
       "type": "object",
-      "description": "Instrument metadata: title, description, authors, languages, and validation status.",
-      "required": ["title"]
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string" },
+        "version": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "authors": { "type": ["array", "string", "null"], "description": "Author names, as 1 text or a list. From surveyframe 0.4.3 an entry may instead be an object with the name, an optional ORCID iD (16 digits in 4 groups, the last may be X) and an optional affiliation.", "items": { "anyOf": [ { "type": "string" }, { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string", "pattern": "\\S" }, "orcid": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" }, "affiliation": { "type": "string", "pattern": "\\S" } } } ] } },
+        "languages": { "type": ["array", "string", "null"], "items": { "type": "string" } },
+        "validated": { "type": ["boolean", "null"] },
+        "created_at": { "type": ["string", "null"] }
+      }
     },
-    "items": { "type": "array", "description": "Question items (sf_item())." },
-    "choices": { "type": "array", "description": "Response option sets (sf_choices()). Optional. `values` and `labels` are always arrays, a one-member set included." },
-    "scales": { "type": "array", "description": "Scale definitions (sf_scale()). Optional. `items`, `reverse_items` and `weights` are always arrays, a one-member collection included." },
-    "branching": { "type": "array", "description": "Branching rules (sf_branch())." },
-    "checks": { "type": "array", "description": "Data quality checks (sf_check())." },
+    "items": {
+      "type": "array",
+      "description": "Declared items. `type` carries the measurement intent a consumer needs to pick a legitimate analysis.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+          "label": { "type": ["string", "null"] },
+          "type": {
+            "type": "string",
+            "enum": ["likert", "single_choice", "multiple_choice", "numeric", "text",
+                     "textarea", "date", "matrix", "slider", "ranking", "rating",
+                     "pairwise_comparison", "criteria_weight", "section_break", "text_block"]
+          },
+          "required": { "type": ["boolean", "null"] },
+          "choice_set": { "type": ["string", "null"] },
+          "reverse": { "type": ["boolean", "null"] },
+          "scale_id": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "values"],
+        "properties": {
+          "id": { "type": "string" },
+          "values": { "type": "array" },
+          "labels": { "type": ["array", "null"] },
+          "allow_other": { "type": ["boolean", "null"] },
+          "randomise": { "type": ["boolean", "null"] },
+          "ordered": {
+            "type": "boolean",
+            "description": "Optional (surveyframe 0.4.3). True when the options run in a meaningful order, as in a frequency or an education scale, so a single_choice item on the set is ordinal. Present only when true, so a set without it hashes as it did before the field existed."
+          }
+        }
+      }
+    },
+    "scales": {
+      "type": "array",
+      "description": "Declared scales. A consumer reads these to know which items form a construct, which is what a bare CSV cannot express.",
+      "items": {
+        "type": "object",
+        "required": ["id", "items"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": ["string", "null"] },
+          "items": { "type": "array", "items": { "type": "string" } },
+          "method": { "type": ["string", "null"] },
+          "min_valid": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "branching": { "type": "array" },
+    "checks": { "type": "array" },
     "analysis_plan": {
       "type": "array",
-      "description": "Pre-declared analysis-plan blocks, bound to the instrument at design time and executed in one pass by run_analysis_plan(). This binding, not the hash, is the package's defence against HARKing and p-hacking; the hash only proves file identity."
+      "description": "Pre-declared analyses. Present here is what makes the file a pre-registration rather than a description.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "objective": {
+            "type": "string",
+            "pattern": "^([A-Za-z][A-Za-z0-9_]*)?$",
+            "description": "Optional (surveyframe 0.4.3). The id of the study objective this block serves, one of study.objectives[].id. An empty string names no objective. A block naming an objective the study does not declare is invalid, a check this schema cannot express and surveyframe's validate_sframe() makes."
+          },
+          "hypotheses": {
+            "type": ["object", "null"],
+            "description": "Optional (surveyframe 0.4.3). The hypotheses the researcher declared before the data, printed by a report as written. A text null hypothesis, a text alternative, or both. SurveyBuilder writes null when none was written.",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "null": { "type": "string" },
+              "alternative": { "type": "string" }
+            }
+          }
+        }
+      }
     },
-    "models": { "type": "array", "description": "Measurement/structural model specifications (sf_model())." },
-    "render": { "type": ["object", "array", "null"], "description": "Optional rendering hints for render_survey(). An instrument with no hints may carry an empty array." },
+    "models": { "type": "array" },
+    "render": { "type": ["array", "object", "null"] },
     "designs": {
       "type": "array",
-      "description": "Optional conjoint designs. Present only when the instrument declares at least one, so instruments that don't use this feature hash identically to files written before it existed."
+      "description": "Optional conjoint designs (surveyframe 0.4.0). Present only when the instrument declares at least one, so an instrument without them hashes as it did before the field existed."
     },
     "amendments": {
       "type": "array",
-      "description": "Optional disclosed-revision log, appended to by amend_sframe(). Present only when the instrument has at least one recorded amendment, for the same backward-compatibility reason as `designs`. Each entry documents one legitimate, disclosed change -- it is not itself a proof of the change's scientific merit, only a structured record of what changed, why, and whether a second reviewer signed off.",
+      "description": "Optional disclosed-revision log (surveyframe 0.4.0), appended by amend_sframe(). Present only when there is at least one entry. previous_hash and new_hash are SHA-256 content hashes over every top-level field except hash, amendments and references, taken in the same canonical form as `hash` (RFC 8785 from surveyframe 0.4.3, the locale-sorted form before it).",
       "items": {
         "type": "object",
         "required": ["timestamp", "reason_code", "reason_text", "tier", "signoff", "previous_hash", "new_hash"],
         "properties": {
-          "timestamp": { "type": "string", "description": "UTC, ISO 8601 (e.g. 2026-08-18T18:45:02Z)." },
-          "reason_code": {
-            "type": "string",
-            "enum": ["data_correction", "bot_removal", "model_respecification", "instrument_revision", "other"]
-          },
-          "reason_text": { "type": "string", "description": "Free-text explanation. Always required and non-empty." },
-          "tier": {
-            "type": "string",
-            "enum": ["pipeline", "design"],
-            "description": "\"pipeline\": routine data/collection hygiene (data_correction, bot_removal), low friction. \"design\": a change to the analysis plan or a model, which the design-time plan binding exists to guard against -- requires deviation_report."
-          },
+          "timestamp": { "type": "string" },
+          "reason_code": { "type": "string", "enum": ["data_correction", "bot_removal", "model_respecification", "instrument_revision", "other"] },
+          "reason_text": { "type": "string", "minLength": 1 },
+          "tier": { "type": "string", "enum": ["pipeline", "design"] },
           "author": { "type": ["string", "null"] },
-          "deviation_report": {
-            "type": ["string", "null"],
-            "description": "Required (non-null, non-empty) when tier is \"design\": what changed in the research question, method, or model, and why. Not required for \"pipeline\" amendments."
+          "deviation_report": { "type": ["string", "null"] },
+          "signoff": { "type": "string", "minLength": 1 },
+          "previous_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "new_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "changed_fields": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "study": {
+      "type": "object",
+      "description": "Optional (surveyframe 0.4.3). The study the instrument serves: the problem statement, the objectives, the sampling plan and the preregistration fields. Never shown to respondents, since telling them the aims can bias their answers. Inside the content hash and the amendment content hash, so a change to it after collection is a design amendment. Present only when something is declared, so an instrument without a study hashes as it did before this field existed. Objective ids are unique within the study, a check this schema cannot express and surveyframe's validate_sframe() makes.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "problem": { "type": "string", "description": "The problem statement, 1 short paragraph. surveyframe notes, without failing, a statement over 150 words." },
+        "objectives": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "description": "Such as O1. A plan block names it in its objective field." },
+              "text": { "type": "string", "pattern": "\\S", "description": "The objective, not blank." }
+            }
+          }
+        },
+        "preregistration": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "description": "Optional (surveyframe 0.4.3). What a preregistration asks for beyond the plan blocks, each a non-blank text, any of them absent. Named for what they ask, not for 1 registry; surveyframe maps them onto a registry's own questions. Inside the hash like the rest of the study, so a change after collection is a design amendment.",
+          "properties": {
+            "existing_data": { "type": "string", "pattern": "\\S", "description": "Whether any data exist yet, and whether the authors have looked at them." },
+            "design": { "type": "string", "pattern": "\\S", "description": "The study design: for example a cross-sectional survey, an experiment or a panel." },
+            "conditions": { "type": "string", "pattern": "\\S", "description": "The conditions or groups respondents are assigned to, if any." },
+            "randomisation": { "type": "string", "pattern": "\\S", "description": "How respondents are assigned to conditions, if they are." },
+            "blinding": { "type": "string", "pattern": "\\S", "description": "Who does not know which condition a respondent is in, if anyone." },
+            "causal_aim": { "type": "string", "pattern": "\\S", "description": "Whether the study aims to show cause and effect, and why its design allows it." },
+            "data_collection": { "type": "string", "pattern": "\\S", "description": "How and where responses are collected, and how respondents are recruited." },
+            "sample_size_rationale": { "type": "string", "pattern": "\\S", "description": "Why the planned sample size is enough: a power analysis or another reason." },
+            "stopping_rule": { "type": "string", "pattern": "\\S", "description": "When data collection ends: a date, a sample size or another rule." },
+            "primary_outcomes": { "type": "string", "pattern": "\\S", "description": "The outcomes that answer the main question." },
+            "secondary_outcomes": { "type": "string", "pattern": "\\S", "description": "The secondary outcomes." },
+            "exclusion_rules": { "type": "string", "pattern": "\\S", "description": "Which responses will be excluded, and why." },
+            "transformations": { "type": "string", "pattern": "\\S", "description": "How answers are recoded, combined or transformed before analysis, beyond the scales' scoring." },
+            "missing_data": { "type": "string", "pattern": "\\S", "description": "How missing answers are handled, beyond each scale's own rule." },
+            "multiplicity": { "type": "string", "pattern": "\\S", "description": "How the tests are corrected for being run together, if at all." },
+            "contingency": { "type": "string", "pattern": "\\S", "description": "What will be done if an assumption fails or the planned sample is not reached." },
+            "exploratory_analyses": { "type": "string", "pattern": "\\S", "description": "Analyses the authors may run that the plan does not declare." },
+            "context": { "type": "string", "pattern": "\\S", "description": "Anything else a reader of the plan should know." }
+          }
+        },
+        "sampling": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "population": { "type": "string" },
+            "method": {
+              "type": "string",
+              "enum": ["simple_random", "systematic", "stratified", "cluster", "convenience", "purposive", "quota", "snowball", "census", "other"],
+              "description": "Probability methods: simple_random, systematic, stratified, cluster. Non-probability methods: convenience, purposive, quota, snowball. census asks the whole population. other is described in method_other."
+            },
+            "method_other": { "type": "string", "description": "Describes an other method. Required, and not blank, when method is other, and absent otherwise." },
+            "planned_n": { "type": "integer", "minimum": 1 }
           },
-          "signoff": {
-            "type": "string",
-            "description": "A second reviewer's name/identifier, or the literal string \"none\" -- never blank, so an unreviewed design change is visible to an auditor rather than indistinguishable from a signed-off one."
+          "if": { "required": ["method"], "properties": { "method": { "const": "other" } } },
+          "then": { "required": ["method_other"], "properties": { "method_other": { "pattern": "\\S" } } },
+          "else": { "not": { "required": ["method_other"] } }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "description": "Optional works the instrument cites (surveyframe 0.4.3), as CSL-JSON records: the format Zotero, Mendeley and pandoc share, so a host can hand them straight to a citation processor. Present only when the instrument has at least one, so an instrument that cites nothing hashes as it did before this field existed. Left out of the amendment content hash: citing a source is disclosure, and adding one to a published instrument needs no amendment.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "title"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_]([A-Za-z0-9_:.#$%&+?<>~/-]*[A-Za-z0-9_])?$", "description": "Citation key, cited in text as [@id]. Unique within the instrument." },
+          "type": { "type": "string", "enum": ["article-journal", "book", "chapter", "paper-conference", "report", "thesis", "webpage", "software", "dataset", "manuscript", "document"] },
+          "title": { "type": "string", "minLength": 1 },
+          "author": { "$ref": "#/$defs/cslNames" },
+          "editor": { "$ref": "#/$defs/cslNames" },
+          "issued": {
+            "type": "object",
+            "description": "CSL date: {\"date-parts\": [[year]]}, or {\"literal\": text} when the year is not a number.",
+            "properties": {
+              "date-parts": { "type": "array", "items": { "type": "array", "items": { "type": ["integer", "string"] } } },
+              "literal": { "type": "string" }
+            }
           },
-          "previous_hash": {
-            "type": "string",
-            "description": "SHA-256 content hash (64 hex chars) of the instrument's substantive fields (items/choices/scales/branching/checks/analysis_plan/models/designs, excluding `hash` and `amendments` themselves) immediately before this amendment. Distinct from the file-level `hash` field above -- see amend_sframe()'s documentation."
-          },
-          "new_hash": {
-            "type": "string",
-            "description": "The same content hash, computed immediately after this amendment."
-          },
-          "changed_fields": {
+          "container-title": { "type": "string", "description": "The journal, or the book a chapter is in." },
+          "volume": { "type": "string" },
+          "issue": { "type": "string" },
+          "page": { "type": "string", "description": "Page range or article number." },
+          "publisher": { "type": "string" },
+          "edition": { "type": "string" },
+          "DOI": { "type": "string", "description": "Without the https://doi.org/ prefix." },
+          "URL": { "type": "string" },
+          "version": { "type": "string" },
+          "language": { "type": "string", "description": "The work's language code, for example fr. A citation style title-cases English titles only." },
+          "cited_by": {
             "type": "array",
-            "items": { "type": "string" },
-            "description": "Which top-level payload keys differed between previous_hash and new_hash's states, e.g. [\"items\"] or [\"items\", \"analysis_plan\"]. Not a full content diff -- narrows where to look, same design intent as the file-level hash mismatch message."
+            "description": "Where the instrument cites this work: \"instrument\", or \"item:<id>\", \"scale:<id>\", \"plan:<block id>\", \"model:<id>\", \"hypothesis:<block id>\" (the hypotheses that plan block declares) or \"study\". Each target must exist in the instrument: a hypothesis target names a block that declares a null or alternative hypothesis, and \"study\" needs a study. A reference with none is read as cited by the instrument as a whole. surveyframe drops this field when it hands the record to a citation processor.",
+            "items": { "type": "string", "pattern": "^(instrument|study|(item|scale|plan|model|hypothesis):.+)$" }
           }
         }
       }

@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "3e76952b9715837d25b7462df950a29c164be70478fe0586981bae17d25ac76a"
+    "value": "c156368d2429f18088b517265bef0ed89f04a598e0bc4c6bf9a1d34dfff9c869",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
-    "title": "Rate each session",
+    "title": "Rate each part of the course",
     "version": "1.0.0",
-    "description": "One matrix item, and the columns it expands into.",
-    "authors": null,
+    "description": "A course evaluation in which students rate each part of a course on one grid, compared across students who attended in person and online.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:41Z"
@@ -17,16 +18,24 @@
   "items": [
     {
       "id": "session",
-      "label": "How would you rate each session?",
+      "label": "How would you rate each part of the course?",
       "type": "matrix",
-      "required": true,
+      "required": false,
       "choice_set": "rate5",
       "reverse": false,
-      "matrix_items": ["Opening keynote", "Workshop A", "Workshop B", "Closing panel"]
+      "matrix_items": ["Lectures", "Seminars", "Assessment", "Reading materials"]
+    },
+    {
+      "id": "attention",
+      "label": "To show you are reading each question, please choose Good.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "rate5",
+      "reverse": false
     },
     {
       "id": "format",
-      "label": "How did you attend?",
+      "label": "How did you take the course?",
       "type": "single_choice",
       "required": false,
       "choice_set": "fmt",
@@ -51,21 +60,32 @@
   ],
   "scales": [],
   "branching": [],
-  "checks": [],
+  "checks": [
+    {
+      "id": "read_check",
+      "item_id": "attention",
+      "type": "instructional",
+      "pass_values": 3,
+      "fail_action": "flag",
+      "label": "Instructed answer: Good",
+      "notes": null
+    }
+  ],
   "analysis_plan": [
     {
       "id": "RQ1",
-      "research_question": "How was each session rated?",
+      "research_question": "How was each part of the course rated?",
       "family": "descriptive",
       "method": "descriptives",
       "roles": {
         "variables": [
-          "session__Opening keynote",
-          "session__Workshop A",
-          "session__Workshop B",
-          "session__Closing panel"
+          "session__Lectures",
+          "session__Seminars",
+          "session__Assessment",
+          "session__Reading materials"
         ]
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -77,12 +97,13 @@
     },
     {
       "id": "RQ2",
-      "research_question": "How were keynote ratings distributed?",
+      "research_question": "How were ratings of the lectures distributed?",
       "family": "descriptive",
       "method": "frequency",
       "roles": {
-        "variable": "session__Opening keynote"
+        "variable": "session__Lectures"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -94,23 +115,88 @@
     },
     {
       "id": "RQ3",
-      "research_question": "Did in-person and online attendees rate the keynote differently?",
+      "research_question": "Did in-person and online students rate the lectures differently?",
       "family": "categorical",
       "method": "crosstab",
       "roles": {
         "row": "format",
-        "column": "session__Opening keynote"
+        "column": "session__Lectures"
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "The rating of the lectures does not depend on how the course was taken.",
+        "alternative": "The rating of the lectures depends on how the course was taken."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
       "test": "crosstab",
       "interpretation": "",
       "citations": []
+    },
+    {
+      "id": "RQ4",
+      "research_question": "Which respondents does the plan exclude, and why?",
+      "family": "data_quality",
+      "method": "quality",
+      "roles": [],
+      "options": {
+        "speed_ratio": 0.3333333333333333,
+        "exclude": [
+          "speed",
+          "straightline",
+          "missing",
+          "duplicate"
+        ]
+      },
+      "objective": "O3",
+      "decision_rule": "Exclude a respondent who took less than a third of the median time, gave the same answer to every item of a scale or grid of 4 or more items, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own.",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "quality",
+      "interpretation": "",
+      "citations": []
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Rate each part of the course",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "A teaching team wants each part of a course rated, and to know whether students who took it online judged it differently.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe how each part of the course was rated."
+      },
+      {
+        "id": "O2",
+        "text": "Compare ratings between in-person and online students."
+      },
+      {
+        "id": "O3",
+        "text": "Screen the answers for speeding, straight-lining, missing answers and repeated submissions, and set aside those the plan excludes."
+      }
+    ],
+    "sampling": {
+      "population": "Students enrolled on the course this term",
+      "method": "census",
+      "planned_n": 60
+    },
+    "preregistration": {
+      "exclusion_rules": "Exclude a respondent who took less than a third of the median time, gave the same answer to every item of a scale or grid of 4 or more items, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own."
+    }
+  }
 }

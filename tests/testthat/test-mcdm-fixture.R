@@ -131,8 +131,8 @@ test_that("the 3 weight sources reach the paths the example is meant to show", {
 
   # the 2 TOPSIS blocks read different weight sources and different
   # matrices, so identical scores would mean one path was not being used
-  expect_false(identical(round(rq2$table$Score, 6),
-                         round(rq3$table$Score, 6)))
+  expect_false(identical(round(rq2$table[["Closeness coefficient"]], 6),
+                         round(rq3$table[["Closeness coefficient"]], 6)))
 })
 
 test_that("AHP consistency is reported and the simulated judgements are usable", {

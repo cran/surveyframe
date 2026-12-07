@@ -35,7 +35,7 @@
 #' Test how far a decision ranking moves when the weights are perturbed
 #'
 #' Perturbs each criterion weight up and down by `delta`, renormalises the
-#' weight vector to sum to 1, reruns the same ranking method, and compares
+#' weight vector to sum to 1, reruns the same ranking method and compares
 #' the perturbed ranking against the base ranking. A ranking that survives
 #' this unchanged is one a reviewer can be told is robust to the weights. A
 #' ranking whose leader changes under a 5 percent nudge is not.
@@ -43,22 +43,27 @@
 #' @param x Numeric performance matrix, alternatives in rows and criteria in
 #'   columns.
 #' @param weights Numeric weight vector, one per criterion. Renormalised to
-#'   sum to 1 before use.
+#'   sum to 1 before use. Unnamed weights are taken in the order of the
+#'   criteria. Named weights are matched to the criteria by name, in any order,
+#'   and a name that is not a criterion, or a criterion with no weight, is an
+#'   error.
 #' @param criteria_types Character vector of `"benefit"` or `"cost"`, one per
 #'   criterion.
 #' @param method Ranking method. One of `"topsis"`, `"vikor"`, `"moora"`,
-#'   `"smart"`, `"waspas"`, `"promethee"`, or `"electre"`.
-#' @param delta Perturbation size as a proportion of the weight, default
-#'   `0.05`. A weight of 0.40 with `delta = 0.05` is tested at 0.42 and 0.38
+#'   `"smart"`, `"waspas"`, `"promethee"` or `"electre"`.
+#' @param delta Perturbation size as a proportion of the weight. Defaults
+#'   to 0.05. A weight of 0.40 with `delta = 0.05` is tested at 0.42 and 0.38
 #'   before renormalisation.
 #' @param alternatives Optional labels for the rows of `x`.
 #' @param criteria Optional labels for the columns of `x`.
-#' @param ... Passed to the underlying method, for example `v` for VIKOR or
-#'   `lambda` for WASPAS.
+#' @param ... Passed to the underlying method, for example `v` for VIKOR,
+#'   `lambda` for WASPAS, or `discordance_scale` and `scale_extent` for
+#'   ELECTRE (see the ELECTRE discordance section of
+#'   [sframe_decision_options()]).
 #'
 #' @return An object of class `sframe_sensitivity`, a list with `$table` (one
 #'   row per criterion and direction, carrying `criterion`, `direction`,
-#'   `rho`, `rank_changed`, and `top_changed`), `$base_ranks`, `$method`,
+#'   `rho`, `rank_changed` and `top_changed`), `$base_ranks`, `$method`,
 #'   `$delta`, `$stable`, `$degenerate`, `$n_perturbations`, `$n_effective`
 #'   and `$n_failed`. `$stable` is `TRUE` when at least one perturbation moved
 #'   the weights and none of those that did changed the ranking. A
@@ -71,7 +76,7 @@
 #' @examples
 #' x <- matrix(c(4.1, 3.0, 210, 3.6, 4.5, 180, 4.8, 2.5, 260),
 #'             nrow = 3, byrow = TRUE)
-#' sa <- sensitivity_analysis(
+#' sa <- sframe_sensitivity_analysis(
 #'   x,
 #'   weights        = c(0.4, 0.3, 0.3),
 #'   criteria_types = c("benefit", "benefit", "cost"),
@@ -81,7 +86,8 @@
 #' )
 #' sa$stable
 #' as.data.frame(sa)
-sensitivity_analysis <- function(x,
+#' @family Decision analysis functions
+sframe_sensitivity_analysis <- function(x,
                                  weights,
                                  criteria_types,
                                  method = "topsis",
@@ -96,19 +102,24 @@ sensitivity_analysis <- function(x,
   if (!is.numeric(x)) {
     sframe_abort_validation("`x` must be a numeric performance matrix.")
   }
-  weights <- as.numeric(weights)
   criteria_types <- as.character(criteria_types)
 
   n_criteria <- ncol(x)
+  criteria <- criteria %||% colnames(x) %||%
+    paste0("criterion_", seq_len(n_criteria))
+  weights <- as.numeric(sframe_align_to_criteria(
+    weights, names(weights), criteria, "`weights`"))
   if (length(weights) != n_criteria) {
     sframe_abort_validation(sprintf(
-      "`weights` has %d value(s) for %d criteria.", length(weights), n_criteria
+      "`weights` has %s for %s.", sframe_count_noun(length(weights), "value"),
+      sframe_count_noun(n_criteria, "criterion", "criteria")
     ))
   }
   if (length(criteria_types) != n_criteria) {
     sframe_abort_validation(sprintf(
-      "`criteria_types` has %d value(s) for %d criteria.",
-      length(criteria_types), n_criteria
+      "`criteria_types` has %s for %s.",
+      sframe_count_noun(length(criteria_types), "value"),
+      sframe_count_noun(n_criteria, "criterion", "criteria")
     ))
   }
   if (!is.numeric(delta) || length(delta) != 1L || is.na(delta) ||
@@ -130,8 +141,6 @@ sensitivity_analysis <- function(x,
     )
   }
 
-  criteria <- criteria %||% colnames(x) %||%
-    paste0("criterion_", seq_len(n_criteria))
   alternatives <- alternatives %||% rownames(x) %||%
     paste0("alternative_", seq_len(nrow(x)))
 
@@ -289,10 +298,14 @@ sframe_attach_sensitivity <- function(result, data, roles, options,
     if (!is.null(options$discordance_threshold)) {
       extra$discordance_threshold <- options$discordance_threshold
     }
+    rule <- sframe_electre_scale(options, resolved, instrument)
+    if (!is.null(rule$error)) return(failed(rule$error))
+    extra$discordance_scale <- rule$scale
+    extra$scale_extent <- rule$extent
   }
 
   sa <- tryCatch(
-    do.call(sensitivity_analysis, c(
+    do.call(sframe_sensitivity_analysis, c(
       list(
         x              = checked$matrix,
         weights        = checked$weights,

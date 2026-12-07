@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "4c72e829b88eaa26b70c387de74a5ff0c6da22769cee35500d43b4e0078c34a9"
+    "value": "1ca05d0783629a031d663b7f7b874e066b17edc8336f13c518c47d1d6cbcd641",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Event feedback, one question at a time",
     "version": "1.0.0",
-    "description": "The same instrument in conversational mode, for comparison with 18.",
-    "authors": null,
+    "description": "The event feedback survey shown one question at a time, for respondents on a phone.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:56Z"
@@ -28,16 +29,26 @@
       "label": "How old are you?",
       "type": "numeric",
       "required": false,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 18,
+      "slider_max": 99
     },
     {
       "id": "attended_on",
-      "label": "Which day did you attend?",
+      "label": "Which day did you attend? If you came on more than one day, choose the first.",
       "type": "date",
       "required": false,
       "reverse": false,
       "date_min": "2026-06-01",
       "date_max": "2026-06-03"
+    },
+    {
+      "id": "attention",
+      "label": "To show you are reading each question, please choose Agree.",
+      "type": "likert",
+      "required": false,
+      "choice_set": "agree5",
+      "reverse": false
     },
     {
       "id": "optional_intro",
@@ -69,26 +80,67 @@
       "labels": ["This is my first time", "I have attended before"],
       "allow_other": false,
       "randomise": false
+    },
+    {
+      "id": "agree5",
+      "values": [1, 2, 3, 4, 5],
+      "labels": ["Strongly disagree", "Disagree", "Neither agree nor disagree", "Agree", "Strongly agree"],
+      "allow_other": false,
+      "randomise": false
     }
   ],
   "scales": [],
   "branching": [],
-  "checks": [],
+  "checks": [
+    {
+      "id": "read_check",
+      "item_id": "attention",
+      "type": "instructional",
+      "pass_values": 4,
+      "fail_action": "flag",
+      "label": "Instructed answer: Agree",
+      "notes": null
+    }
+  ],
   "analysis_plan": [
     {
       "id": "RQ1",
-      "research_question": "Who came to the event?",
+      "research_question": "What share of attendees came for the first time?",
       "family": "descriptive",
       "method": "frequency",
       "roles": {
         "variable": "attendee_type"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
       "test": "frequency",
+      "interpretation": "",
+      "citations": []
+    },
+    {
+      "id": "RQ2",
+      "research_question": "Which respondents does the plan exclude, and why?",
+      "family": "data_quality",
+      "method": "quality",
+      "roles": [],
+      "options": {
+        "speed_ratio": 0.3333333333333333,
+        "exclude": [
+          "speed",
+          "missing",
+          "duplicate"
+        ]
+      },
+      "objective": "O2",
+      "decision_rule": "Exclude a respondent who took less than a third of the median time, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own.",
+      "reporting_references": [],
+      "status": "draft",
+      "requires_data": true,
+      "test": "quality",
       "interpretation": "",
       "citations": []
     }
@@ -114,6 +166,27 @@
       "institution": "Riverside Conference Centre",
       "logo_base64": "",
       "show_progress": true
+    }
+  },
+  "study": {
+    "problem": "Many attendees answer on a phone, where a long page of questions is easy to abandon.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe the share of first-time and returning attendees."
+      },
+      {
+        "id": "O2",
+        "text": "Screen the answers for speeding, missing answers and repeated submissions, and set aside those the plan excludes."
+      }
+    ],
+    "sampling": {
+      "population": "Registered attendees of the June 2026 event",
+      "method": "census",
+      "planned_n": 50
+    },
+    "preregistration": {
+      "exclusion_rules": "Exclude a respondent who took less than a third of the median time, left more than 20% of the questions shown unanswered, or sent an earlier respondent's answers again within an hour (the later copy). A failed attention check is reported and excludes no one on its own."
     }
   }
 }

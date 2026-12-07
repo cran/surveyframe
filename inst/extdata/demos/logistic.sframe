@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "142e5e507a212926d7bf3d64c5d65b0bd070f330586e8c6be0fb16b2bc90ac3c"
+    "value": "86076e2fa86484e41d4b012f87709fcb46423797eebac162c2a43585c52ed09a",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Will they come back?",
     "version": "1.0.0",
-    "description": "Binary, ordinal and 3-category outcomes from one predictor.",
-    "authors": null,
+    "description": "A customer return-intention study: whether more use of a service predicts that customers return, how satisfied they are and which offer they prefer.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:48Z"
@@ -17,14 +18,16 @@
   "items": [
     {
       "id": "sessions_attended",
-      "label": "How many sessions did you attend?",
+      "label": "How many times did you use the service in the last 12 months?",
       "type": "numeric",
       "required": true,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 0,
+      "slider_max": 52
     },
     {
       "id": "will_return",
-      "label": "Will you attend next year?",
+      "label": "Will you use the service again in the next 12 months?",
       "type": "single_choice",
       "required": true,
       "choice_set": "yn",
@@ -32,7 +35,7 @@
     },
     {
       "id": "satisfaction",
-      "label": "I was satisfied with the event.",
+      "label": "I was satisfied with the service.",
       "type": "likert",
       "required": true,
       "choice_set": "agree5",
@@ -40,7 +43,7 @@
     },
     {
       "id": "preferred_session_type",
-      "label": "Which session type do you value most?",
+      "label": "Which of our offers do you value most?",
       "type": "single_choice",
       "required": true,
       "choice_set": "pref",
@@ -76,15 +79,20 @@
   "analysis_plan": [
     {
       "id": "RQ1",
-      "research_question": "Does attending more sessions predict returning?",
+      "research_question": "Does using the service more predict returning?",
       "family": "regression",
       "method": "regression_logistic_binary",
       "roles": {
         "predictors": "sessions_attended",
         "dependent": "will_return"
       },
+      "objective": "O1",
+      "hypotheses": {
+        "null": "Use does not change the odds of returning.",
+        "alternative": "Use changes the odds of returning."
+      },
+      "decision_rule": "Reject H0 if p < .05 for the use coefficient, and report its odds ratio with a 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -94,15 +102,20 @@
     },
     {
       "id": "RQ2",
-      "research_question": "And does it predict how satisfied they were?",
+      "research_question": "Does using the service more predict a higher satisfaction rating?",
       "family": "regression",
       "method": "regression_logistic_ordinal",
       "roles": {
         "predictors": "sessions_attended",
         "dependent": "satisfaction"
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "Use does not change the odds of a higher satisfaction rating.",
+        "alternative": "Use changes the odds of a higher satisfaction rating."
+      },
+      "decision_rule": "Reject H0 if p < .05 for the use coefficient, and report its odds ratio with a 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -112,15 +125,20 @@
     },
     {
       "id": "RQ3",
-      "research_question": "And which session type they prefer?",
+      "research_question": "Does using the service more predict which offer a customer values most?",
       "family": "regression",
       "method": "regression_logistic_multinomial",
       "roles": {
         "predictors": "sessions_attended",
         "dependent": "preferred_session_type"
       },
+      "objective": "O3",
+      "hypotheses": {
+        "null": "Use does not change which offer is preferred.",
+        "alternative": "Use changes which offer is preferred."
+      },
+      "decision_rule": "Reject H0 if the likelihood-ratio test of use has p < .05.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -130,5 +148,38 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Will they come back?",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "A training provider wants to know whether customers who use its services more are the ones who come back.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Test whether use predicts returning."
+      },
+      {
+        "id": "O2",
+        "text": "Test whether use predicts satisfaction."
+      },
+      {
+        "id": "O3",
+        "text": "Test whether use predicts the offer a customer prefers."
+      }
+    ],
+    "sampling": {
+      "population": "Customers of a training provider who used its services in the last 12 months",
+      "method": "simple_random",
+      "planned_n": 150
+    }
+  }
 }

@@ -1,4 +1,4 @@
-# Batch 4 #17 and #18: what the distribution section does when an optional
+# What the distribution section does when an optional
 # package is missing, and which palette its figures use.
 #
 # #17. The report grouped a scale's Likert items into one chart, and every
@@ -13,36 +13,35 @@
 engine_sources <- function() {
   list(
     r = sframe_source_text("R", "reporting.R"),
-    qmd = sframe_installed_text("inst", "templates",
-                                    "report.qmd"))
+    # The template and the section code it calls.
+    qmd = paste(sframe_installed_text("inst", "templates", "report.qmd"),
+                sframe_source_text("R", "report_sections.R"), sep = "\n"))
 }
 
-test_that("18: both engines forward the palette to the diverging chart", {
+test_that("Both engines forward the palette to the diverging chart", {
   src <- engine_sources()
   expect_match(src$r, "sframe_draw_likert_diverging(freq, theme,", fixed = TRUE)
   expect_match(src$r, "palette = plot_palette", fixed = TRUE)
-  expect_match(src$qmd,
-               "sframe_draw_likert_diverging(freq, THEME, palette = plot_palette)",
-               fixed = TRUE)
+  # The template draws what render_report() built with the same specs.
+  expect_match(src$qmd, "chart$draw()", fixed = TRUE)
 })
 
-test_that("17: a grouped item falls through when ggplot2 is absent", {
+test_that("A grouped item falls through when ggplot2 is absent", {
   src <- engine_sources()
   # the skip is conditional on a grouped chart being possible
   expect_match(src$r, "if (has_ggplot) {", fixed = TRUE)
-  expect_match(src$qmd, "if (item$id %in% names(group_of) && has_ggplot) {",
-               fixed = TRUE)
-  # and neither engine skips a grouped member unconditionally any more
-  expect_false(grepl("if (gid %in% rendered_groups || !has_ggplot) next",
-                     src$qmd, fixed = TRUE))
+  # The template has no walk of its own any more: it prints the chart specs
+  # render_report() built (naming decision 6).
+  expect_false(grepl("group_of", src$qmd, fixed = TRUE))
+  expect_match(src$qmd, "chart$draw()", fixed = TRUE)
   expect_false(grepl("if (!gid %in% rendered_groups && has_ggplot) {",
                      src$r, fixed = TRUE))
 })
 
-test_that("17: every Likert item in a scale is drawn, with ggplot2 present", {
+test_that("Every Likert item in a scale is drawn, with ggplot2 present", {
   skip_on_cran()  # renders a report or runs a full plan: slow on CRAN's machines
   skip_if_not_installed("ggplot2")
-  demo <- sframe_demo_data()
+  demo <- sframe_demo("tourism_services")
   groups <- sframe_likert_scale_groups(demo$instrument)
   skip_if(length(groups) == 0, "no grouped scale in the demo")
 
@@ -58,24 +57,25 @@ test_that("17: every Likert item in a scale is drawn, with ggplot2 present", {
   }
 })
 
-# Batch 4 #23: the quanteda DFM runner's own table carries the response count,
+# The quanteda DFM runner's own table carries the response count,
 # feature count and sparsity, and the leading features it asks a reader to
 # review sit in $top_features. Neither report engine rendered that table, so the
 # prompt asked for something the report did not supply.
 
-test_that("23: both engines render a result's supplementary table", {
+test_that("Both engines render a result's supplementary table", {
   src <- engine_sources()
   # one shared helper decides what a result shows besides its main table, so
   # the 2 engines cannot drift on it
   expect_match(src$r, "sframe_result_supplement(result)", fixed = TRUE)
-  expect_match(src$qmd, "sframe_result_supplement(r)", fixed = TRUE)
+  expect_match(src$r, "sframe_result_supplement(r)", fixed = TRUE)
+  expect_match(src$qmd, "r$supplement", fixed = TRUE)
   # and the quanteda runner's leading features are one of the things it names
   helper <- sframe_source_text("R", "analysis_plan.R")
   expect_match(helper, "Leading features", fixed = TRUE)
   expect_match(helper, "result$top_features", fixed = TRUE)
 })
 
-test_that("23: the leading features reach a rendered report", {
+test_that("The leading features reach a rendered report", {
   skip_on_cran()  # renders a report or runs a full plan: slow on CRAN's machines
   skip_if_not_installed("quanteda")
   demo <- sframe_demo("open_text")
@@ -86,7 +86,7 @@ test_that("23: the leading features reach a rendered report", {
   # the respondent id
   text_col <- "what_worked"
   skip_if(!text_col %in% names(demo$responses), "no open-text column")
-  sf_plan(instr) <- list(list(
+  sframe_plan(instr) <- list(list(
     id = "RQ1", research_question = "What features lead?",
     family = "text", method = "quanteda_dfm",
     roles = list(item = text_col)))
@@ -101,7 +101,7 @@ test_that("23: the leading features reach a rendered report", {
 # The Quarto template runs in a separate R session against the INSTALLED
 # package, so every function it calls has to be exported. A template calling an
 # internal through ::: fails there, and render_report() falls back to the
-# built-in HTML engine without saying why, which batch 4 #15 describes. That
+# built-in HTML engine without saying why. That
 # fallback produces equivalent content, so no content assertion catches it:
 # adding a call to an internal silently cost the Quarto path, and did until
 # this test existed.
@@ -124,18 +124,20 @@ template_surveyframe_calls <- function() {
   # comments is what keeps this a check on calls rather than on prose.
   qmd <- paste(sub("#.*$", "", lines), collapse = "\n")
   called <- unique(unlist(regmatches(
-    qmd, gregexpr("\\b(sframe_[a-z_0-9]+|analysis_syntax|score_scales|read_sframe|read_responses|codebook_report|quality_report|reliability_report|item_report|efa_report|validity_report|run_analysis_plan|descriptives_report|missing_data_report)\\b",
+    qmd, gregexpr("\\b(sframe_[a-z_0-9]+|score_scales|read_sframe|read_responses|run_analysis_plan)\\b",
                   qmd, perl = TRUE))))
   # names used as local variables in the template rather than calls
-  setdiff(called, c("sframe_demo", "sframe_demos"))
+  setdiff(called, c("sframe_demo", "sframe_list_demos"))
 }
 
 # What the INSTALLED package exports, read from its NAMESPACE on disk.
 # getNamespaceExports() is no use here: under pkgload it answers for the tree
 # being developed, which is exactly the namespace the Quarto session does NOT
-# see.
+# see. Read from the library the Quarto session loads: the build under test,
+# which the setup puts first on R_LIBS, and not the user library, which
+# may hold an older install.
 installed_surveyframe_exports <- function() {
-  for (lib in .libPaths()) {
+  for (lib in sframe_build_libpath()) {
     ns <- file.path(lib, "surveyframe", "NAMESPACE")
     if (file.exists(ns)) {
       lines <- readLines(ns, warn = FALSE)
@@ -156,6 +158,7 @@ test_that("every surveyframe function the template calls is exported here", {
 
 test_that("the Quarto engine actually renders, where the installed package can", {
   skip_on_cran()
+  skip_if_not_slow()
   skip_if(!nzchar(Sys.which("quarto")), "Quarto is not installed")
   skip_if_not_installed("surveyframe")
 
@@ -169,7 +172,7 @@ test_that("the Quarto engine actually renders, where the installed package can",
           paste0("the installed surveyframe lacks: ",
                  paste(missing, collapse = ", ")))
 
-  demo <- sframe_demo_data()
+  demo <- sframe_demo("tourism_services")
   out <- tempfile(fileext = ".html")
   on.exit(unlink(out), add = TRUE)
   old <- options(surveyframe.use_quarto = TRUE)

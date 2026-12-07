@@ -2,38 +2,78 @@
 % Please edit documentation in R/plots.R
 \name{sframe_plot_variable_distribution}
 \alias{sframe_plot_variable_distribution}
-\title{Raw-variable distribution panels: histogram, boxplot, and Q-Q}
+\title{Raw-variable distribution panels: histogram, boxplot and Q-Q}
 \usage{
-sframe_plot_variable_distribution(data, variable, palette = c("web", "print"))
+sframe_plot_variable_distribution(
+  data,
+  variable,
+  palette = c("web", "print"),
+  instrument = NULL
+)
 }
 \arguments{
 \item{data}{A data frame of survey responses.}
 
 \item{variable}{Character. Column name of the variable to plot.}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
+
+\item{instrument}{Optional \code{sframe} instrument. When given, the titles and
+axes name the variable by its question label (a matrix row reads as its
+question and its row), an answer coded on a choice set is marked with its
+choice labels on the value axis, and a value outside the declared codes
+or limits is treated as missing, as in every analysis. Without it the
+column name is tidied into a title.}
 }
 \value{
-A named list of three ggplot2 objects (\code{histogram}, \code{boxplot},
-\code{qq}), or \code{NULL} if fewer than two complete values remain.
+A named list of 3 ggplot2 objects (\code{histogram}, \code{boxplot},
+\code{qq}), or \code{NULL} if fewer than 2 complete values remain.
 }
 \description{
-Unlike \code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}}, which summarises skewness and
-kurtosis \emph{across} the variables in a \code{\link[=descriptives_report]{descriptives_report()}} table, this
-operates on one variable's raw values directly (the report table only
-stores summary statistics, not the underlying vector), matching the
-pattern \code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}} already uses for
-report-independent, data-driven plots.
+Draws a histogram, a boxplot and a normal Q-Q plot of one variable's raw
+values. \code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}} compares the shape of several
+variables from a descriptives report, and this looks at one variable in
+detail, from the response data itself.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  demo <- sframe_demo_data()
-  panels <- sframe_plot_variable_distribution(demo$responses, "sat_1")
+  demo <- sframe_demo("two_group")
+  panels <- sframe_plot_variable_distribution(demo$responses, "sessions_attended")
   panels$histogram
 }
 }
 }
 \seealso{
-\code{\link[=descriptives_report]{descriptives_report()}}, \code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}}
+\code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}}, \code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

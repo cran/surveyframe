@@ -61,8 +61,8 @@ test_that("two of the three outcomes store nothing, and none is readable", {
 
 test_that("the page claims nothing that is false under the weakest outcome", {
   skip_if_not_installed("V8")
-  instr <- sf_instrument("Coupling", components = list(
-    sf_item("q1", "How was it?", type = "text")
+  instr <- sframe_instrument("Coupling", components = list(
+    sframe_item("q1", "How was it?", type = "text")
   ))
   ctx <- static_survey_context(instr, endpoint_url = "https://example.com/collect")
   ctx$eval("__fetchFails = false; responses['q1'] = 'fine'; doSubmit();")
@@ -72,19 +72,19 @@ test_that("the page claims nothing that is false under the weakest outcome", {
 
   # Under "unmapped" and under "write refused" nothing was stored, so a claim of
   # recording is false in both. The page must not make it.
-  expect_false(grepl("has been recorded", html, fixed = TRUE))
+  expect_false(grepl("were received and saved", html, fixed = TRUE))
   expect_false(grepl("saved", html, fixed = TRUE))
   # It says what is true of all three: the answers left the browser.
-  expect_match(html, "have been sent", fixed = TRUE)
-  expect_match(html, "cannot confirm", fixed = TRUE)
+  expect_match(html, "were sent", fixed = TRUE)
+  expect_match(html, "cannot tell whether", fixed = TRUE)
   # And the copy that survives a non-storing outcome stays reachable.
   expect_match(html, "Download my response", fixed = TRUE)
 })
 
 test_that("the participant is never walked away from an unstored response", {
   skip_if_not_installed("V8")
-  instr <- sf_instrument("Coupling", components = list(
-    sf_item("q1", "How was it?", type = "text")
+  instr <- sframe_instrument("Coupling", components = list(
+    sframe_item("q1", "How was it?", type = "text")
   ))
   instr$render <- list(thankyou = list(redirect_url = "https://example.com/next"))
   ctx <- static_survey_context(instr, endpoint_url = "https://example.com/collect")

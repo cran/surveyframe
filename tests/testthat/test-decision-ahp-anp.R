@@ -71,10 +71,14 @@ test_that("a matrix beyond n = 10 has no defined consistency ratio", {
   m11 <- matrix(1, nrow = 11, ncol = 11,
                 dimnames = list(paste0("c", 1:11), paste0("c", 1:11)))
   cr <- sframe_ahp_cr(m11)
-  expect_match(cr$error, "only defined for up to 10 criteria")
+  expect_null(cr$error)
+  expect_true(is.na(cr$cr))
+  expect_match(cr$note, "10 criteria")
 
   fit <- sframe_ahp_compute(m11)
-  expect_match(fit$error, "only defined for up to 10 criteria")
+  expect_null(fit$error)
+  expect_true(is.na(fit$cr))
+  expect_equal(unname(fit$weights), rep(1 / 11, 11), tolerance = 1e-9)
 })
 
 test_that("sframe_ahp_compute() reports non-matrix and shape faults", {
@@ -90,24 +94,17 @@ test_that("sframe_ahp_compute() reports non-matrix and shape faults", {
 # ---------------------------------------------------------------------------
 # AHP runner: resolution order and output shape
 #
-# `sframe_run_one_block()`'s dispatch switch (R/analysis_plan.R) does not
-# yet carry an "ahp"/"anp" case: wiring every new decision method into that
-# switch, `sframe_plot_for_result()`'s switch, and the two JS UI registries
-# is an explicit later pass by the lead across all 4 parallel agents, kept
-# out of this task to avoid a 4-way merge conflict on those exact files. So
-# these tests call `sframe_run_ahp()`/`sframe_run_anp()` directly with the
+# These tests call `sframe_run_ahp()`/`sframe_run_anp()` directly with the
 # same (data, roles, options, instrument) shape `sframe_run_one_block()`
-# will eventually pass them, rather than going through
-# `run_analysis_plan()`, which would currently return "Test 'ahp' is
-# unavailable."
+# passes them, rather than going through `run_analysis_plan()`.
 # ---------------------------------------------------------------------------
 
 ahp_instrument <- function() {
-  sf_instrument(
+  sframe_instrument(
     title = "AHP criterion weighting",
     version = "1.0.0",
     components = list(
-      sf_item("crit_pairs", "Compare the importance of each pair of criteria",
+      sframe_item("crit_pairs", "Compare the importance of each pair of criteria",
               type = "pairwise_comparison", comparison_items = crits3,
               comparison_scale = "saaty", required = TRUE)
     )
@@ -187,8 +184,10 @@ test_that("the shared ranking chart draws AHP's weight-only result", {
                         options = NULL, instrument = study)
   p <- sframe_plot_decision_ranking(res)
   expect_s3_class(p, "ggplot")
-  expect_equal(p$labels$y, "Priority weight")
-  expect_equal(p$labels$title, "AHP ranking")
+  # A dot plot of the weights, criteria on y, with no title in the image.
+  expect_equal(p$labels$x, "Priority weight")
+  expect_equal(p$labels$y, "Criterion")
+  expect_null(p$labels$title)
 })
 
 # ---------------------------------------------------------------------------
@@ -242,11 +241,11 @@ test_that("a zero-sum column is spread evenly rather than producing NaN", {
 # ---------------------------------------------------------------------------
 
 anp_instrument <- function() {
-  sf_instrument(
+  sframe_instrument(
     title = "ANP network weighting",
     version = "1.0.0",
     components = list(
-      sf_item("crit_pairs", "Compare the influence of each pair of criteria",
+      sframe_item("crit_pairs", "Compare the influence of each pair of criteria",
               type = "pairwise_comparison", comparison_items = crits3,
               comparison_scale = "saaty", required = TRUE)
     )
@@ -263,7 +262,7 @@ test_that("a supplied supermatrix runs end to end and reports iterations", {
   expect_equal(res$test, "anp")
   expect_equal(res$matrix_source, "supplied")
   expect_true(is.data.frame(res$table))
-  expect_equal(names(res$table), c("Node", "Weight", "Rank"))
+  expect_equal(names(res$table), c("Criterion", "Weight", "Rank"))
   expect_equal(res$score_label, "Limiting priority weight")
   expect_true(res$converged)
   expect_true(res$iterations > 1)

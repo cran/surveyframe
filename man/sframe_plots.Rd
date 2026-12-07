@@ -11,9 +11,9 @@ hold.
 Every report that has a natural chart carries a \code{plot()} method, so a
 report draws without naming a helper:
 \itemize{
-\item \code{plot(reliability_report(...))} draws one report.
-\item \code{plot(results)} draws each block of an analysis that has a chart.
-\item \code{plot(results, which = "RQ1")} selects one block by its ID.
+\item \code{plot(sframe_reliability_results(...))} draws one report.
+\item \code{plot(results)} draws each research question of an analysis that has a chart.
+\item \code{plot(results, which = "RQ1")} selects one research question by its ID.
 }
 
 This is the shortest route, and it is the one to reach for first.
@@ -34,17 +34,16 @@ on its own terms. They differ in what they accept and in what comes back.
 }
 \item \strong{Responses with the instrument, giving 1 plot:}
 \itemize{
-\item \code{\link[=sframe_plot_item_chart]{sframe_plot_item_chart()}}
-\item \code{\link[=sframe_plot_scale_chart]{sframe_plot_scale_chart()}}
 \item \code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}}
 \item \code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}}
 \item \code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}}
 \item \code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}}
 }
-\item \strong{One block's result, giving 1 plot:}
+\item \strong{One research question's result, giving 1 plot:}
 \itemize{
 \item \code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}}
 \item \code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}}
+\item \code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}}
 \item \code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}}
 \item \code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}}
 }
@@ -71,14 +70,35 @@ A helper that finds nothing to draw returns \code{NULL}, so guard the result
 where a report has to keep rendering.
 }
 
-\section{Integration helpers}{
-\code{\link[=sframe_draw_mosaic]{sframe_draw_mosaic()}} and \code{\link[=sframe_draw_likert_diverging]{sframe_draw_likert_diverging()}} draw into an
-open device for the generated reports, and stay exported so those reports
-keep working. \code{\link[=sframe_likert_scale_groups]{sframe_likert_scale_groups()}} finds the scales whose items
-share a choice set, which is how a report groups them. Take the results
-they draw from \code{\link[=run_analysis_plan]{run_analysis_plan()}}.
-}
-
 \seealso{
 \code{\link[=run_analysis_plan]{run_analysis_plan()}}, \code{\link[=render_report]{render_report()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

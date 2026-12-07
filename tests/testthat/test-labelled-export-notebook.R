@@ -1,8 +1,8 @@
 # tests/testthat/test-labelled-export-notebook.R
 #
-# Batch 5, findings 13 and 14.
+# Labelled export and notebook fixes, numbered as below.
 #
-# 13. sframe_export_labelled() attached value labels only to a base item column
+# 13. export_responses() attached value labels only to a base item column
 #     holding numbers. Matrix cells, which hold the same choice codes, got none,
 #     every expansion column got only the parent question as its label, and
 #     numeric codes held as text, as read from Google Sheets, got no labels.
@@ -11,20 +11,20 @@
 #     into YAML unescaped, so a title with a double quote broke the notebook.
 
 labelled_instrument <- function(title = "Labels") {
-  sf_instrument(title = title, components = list(
-    sf_choices("ag3", 1:3, c("Disagree", "Neutral", "Agree")),
-    sf_choices("fruit", c("a", "b"), c("Apple", "Banana")),
-    sf_item("q1", "Overall", "likert", choice_set = "ag3"),
-    sf_item("mx", "Rate each", "matrix", choice_set = "ag3",
+  sframe_instrument(title = title, components = list(
+    sframe_choice_set("ag3", 1:3, c("Disagree", "Neutral", "Agree")),
+    sframe_choice_set("fruit", c("a", "b"), c("Apple", "Banana")),
+    sframe_item("q1", "Overall", "likert", choice_set = "ag3"),
+    sframe_item("mx", "Rate each", "matrix", choice_set = "ag3",
             matrix_items = c("price", "service")),
-    sf_item("mc", "Which fruit?", "multiple_choice", choice_set = "fruit")
+    sframe_item("mc", "Which fruit?", "multiple_choice", choice_set = "fruit")
   ))
 }
 
 exported <- function(data, ext = "sav") {
   skip_if_not_installed("haven")
   path <- tempfile(fileext = paste0(".", ext))
-  sframe_export_labelled(data, labelled_instrument(), path)
+  export_responses(data, labelled_instrument(), path)
   if (ext == "sav") haven::read_sav(path) else haven::read_dta(path)
 }
 
@@ -33,7 +33,7 @@ responses <- function() {
              mc__a = c(1, 0), mc__b = c(1, 1))
 }
 
-test_that("13: matrix cells carry value labels and their row wording", {
+test_that("Matrix cells carry value labels and their row wording", {
   back <- exported(responses())
   expect_identical(unname(attr(back$mx__price, "labels")), c(1, 2, 3))
   expect_identical(names(attr(back$mx__price, "labels")), c("Disagree", "Neutral", "Agree"))
@@ -41,13 +41,13 @@ test_that("13: matrix cells carry value labels and their row wording", {
   expect_match(attr(back$mx__service, "label"), "service")
 })
 
-test_that("13: a multiple-choice column names its option", {
+test_that("A multiple-choice column names its option", {
   back <- exported(responses())
   expect_match(attr(back$mc__a, "label"), "Apple")
   expect_match(attr(back$mc__b, "label"), "Banana")
 })
 
-test_that("13: numeric codes held as text still receive their labels", {
+test_that("Numeric codes held as text still receive their labels", {
   text <- responses()
   text$q1 <- as.character(text$q1)
   text$mx__price <- as.character(text$mx__price)
@@ -56,7 +56,7 @@ test_that("13: numeric codes held as text still receive their labels", {
   expect_identical(names(attr(back$mx__price, "labels")), c("Disagree", "Neutral", "Agree"))
 })
 
-test_that("13: the Stata route carries the same labels", {
+test_that("The Stata route carries the same labels", {
   back <- exported(responses(), "dta")
   expect_identical(names(attr(back$mx__price, "labels")), c("Disagree", "Neutral", "Agree"))
 })
@@ -68,13 +68,13 @@ notebook <- function(title) {
   paths$qmd
 }
 
-test_that("14: a title with quotes and backslashes keeps the notebook header valid", {
+test_that("A title with quotes and backslashes keeps the notebook header valid", {
   title <- "The \"best\" survey \\ 2026"
   qmd <- notebook(title)
   expect_identical(rmarkdown::yaml_front_matter(qmd)$title, title)
 })
 
-test_that("14: a failed block is shown with its error, and the report chunk runs", {
+test_that("A failed block is shown with its error, and the report chunk runs", {
   qmd <- notebook("Plain")
   src <- paste(readLines(qmd, warn = FALSE), collapse = "\n")
   run_chunk <- regmatches(src, regexpr("(?s)```\\{r run\\}.*?```", src, perl = TRUE))

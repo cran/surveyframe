@@ -1,11 +1,8 @@
 # tests/testthat/test-decision-preference.R
 # PROMETHEE II and ELECTRE I: the two outranking methods in the decision
 # family. Both are computed and runner-tested directly (sframe_run_promethee()
-# / sframe_run_electre()) rather than through run_analysis_plan(), because
-# the method-id registry (sframe_decision_methods) and the
-# sframe_run_one_block() switch are wired centrally by the lead after every
-# parallel agent's file lands; the runners themselves are already
-# self-contained and callable.
+# / sframe_run_electre()) rather than through run_analysis_plan(). The
+# runners are self-contained and callable.
 
 # ---------------------------------------------------------------------------
 # PROMETHEE II computation
@@ -44,15 +41,25 @@ test_that("a cost criterion reverses the preferred direction", {
 })
 
 test_that("the linear preference function scales with the supplied threshold", {
-  # One criterion, difference of 5 against a preference threshold of 10:
-  # the degree is the linear ramp 5/10 = 0.5, not the 0/1 step "usual" gives.
+  # One criterion, difference of 5 against a preference threshold of 10.
+  # With p alone (type III) the degree is the ramp 5/10 = 0.5, not the 0/1
+  # step "usual" gives. With an indifference threshold of 2 as well (type V)
+  # it is (5 - 2) / (10 - 2) = 0.375: the declared q is used, where it was
+  # accepted and ignored.
   x <- matrix(c(10, 15), nrow = 2, dimnames = list(c("A", "B"), "c1"))
-  fit <- sframe_promethee_compute(
+  fit3 <- sframe_promethee_compute(
+    x, 1, "benefit", preference_function = "linear",
+    thresholds = list(list(preference = 10))
+  )
+  expect_equal(unname(fit3$global_preference["B", "A"]), 0.5)
+  expect_equal(unname(fit3$global_preference["A", "B"]), 0)
+  expect_identical(fit3$preference_type, "V-shape (type III)")
+  fit5 <- sframe_promethee_compute(
     x, 1, "benefit", preference_function = "linear",
     thresholds = list(list(preference = 10, indifference = 2))
   )
-  expect_equal(unname(fit$global_preference["B", "A"]), 0.5)
-  expect_equal(unname(fit$global_preference["A", "B"]), 0)
+  expect_equal(unname(fit5$global_preference["B", "A"]), 0.375)
+  expect_identical(fit5$preference_type, "linear with indifference (type V)")
 })
 
 # ---------------------------------------------------------------------------
@@ -154,12 +161,12 @@ test_that("sframe_run_promethee() runs end to end on a supplied matrix", {
   expect_equal(res$weights_source, "supplied")
   expect_equal(res$preference_function, "usual")
   expect_true(is.data.frame(res$table))
-  expect_equal(names(res$table), c("Alternative", "Score", "Rank"))
+  expect_equal(names(res$table), c("Alternative", "\u03c6+", "\u03c6\u2212", "\u03c6", "Rank"))
   expect_equal(res$table$Alternative[1], "A3")
   expect_equal(res$table$Rank, 1:3)
-  expect_equal(res$score_label, "Net flow")
+  expect_equal(res$score_label, "Net flow (\u03c6)")
   expect_match(res$apa, "PROMETHEE II ranked 3 alternatives")
-  expect_match(res$apa, "usual preference function")
+  expect_match(res$apa, "usual \\(type I\\) preference function")
   expect_true(nzchar(res$prompt))
 })
 
@@ -180,10 +187,10 @@ test_that("sframe_run_electre() runs end to end on a supplied matrix", {
   expect_equal(res$discordance_threshold, 0.3)
   expect_true(is.data.frame(res$table))
   expect_equal(names(res$table),
-               c("Alternative", "Outranks", "OutrankedBy", "Kernel", "Score",
-                 "Rank"))
+               c("Alternative", "Outranks", "Outranked by", "Net outranking",
+                 "In kernel", "Rank"))
   expect_equal(res$table$Alternative[1], "B")
-  expect_equal(res$table$Kernel[1], "Yes")
+  expect_equal(res$table[["In kernel"]][1], "Yes")
   expect_equal(res$score_label, "Net outranking count")
   expect_match(res$apa, "ELECTRE I built the outranking relation")
   expect_match(res$apa, "kernel")
@@ -220,9 +227,9 @@ test_that("ELECTRE says so when it establishes no outranking at all", {
   skip_if(any(sframe_electre_compute(x, w, ct)$outrank_count != 0),
           "this fixture is no longer degenerate")
 
-  inst <- sf_instrument(
+  inst <- sframe_instrument(
     title = "Degenerate ELECTRE", version = "1.0.0",
-    components = list(sf_item("q1", "Q", type = "text")),
+    components = list(sframe_item("q1", "Q", type = "text")),
     analysis_plan = list(list(
       id = "RQ1", research_question = "Which?", family = "decision",
       method = "electre", roles = list(),

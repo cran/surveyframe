@@ -1,61 +1,61 @@
-"respondent_id","started_at","submitted_at","age","sessions_attended","networking_minutes","overall_value"
-"R001","2026-06-01T09:09:00Z","2026-06-01T09:13:00Z",47,6,62,44
-"R002","2026-06-01T09:09:37Z","2026-06-01T09:13:37Z",43,9,115,49
-"R003","2026-06-01T09:10:14Z","2026-06-01T09:14:14Z",26,7,104,40
-"R004","2026-06-01T09:10:51Z","2026-06-01T09:14:51Z",43,9,69,70
-"R005","2026-06-01T09:11:28Z","2026-06-01T09:15:28Z",40,7,87,42
-"R006","2026-06-01T09:12:05Z","2026-06-01T09:16:05Z",34,10,13,27
-"R007","2026-06-01T09:12:42Z","2026-06-01T09:16:42Z",37,7,137,58
-"R008","2026-06-01T09:13:19Z","2026-06-01T09:17:19Z",28,8,86,51
-"R009","2026-06-01T09:13:56Z","2026-06-01T09:17:56Z",34,9,62,47
-"R010","2026-06-01T09:14:33Z","2026-06-01T09:18:33Z",36,7,65,45
-"R011","2026-06-01T09:15:10Z","2026-06-01T09:19:10Z",50,5,0,18
-"R012","2026-06-01T09:15:47Z","2026-06-01T09:19:47Z",34,3,17,27
-"R013","2026-06-01T09:16:24Z","2026-06-01T09:20:24Z",38,10,77,42
-"R014","2026-06-01T09:17:01Z","2026-06-01T09:21:01Z",49,5,86,41
-"R015","2026-06-01T09:17:38Z","2026-06-01T09:21:38Z",35,2,84,21
-"R016","2026-06-01T09:18:15Z","2026-06-01T09:22:15Z",47,6,149,40
-"R017","2026-06-01T09:18:52Z","2026-06-01T09:22:52Z",61,10,50,46
-"R018","2026-06-01T09:19:29Z","2026-06-01T09:23:29Z",30,8,68,45
-"R019","2026-06-01T09:20:06Z","2026-06-01T09:24:06Z",36,6,129,60
-"R020","2026-06-01T09:20:43Z","2026-06-01T09:24:43Z",42,1,72,26
-"R021","2026-06-01T09:21:20Z","2026-06-01T09:25:20Z",17,9,132,62
-"R022","2026-06-01T09:21:57Z","2026-06-01T09:25:57Z",43,9,101,72
-"R023","2026-06-01T09:22:34Z","2026-06-01T09:26:34Z",40,7,49,35
-"R024","2026-06-01T09:23:11Z","2026-06-01T09:27:11Z",42,4,93,18
-"R025","2026-06-01T09:23:48Z","2026-06-01T09:27:48Z",21,8,69,54
-"R026","2026-06-01T09:24:25Z","2026-06-01T09:28:25Z",35,9,32,25
-"R027","2026-06-01T09:25:02Z","2026-06-01T09:29:02Z",54,7,103,51
-"R028","2026-06-01T09:25:39Z","2026-06-01T09:29:39Z",38,6,17,20
-"R029","2026-06-01T09:26:16Z","2026-06-01T09:30:16Z",52,8,98,32
-"R030","2026-06-01T09:26:53Z","2026-06-01T09:30:53Z",31,5,51,22
-"R031","2026-06-01T09:27:30Z","2026-06-01T09:31:30Z",27,2,78,16
-"R032","2026-06-01T09:28:07Z","2026-06-01T09:32:07Z",30,8,36,31
-"R033","2026-06-01T09:28:44Z","2026-06-01T09:32:44Z",35,8,80,48
-"R034","2026-06-01T09:29:21Z","2026-06-01T09:33:21Z",39,4,44,8
-"R035","2026-06-01T09:29:58Z","2026-06-01T09:33:58Z",39,6,60,51
-"R036","2026-06-01T09:30:35Z","2026-06-01T09:34:35Z",38,6,44,38
-"R037","2026-06-01T09:31:12Z","2026-06-01T09:35:12Z",52,3,170,28
-"R038","2026-06-01T09:31:49Z","2026-06-01T09:35:49Z",49,7,84,62
-"R039","2026-06-01T09:32:26Z","2026-06-01T09:36:26Z",45,5,27,47
-"R040","2026-06-01T09:33:03Z","2026-06-01T09:37:03Z",42,5,98,39
-"R041","2026-06-01T09:33:40Z","2026-06-01T09:37:40Z",34,10,37,61
-"R042","2026-06-01T09:34:17Z","2026-06-01T09:38:17Z",57,10,81,53
-"R043","2026-06-01T09:34:54Z","2026-06-01T09:38:54Z",38,7,17,23
-"R044","2026-06-01T09:35:31Z","2026-06-01T09:39:31Z",48,6,55,29
-"R045","2026-06-01T09:36:08Z","2026-06-01T09:40:08Z",46,6,16,40
-"R046","2026-06-01T09:36:45Z","2026-06-01T09:40:45Z",48,3,77,45
-"R047","2026-06-01T09:37:22Z","2026-06-01T09:41:22Z",59,6,35,24
-"R048","2026-06-01T09:37:59Z","2026-06-01T09:41:59Z",47,4,114,42
-"R049","2026-06-01T09:38:36Z","2026-06-01T09:42:36Z",51,3,130,41
-"R050","2026-06-01T09:39:13Z","2026-06-01T09:43:13Z",37,4,118,31
-"R051","2026-06-01T09:39:50Z","2026-06-01T09:43:50Z",37,9,144,45
-"R052","2026-06-01T09:40:27Z","2026-06-01T09:44:27Z",18,5,0,6
-"R053","2026-06-01T09:41:04Z","2026-06-01T09:45:04Z",54,6,106,48
-"R054","2026-06-01T09:41:41Z","2026-06-01T09:45:41Z",33,3,2,14
-"R055","2026-06-01T09:42:18Z","2026-06-01T09:46:18Z",44,9,63,29
-"R056","2026-06-01T09:42:55Z","2026-06-01T09:46:55Z",51,4,7,31
-"R057","2026-06-01T09:43:32Z","2026-06-01T09:47:32Z",31,6,67,59
-"R058","2026-06-01T09:44:09Z","2026-06-01T09:48:09Z",26,11,93,46
-"R059","2026-06-01T09:44:46Z","2026-06-01T09:48:46Z",39,1,80,22
-"R060","2026-06-01T09:45:23Z","2026-06-01T09:49:23Z",44,7,99,53
+"respondent_id","started_at","submitted_at","data_status","age","sessions_attended","networking_minutes","overall_value"
+"DEMO-001","2026-06-01T09:09:00Z","2026-06-01T09:09:30Z","Demonstration data, not collected from participants",47,6,62,44
+"DEMO-002","2026-06-01T14:45:00Z","2026-06-01T14:45:36Z","Demonstration data, not collected from participants",43,9,115,49
+"DEMO-003","2026-06-01T20:21:00Z","2026-06-01T20:21:19Z","Demonstration data, not collected from participants",26,7,104,40
+"DEMO-004","2026-06-02T01:57:00Z","2026-06-02T01:57:34Z","Demonstration data, not collected from participants",43,9,69,70
+"DEMO-005","2026-06-02T07:33:00Z","2026-06-02T07:33:29Z","Demonstration data, not collected from participants",40,7,87,42
+"DEMO-006","2026-06-02T13:09:00Z","2026-06-02T13:09:37Z","Demonstration data, not collected from participants",34,10,13,27
+"DEMO-007","2026-06-02T18:45:00Z","2026-06-02T18:45:54Z","Demonstration data, not collected from participants",37,7,137,58
+"DEMO-008","2026-06-03T00:21:00Z","2026-06-03T00:21:24Z","Demonstration data, not collected from participants",28,8,86,51
+"DEMO-009","2026-06-03T05:57:00Z","2026-06-03T05:57:47Z","Demonstration data, not collected from participants",34,9,62,47
+"DEMO-010","2026-06-03T11:33:00Z","2026-06-03T11:33:47Z","Demonstration data, not collected from participants",36,7,65,45
+"DEMO-011","2026-06-03T17:09:00Z","2026-06-03T17:09:31Z","Demonstration data, not collected from participants",50,5,0,18
+"DEMO-012","2026-06-03T22:45:00Z","2026-06-03T22:45:50Z","Demonstration data, not collected from participants",34,3,17,27
+"DEMO-013","2026-06-04T04:21:00Z","2026-06-04T04:21:43Z","Demonstration data, not collected from participants",38,10,77,42
+"DEMO-014","2026-06-04T09:57:00Z","2026-06-04T09:57:41Z","Demonstration data, not collected from participants",49,5,86,41
+"DEMO-015","2026-06-04T15:33:00Z","2026-06-04T15:33:54Z","Demonstration data, not collected from participants",35,2,84,21
+"DEMO-016","2026-06-04T21:09:00Z","2026-06-04T21:09:40Z","Demonstration data, not collected from participants",47,6,149,40
+"DEMO-017","2026-06-05T02:45:00Z","2026-06-05T02:45:38Z","Demonstration data, not collected from participants",61,10,50,46
+"DEMO-018","2026-06-05T08:21:00Z","2026-06-05T08:21:39Z","Demonstration data, not collected from participants",30,8,68,45
+"DEMO-019","2026-06-05T13:57:00Z","2026-06-05T13:57:27Z","Demonstration data, not collected from participants",36,6,129,60
+"DEMO-020","2026-06-05T19:33:00Z","2026-06-05T19:33:22Z","Demonstration data, not collected from participants",42,1,72,26
+"DEMO-021","2026-06-06T01:09:00Z","2026-06-06T01:09:25Z","Demonstration data, not collected from participants",18,9,132,62
+"DEMO-022","2026-06-06T06:45:00Z","2026-06-06T06:45:24Z","Demonstration data, not collected from participants",43,9,101,72
+"DEMO-023","2026-06-06T12:21:00Z","2026-06-06T12:21:32Z","Demonstration data, not collected from participants",40,7,49,35
+"DEMO-024","2026-06-06T17:57:00Z","2026-06-06T17:57:34Z","Demonstration data, not collected from participants",42,4,93,18
+"DEMO-025","2026-06-06T23:33:00Z","2026-06-06T23:33:31Z","Demonstration data, not collected from participants",21,8,69,54
+"DEMO-026","2026-06-07T05:09:00Z","2026-06-07T05:09:32Z","Demonstration data, not collected from participants",35,9,32,25
+"DEMO-027","2026-06-07T10:45:00Z","2026-06-07T10:45:25Z","Demonstration data, not collected from participants",54,7,103,51
+"DEMO-028","2026-06-07T16:21:00Z","2026-06-07T16:21:34Z","Demonstration data, not collected from participants",38,6,17,20
+"DEMO-029","2026-06-07T21:57:00Z","2026-06-07T21:57:24Z","Demonstration data, not collected from participants",52,8,98,32
+"DEMO-030","2026-06-08T03:33:00Z","2026-06-08T03:33:33Z","Demonstration data, not collected from participants",31,5,51,22
+"DEMO-031","2026-06-08T09:09:00Z","2026-06-08T09:09:19Z","Demonstration data, not collected from participants",27,2,78,16
+"DEMO-032","2026-06-08T14:45:00Z","2026-06-08T14:45:34Z","Demonstration data, not collected from participants",30,8,36,31
+"DEMO-033","2026-06-08T20:21:00Z","2026-06-08T20:21:44Z","Demonstration data, not collected from participants",35,8,80,48
+"DEMO-034","2026-06-09T01:57:00Z","2026-06-09T01:57:47Z","Demonstration data, not collected from participants",39,4,44,8
+"DEMO-035","2026-06-09T07:33:00Z","2026-06-09T07:33:39Z","Demonstration data, not collected from participants",39,6,60,51
+"DEMO-036","2026-06-09T13:09:00Z","2026-06-09T13:09:33Z","Demonstration data, not collected from participants",38,6,44,38
+"DEMO-037","2026-06-09T18:45:00Z","2026-06-09T18:45:41Z","Demonstration data, not collected from participants",52,3,170,28
+"DEMO-038","2026-06-10T00:21:00Z","2026-06-10T00:21:22Z","Demonstration data, not collected from participants",49,7,84,62
+"DEMO-039","2026-06-10T05:57:00Z","2026-06-10T05:57:22Z","Demonstration data, not collected from participants",45,5,27,47
+"DEMO-040","2026-06-10T11:33:00Z","2026-06-10T11:33:50Z","Demonstration data, not collected from participants",42,5,98,39
+"DEMO-041","2026-06-10T17:09:00Z","2026-06-10T17:09:28Z","Demonstration data, not collected from participants",34,10,37,61
+"DEMO-042","2026-06-10T22:45:00Z","2026-06-10T22:45:37Z","Demonstration data, not collected from participants",57,10,81,53
+"DEMO-043","2026-06-11T04:21:00Z","2026-06-11T04:21:47Z","Demonstration data, not collected from participants",38,7,17,23
+"DEMO-044","2026-06-11T09:57:00Z","2026-06-11T09:57:32Z","Demonstration data, not collected from participants",48,6,55,29
+"DEMO-045","2026-06-11T15:33:00Z","2026-06-11T15:33:31Z","Demonstration data, not collected from participants",46,6,16,40
+"DEMO-046","2026-06-11T21:09:00Z","2026-06-11T21:09:52Z","Demonstration data, not collected from participants",48,3,77,45
+"DEMO-047","2026-06-12T02:45:00Z","2026-06-12T02:45:35Z","Demonstration data, not collected from participants",59,6,35,24
+"DEMO-048","2026-06-12T08:21:00Z","2026-06-12T08:21:27Z","Demonstration data, not collected from participants",47,4,114,42
+"DEMO-049","2026-06-12T13:57:00Z","2026-06-12T13:58:01Z","Demonstration data, not collected from participants",51,3,130,41
+"DEMO-050","2026-06-12T19:33:00Z","2026-06-12T19:33:40Z","Demonstration data, not collected from participants",37,4,118,31
+"DEMO-051","2026-06-13T01:09:00Z","2026-06-13T01:09:29Z","Demonstration data, not collected from participants",37,9,144,45
+"DEMO-052","2026-06-13T06:45:00Z","2026-06-13T06:45:28Z","Demonstration data, not collected from participants",18,5,0,6
+"DEMO-053","2026-06-13T12:21:00Z","2026-06-13T12:21:26Z","Demonstration data, not collected from participants",54,6,106,48
+"DEMO-054","2026-06-13T17:57:00Z","2026-06-13T17:57:38Z","Demonstration data, not collected from participants",33,3,2,14
+"DEMO-055","2026-06-13T23:33:00Z","2026-06-13T23:33:35Z","Demonstration data, not collected from participants",44,9,63,29
+"DEMO-056","2026-06-14T05:09:00Z","2026-06-14T05:09:35Z","Demonstration data, not collected from participants",51,4,7,31
+"DEMO-057","2026-06-14T10:45:00Z","2026-06-14T10:45:24Z","Demonstration data, not collected from participants",31,6,67,59
+"DEMO-058","2026-06-14T16:21:00Z","2026-06-14T16:21:19Z","Demonstration data, not collected from participants",26,11,93,46
+"DEMO-059","2026-06-14T21:57:00Z","2026-06-14T21:58:04Z","Demonstration data, not collected from participants",39,1,80,22
+"DEMO-060","2026-06-15T03:33:00Z","2026-06-15T03:33:39Z","Demonstration data, not collected from participants",44,7,99,53

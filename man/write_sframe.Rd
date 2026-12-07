@@ -13,7 +13,7 @@ write_sframe(
 )
 }
 \arguments{
-\item{instrument}{An \code{sframe} object created by \code{\link[=sf_instrument]{sf_instrument()}}.}
+\item{instrument}{An \code{sframe} object created by \code{\link[=sframe_instrument]{sframe_instrument()}}.}
 
 \item{path}{Character. The file path to write to. The \code{.sframe} extension
 is appended automatically if not already present.}
@@ -25,18 +25,31 @@ Defaults to \code{TRUE}. Set to \code{FALSE} for compact files.}
 to \code{FALSE}.}
 
 \item{new_instrument}{Logical. \code{TRUE} declares that the content is a new
-instrument, not a revision of the one it was read from, so no amendment is
-required. The instrument must carry no amendment log. Defaults to \code{FALSE}.}
+instrument, separate from the one it was read from, so an amendment is
+unnecessary. The instrument must carry an empty amendment log, and an instrument
+read with \code{\link[=read_sframe]{read_sframe()}} must have a new \code{meta$title} or \code{meta$version},
+so 2 different files never claim to be one instrument. Defaults to
+\code{FALSE}.}
 }
 \value{
 The file path, invisibly.
 }
 \description{
 Serialises an \code{sframe} instrument object to a UTF-8 JSON file with a
-SHA-256 integrity hash. The instrument is always validated before writing,
-and an invalid instrument is refused. The hash is computed over a canonical
-serialisation of the content with \code{hash.value} set to an empty string: object
-keys are sorted, so it identifies content, not the exact bytes.
+SHA-256 integrity hash. The instrument is always validated first, and only
+an instrument that passes validation is written. The hash is computed over the content
+with \code{hash.value} set to an empty string, in the canonical form of RFC 8785,
+the JSON Canonicalization Scheme: keys sorted, numbers in their shortest form
+and whitespace removed. It identifies content independently of the exact bytes, and
+SurveyBuilder and the verifier page on the package website compute the same
+hash. An \code{NA} is written as null where the published schema allows null for
+that field. Elsewhere, the function names and rejects \code{NA} or a number
+outside JSON's finite range, such as \code{Inf}.
+}
+\details{
+The hash object is \verb{\{"algo": "sha256", "value": ..., "canonical": "rfc8785"\}}.
+\code{canonical} names the canonical form the hash was taken in. It sits inside
+the hashed content, so changing it after writing breaks the hash.
 }
 \section{Revisions and the amendment log}{
 Writing checks the amendment log recorded by \code{\link[=amend_sframe]{amend_sframe()}}. Each entry must
@@ -48,18 +61,47 @@ content as a different instrument, remove its amendment log and set
 \code{new_instrument = TRUE}.
 
 These are checks on the content in hand. The hash is unsigned and can be
-recomputed by anyone who edits a file, so it does not establish who wrote an
-instrument or when.
+recomputed by anyone who edits a file, so it establishes content integrity.
+Use a separate signing record to establish who wrote an instrument and when.
+
+The link between an instrument and the file it was read from is an
+attribute, \code{sframe_origin}, that \code{\link[=read_sframe]{read_sframe()}} sets. These checks rest on
+it. The package's own functions keep it, among them \code{\link[=validate_sframe]{validate_sframe()}},
+\code{\link[=as_sframe]{as_sframe()}}, \code{\link[=sframe_drop_items]{sframe_drop_items()}}, \code{\link[=sframe_add_references]{sframe_add_references()}},
+\verb{sframe_plan<-} and \code{\link[=sframe_add_model]{sframe_add_model()}}, as do \verb{$<-}, \code{\link[=modifyList]{modifyList()}} and
+\code{\link[=saveRDS]{saveRDS()}} with \code{\link[=readRDS]{readRDS()}}. Base R that builds a new list from the parts
+drops it, such as \code{x[names(x)]}, \code{c(x)} or \code{\link[=lapply]{lapply()}} over the fields:
+the result is an instrument built from its parts, and its changes are then
+written outside the amendment record. Change a read instrument's fields in
+place, and record the change with \code{\link[=amend_sframe]{amend_sframe()}}.
 }
 
 \examples{
 instr <- read_sframe(
-  system.file("extdata", "tourism_services_demo.sframe",
+  system.file("extdata", "demos", "two_group.sframe",
               package = "surveyframe")
 )
 out <- write_sframe(instr, tempfile(fileext = ".sframe"))
-file.exists(out)
+sframe_show(out)
 }
 \seealso{
 \code{\link[=read_sframe]{read_sframe()}}, \code{\link[=validate_sframe]{validate_sframe()}}
+
+Other Design functions:
+\code{\link[=as_sframe]{as_sframe()}},
+\code{\link[=launch_builder]{launch_builder()}},
+\code{\link[=read_sframe]{read_sframe()}},
+\code{\link[=sframe_attention_check]{sframe_attention_check()}},
+\code{\link[=sframe_author]{sframe_author()}},
+\code{\link[=sframe_branch]{sframe_branch()}},
+\code{\link[=sframe_choice_set]{sframe_choice_set()}},
+\code{\link[=sframe_conjoint_design]{sframe_conjoint_design()}},
+\code{\link[=sframe_get_study]{sframe_get_study()}},
+\code{\link[=sframe_instrument]{sframe_instrument()}},
+\code{\link[=sframe_item]{sframe_item()}},
+\code{\link[=sframe_sampling_methods]{sframe_sampling_methods()}},
+\code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link{sframe_validation}},
+\code{\link[=validate_sframe]{validate_sframe()}}
 }
+\concept{Design functions}

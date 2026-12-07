@@ -359,7 +359,7 @@ pre.sourceCode a:empty { display: none; }
 writes responses into a Google Sheet. Every step is free, and the survey
 itself is a single HTML file that runs in any browser with no
 server.</p>
-<p>The deployment has three parts.</p>
+<p>The deployment has 3 parts.</p>
 <ol style="list-style-type: decimal">
 <li>A Google Apps Script collector turns a Google Sheet into a response
 endpoint.</li>
@@ -367,14 +367,15 @@ endpoint.</li>
 to it.</li>
 <li>A free static host serves the HTML file to respondents.</li>
 </ol>
-<p>You can do all of this from the SurveyBuilder without writing R, or
-from R with two function calls. Both routes produce the same files.</p>
+<p>You can do all of this on SurveyStudio’s Collect screen without
+writing R, or from R with 2 function calls. Both routes produce the same
+files.</p>
 <div id="what-you-need" class="section level2">
 <h2>What you need</h2>
 <ul>
 <li>A Google account, for the Sheet and the Apps Script collector.</li>
-<li>A finished instrument, either an <code>.sframe</code> file from the
-SurveyBuilder or an <code>sframe</code> object in R.</li>
+<li>A finished instrument, either an <code>.sframe</code> file from
+SurveyStudio or an <code>sframe</code> object in R.</li>
 <li>A free static host. This guide covers GitHub Pages and Blogger.
 Netlify Drop and Google Sites work the same way.</li>
 </ul>
@@ -384,9 +385,9 @@ Netlify Drop and Google Sites work the same way.</li>
 <p>Create an empty Google Sheet. The collector adds a
 <code>Responses</code> tab with the correct column headers on the first
 submission, so you do not prepare the sheet by hand.</p>
-<p>Generate the Apps Script collector. From the SurveyBuilder, open
-Survey settings, choose the Google Sheets tab, paste your Sheet URL, and
-click <strong>Download collector (.gs)</strong>. From R, call
+<p>Generate the Apps Script collector. On SurveyStudio’s Collect screen,
+paste your Sheet URL under Google Sheet URL and click <strong>Download
+Apps Script (.gs)</strong>. From R, call
 <code>export_google_sheet()</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">read_sframe</span>(<span class="st">&quot;my_study.sframe&quot;</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
@@ -416,23 +417,38 @@ replacing any existing code, and save.</li>
 changing its values when this service is unavailable.</li>
 <li>Click Deploy, then New deployment. Set the type to Web app.</li>
 <li>Set “Who has access” to Anyone.</li>
-<li>Authorise the script when Google prompts you.</li>
+<li>Click Deploy and authorise the script when Google prompts you.
+Google warns that the app has not been verified, because you wrote it
+yourself and did not submit it for Google’s review. Choose
+<strong>Advanced</strong>, then <strong>Go to</strong> your project,
+check that it asks for your spreadsheets and for connecting to an
+external service, and click <strong>Allow</strong>.</li>
 <li>Copy the Web App URL. It ends in <code>/exec</code>.</li>
 </ol>
 <p>This URL is your collection endpoint. Keep it for the next step.</p>
+<p>The endpoint accepts a response from anyone who has its address, as
+any anonymous survey link does. The address is written into the survey
+page, so anyone who can open the survey can find it and post made-up
+rows or many rows at once. The collector limits each submission to
+200,000 characters, writes every value as plain text so no spreadsheet
+formula runs, and files a row it cannot match to your columns in a
+separate sheet. Screen the responses before you analyse them:
+<code>sframe_quality_results()</code> and SurveyStudio’s Quality screen
+flag duplicate rows, very fast completions and failed attention
+checks.</p>
 </div>
 <div id="step-3-put-the-endpoint-into-the-survey" class="section level2">
 <h2>Step 3: Put the endpoint into the survey</h2>
 <p>The exported survey posts each response to whatever endpoint it
 carries. Set the endpoint before you export.</p>
-<p>From the SurveyBuilder, paste the Web App URL into the Apps Script
-Web App URL field on the Google Sheets settings tab, then click
-<strong>Export survey</strong>. From R, store the URL on the instrument
-and call <code>export_static_survey()</code>.</p>
+<p>On SurveyStudio’s Collect screen, paste the Web App URL into Web app
+address that receives the responses, then click <strong>Download survey
+(.html)</strong>. From R, store the URL on the instrument and call
+<code>export_survey()</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>study<span class="sc">$</span>render<span class="sc">$</span>google_sheets_endpoint <span class="ot">&lt;-</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>  <span class="st">&quot;https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec&quot;</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">export_static_survey</span>(</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">export_survey</span>(</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  study,</span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">output_path =</span> <span class="st">&quot;index.html&quot;</span>,</span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">open        =</span> <span class="cn">FALSE</span></span>
@@ -486,20 +502,127 @@ Netlify Drop), then embed it:</li>
 conflicts with the Blogger theme. The same iframe works in Google Sites,
 WordPress, and most content systems.</p>
 </div>
+<div id="step-4c-host-on-netlify-drop" class="section level2">
+<h2>Step 4c: Host on Netlify Drop</h2>
+<p>Netlify Drop puts a folder on the web without git.</p>
+<ol style="list-style-type: decimal">
+<li>Put <code>index.html</code> in a folder of its own.</li>
+<li>Open <a href="https://app.netlify.com/drop">app.netlify.com/drop</a>
+and drag the folder onto the page.</li>
+<li>Netlify gives the site an address ending in
+<code>netlify.app</code>. Sign in to a free Netlify account to keep the
+site. Netlify’s own <a href="https://docs.netlify.com/site-deploys/create-deploys/#netlify-drop">Drop
+documentation</a> says how long a site deployed without an account stays
+up.</li>
+</ol>
+<p>To update the survey, drag the folder with the new
+<code>index.html</code> onto the site’s Deploys page.</p>
+</div>
+<div id="step-4d-show-it-on-google-sites" class="section level2">
+<h2>Step 4d: Show it on Google Sites</h2>
+<p>Google Sites cannot serve the survey file itself, but it can show a
+page hosted elsewhere.</p>
+<ol style="list-style-type: decimal">
+<li>Host <code>index.html</code> on GitHub Pages or Netlify Drop first
+(Step 4a or 4c).</li>
+<li>In Google Sites, choose Insert, then Embed, then By URL, and paste
+the survey’s address.</li>
+<li>Make the embedded frame tall enough for the longest page of the
+survey, then publish the site.</li>
+</ol>
+<p>The answers still go to your Google Sheet through the collector of
+Step 1.</p>
+</div>
+<div id="collecting-in-google-forms-instead" class="section level2">
+<h2>Collecting in Google Forms instead</h2>
+<p>If you built the questions in Google Forms, keep the instrument in
+surveyframe for the plan and the analysis, and read the Forms export
+with <code>read_responses()</code>.</p>
+<ol style="list-style-type: decimal">
+<li>In the form, open Responses, then the spreadsheet icon, and in the
+sheet choose File, Download, Comma-separated values.</li>
+<li>Google names each column by the question’s text and adds a Timestamp
+column, so give the columns your item ids before reading:</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>raw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;Form responses 1.csv&quot;</span>, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">names</span>(raw) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;submitted_at&quot;</span>, <span class="st">&quot;attendee_type&quot;</span>, <span class="st">&quot;age&quot;</span>, <span class="st">&quot;suggestion&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>responses <span class="ot">&lt;-</span> <span class="fu">read_responses</span>(raw, instrument, <span class="at">submitted_at =</span> <span class="st">&quot;submitted_at&quot;</span>)</span></code></pre></div>
+<ol start="3" style="list-style-type: decimal">
+<li>Answers must use the codes your instrument declares. Where a Forms
+option reads “This is my first time” and the instrument’s code is
+<code>first_time</code>, recode the column before
+<code>read_responses()</code>.</li>
+</ol>
+</div>
+<div id="which-route-to-choose" class="section level2">
+<h2>Which route to choose</h2>
+<table>
+<colgroup>
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Route</th>
+<th>Cost</th>
+<th>Account needed</th>
+<th>Where the answers are kept</th>
+<th>Who can see the survey</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Survey page on GitHub Pages, answers to your Google Sheet</td>
+<td>Free</td>
+<td>GitHub and Google</td>
+<td>Your Google Sheet</td>
+<td>Anyone with the link</td>
+</tr>
+<tr class="even">
+<td>Survey page on Netlify Drop, answers to your Google Sheet</td>
+<td>Free tier</td>
+<td>Netlify and Google</td>
+<td>Your Google Sheet</td>
+<td>Anyone with the link</td>
+</tr>
+<tr class="odd">
+<td>Survey page shown in Google Sites or Blogger</td>
+<td>Free</td>
+<td>Google, and the page’s host</td>
+<td>Your Google Sheet</td>
+<td>Anyone with the link, or your organisation, as the site is
+shared</td>
+</tr>
+<tr class="even">
+<td>Google Forms, read with <code>read_responses()</code></td>
+<td>Free</td>
+<td>Google</td>
+<td>Your Google account, then a CSV you download</td>
+<td>Anyone with the form’s link, as the form is shared</td>
+</tr>
+</tbody>
+</table>
+<p>Every route keeps the answers in an account you own: surveyframe
+sends them nowhere else. The survey page is public to anyone with its
+address, so share the link only with the people you mean to ask.</p>
+</div>
 <div id="step-5-read-the-responses-back" class="section level2">
 <h2>Step 5: Read the responses back</h2>
 <p>Once responses arrive in the Sheet, pull them into R for analysis.
 Use the Sheet ID or full URL.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>responses <span class="ot">&lt;-</span> <span class="fu">read_sheet_responses</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">sheet_id   =</span> <span class="st">&quot;https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID&quot;</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">instrument =</span> study</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>qr <span class="ot">&lt;-</span> <span class="fu">quality_report</span>(responses, study, <span class="at">respondent_id =</span> <span class="st">&quot;respondent_id&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>responses <span class="ot">&lt;-</span> <span class="fu">read_sheet_responses</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">sheet_id   =</span> <span class="st">&quot;https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID&quot;</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">instrument =</span> study</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>qr <span class="ot">&lt;-</span> <span class="fu">sframe_quality_results</span>(responses, study, <span class="at">respondent_id =</span> <span class="st">&quot;respondent_id&quot;</span>)</span></code></pre></div>
 <p>The returned data frame is validated against the instrument and is
-ready for <code>quality_report()</code>, <code>score_scales()</code>,
-<code>reliability_report()</code>, and
-<code>run_analysis_plan()</code>.</p>
+ready for <code>sframe_quality_results()</code>,
+<code>score_scales()</code>, <code>sframe_reliability_results()</code>,
+and <code>run_analysis_plan()</code>.</p>
 </div>
 <div id="updating-a-live-survey" class="section level2">
 <h2>Updating a live survey</h2>

@@ -1,4 +1,8 @@
 ## ----setup, include = FALSE---------------------------------------------------
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -24,7 +28,7 @@ kable(
     Source = c("Pairwise comparison", "Constant sum", "Rated matrix",
                "Researcher supplied"),
     Item = c("crit_pairs", "crit_points",
-             "rate_service and 3 more", "declared in the plan block"),
+             "rate_service and 3 more", "declared in the plan"),
     Provides = c("Criterion weights", "Criterion weights",
                  "Performance matrix", "Performance matrix"),
     How = c("Respondents judge each pair on the Saaty 1 to 9 scale",
@@ -79,7 +83,7 @@ kable(cmp, row.names = FALSE,
       caption = "The same method, two declared input sources, two answers.")
 
 ## ----sensitivity--------------------------------------------------------------
-sens <- sensitivity_analysis(
+sens <- sframe_sensitivity_analysis(
   x = matrix(c(4.1, 3.0, 210, 36,
                3.6, 4.5, 180, 48,
                4.8, 2.5, 260, 24,

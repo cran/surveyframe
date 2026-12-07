@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "c53f5af068d494bd34ca7c77770d2aacd16899be3cc0b37c6a116919bb673fdd"
+    "value": "f0920c464d9805da7553e21cb87dd51766a3d1c46ef998f11c50f3fab669dc66",
+    "canonical": "rfc8785"
   },
   "version": "0.3.0",
   "meta": {
-    "title": "Tourism Services Experience Demo",
+    "title": "Tourism services experience survey",
     "version": "0.3.0",
-    "description": "Simulated demo questionnaire inspired by tourism-services research on digital marketing, service quality, sustainability, satisfaction, and behavioural intention.",
-    "authors": "Mohammed Ali Sharafuddin",
+    "description": "A tourism services study of how digital marketing, service quality and sustainability communication relate to visitor satisfaction and the intention to return or recommend.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-05-13T18:16:19Z"
@@ -17,7 +18,7 @@
   "items": [
     {
       "id": "visit_type",
-      "label": "Visitor type",
+      "label": "Is this your first visit, or have you visited before?",
       "type": "single_choice",
       "required": true,
       "choice_set": "visit_type",
@@ -221,7 +222,7 @@
   ],
   "analysis_plan": [
     {
-      "id": "rq_dm_sat",
+      "id": "RQ1",
       "research_question": "Is perceived digital marketing effectiveness associated with tourist satisfaction?",
       "variables": ["digital_marketing", "satisfaction"],
       "test": "correlation_pearson",
@@ -235,10 +236,15 @@
       "decision_rule": "Use the direction and size of the correlation to describe the relationship.",
       "reporting_references": [],
       "status": "draft",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Perceived digital marketing and satisfaction are not associated.",
+        "alternative": "Perceived digital marketing and satisfaction are associated."
+      },
+      "objective": "O3"
     },
     {
-      "id": "rq_predict_sat",
+      "id": "RQ2",
       "research_question": "Do digital marketing, service quality, and sustainability perceptions predict satisfaction?",
       "variables": ["digital_marketing", "service_quality", "sustainability", "satisfaction"],
       "test": "regression_linear",
@@ -252,10 +258,15 @@
       "decision_rule": "Compare the regression coefficients to identify the strongest predictor.",
       "reporting_references": [],
       "status": "draft",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Digital marketing, service quality and sustainability perceptions do not predict satisfaction.",
+        "alternative": "Digital marketing, service quality and sustainability perceptions predict satisfaction."
+      },
+      "objective": "O3"
     },
     {
-      "id": "rq_visit_bi",
+      "id": "RQ3",
       "research_question": "Do first-time and repeat visitors differ in behavioural intention?",
       "variables": ["visit_type", "behavioural_intention"],
       "test": "mann_whitney",
@@ -269,10 +280,15 @@
       "decision_rule": "Report whether behavioural intention differs by visitor type.",
       "reporting_references": [],
       "status": "draft",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Behavioural intention does not differ between first-time and repeat visitors.",
+        "alternative": "Behavioural intention differs between first-time and repeat visitors."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_freq",
+      "id": "RQ4",
       "research_question": "What is the distribution of first-time and repeat visitors?",
       "variables": "visit_type",
       "test": "frequency",
@@ -286,10 +302,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O1"
     },
     {
-      "id": "rq_desc",
+      "id": "RQ5",
       "research_question": "What are the central tendency and spread of all response items?",
       "variables": ["dm_1", "dm_2", "dm_3", "sq_1", "sq_2", "sq_3", "sus_1", "sus_2", "sat_1", "sat_2", "bi_1", "bi_2"],
       "test": "descriptives",
@@ -303,10 +320,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O1"
     },
     {
-      "id": "rq_missing",
+      "id": "RQ6",
       "research_question": "What is the pattern of missing responses across items?",
       "variables": ["dm_1", "dm_2", "dm_3", "sq_1", "sq_2", "sq_3", "sus_1", "sus_2", "sat_1", "sat_2", "bi_1", "bi_2"],
       "test": "missing_data",
@@ -320,10 +338,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O1"
     },
     {
-      "id": "rq_quality",
+      "id": "RQ7",
       "research_question": "Do respondents meet attention check and data quality thresholds?",
       "test": "quality",
       "method": "quality",
@@ -336,10 +355,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O1"
     },
     {
-      "id": "rq_scale_desc",
+      "id": "RQ8",
       "research_question": "What are the mean, SD, and range of each composite scale?",
       "test": "scale_descriptives",
       "method": "scale_descriptives",
@@ -352,10 +372,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O1"
     },
     {
-      "id": "rq_alpha",
+      "id": "RQ9",
       "research_question": "What is the Cronbach alpha internal consistency of each scale?",
       "test": "reliability_alpha",
       "method": "reliability_alpha",
@@ -368,10 +389,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O2"
     },
     {
-      "id": "rq_omega",
+      "id": "RQ10",
       "research_question": "What is the McDonald omega reliability of each scale?",
       "test": "reliability_omega",
       "method": "reliability_omega",
@@ -384,10 +406,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O2"
     },
     {
-      "id": "rq_item_diag",
+      "id": "RQ11",
       "research_question": "Which items show low item-total correlations or reduce alpha on removal?",
       "test": "item_diagnostics",
       "method": "item_diagnostics",
@@ -400,10 +423,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O2"
     },
     {
-      "id": "rq_efa_ready",
+      "id": "RQ12",
       "research_question": "Does the inter-item correlation matrix support exploratory factor analysis?",
       "variables": ["dm_1", "dm_2", "dm_3", "sq_1", "sq_2", "sq_3", "sus_1", "sus_2"],
       "test": "efa_readiness",
@@ -417,10 +441,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O2"
     },
     {
-      "id": "rq_efa_sol",
+      "id": "RQ13",
       "research_question": "How many factors emerge from digital marketing and service quality items?",
       "variables": ["dm_1", "dm_2", "dm_3", "sq_1", "sq_2", "sq_3", "sus_1", "sus_2"],
       "test": "efa_solution",
@@ -436,10 +461,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O2"
     },
     {
-      "id": "rq_cfa_syntax",
+      "id": "RQ14",
       "research_question": "What is the lavaan CFA syntax for the five-factor measurement model?",
       "test": "cfa_lavaan_syntax",
       "method": "cfa_lavaan_syntax",
@@ -456,10 +482,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": false
+      "requires_data": false,
+      "objective": "O2"
     },
     {
-      "id": "rq_sem_syntax",
+      "id": "RQ15",
       "research_question": "What is the CB-SEM lavaan syntax for digital marketing predicting satisfaction and behavioural intention via service quality?",
       "test": "sem_lavaan_syntax",
       "method": "sem_lavaan_syntax",
@@ -476,10 +503,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": false
+      "requires_data": false,
+      "hypotheses": {
+        "null": "The declared model reproduces the observed covariances.",
+        "alternative": "The declared model does not reproduce the observed covariances."
+      },
+      "objective": "O4"
     },
     {
-      "id": "rq_pls_syntax",
+      "id": "RQ16",
       "research_question": "What is the PLS-SEM seminr syntax for the full structural model?",
       "test": "seminr_syntax",
       "method": "seminr_syntax",
@@ -496,10 +528,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": false
+      "requires_data": false,
+      "objective": "O4"
     },
     {
-      "id": "rq_chisq",
+      "id": "RQ17",
       "research_question": "Is visitor type associated with attention check response level?",
       "variables": ["visit_type", "attention"],
       "test": "chi_square",
@@ -513,10 +546,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Visitor type and the attention check response are not associated.",
+        "alternative": "Visitor type and the attention check response are associated."
+      },
+      "objective": "O1"
     },
     {
-      "id": "rq_crosstab",
+      "id": "RQ18",
       "research_question": "Is the distribution of satisfaction ratings different across visitor types?",
       "variables": ["visit_type", "sat_1"],
       "test": "crosstab",
@@ -530,10 +568,11 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "objective": "O5"
     },
     {
-      "id": "rq_fisher",
+      "id": "RQ19",
       "research_question": "Is there an association between visitor type and behavioural intention rating?",
       "variables": ["visit_type", "bi_1"],
       "test": "fisher_exact",
@@ -547,10 +586,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Visitor type and the behavioural intention rating are not associated.",
+        "alternative": "Visitor type and the behavioural intention rating are associated."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_ttest_ind",
+      "id": "RQ20",
       "research_question": "Do first-time and repeat visitors differ in mean satisfaction score?",
       "variables": ["visit_type", "satisfaction"],
       "test": "t_test_ind",
@@ -564,10 +608,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Mean satisfaction does not differ between first-time and repeat visitors.",
+        "alternative": "Mean satisfaction differs between first-time and repeat visitors."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_ttest_pair",
+      "id": "RQ21",
       "research_question": "Do respondents rate the two satisfaction items differently?",
       "variables": ["sat_1", "sat_2"],
       "test": "t_test_pair",
@@ -581,10 +630,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Respondents rate the 2 satisfaction items the same.",
+        "alternative": "Respondents rate the 2 satisfaction items differently."
+      },
+      "objective": "O2"
     },
     {
-      "id": "rq_wilcoxon",
+      "id": "RQ22",
       "research_question": "Is there a significant distributional difference between the first two service quality items?",
       "variables": ["sq_1", "sq_2"],
       "test": "wilcoxon_pair",
@@ -598,10 +652,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Respondents rate the first 2 service quality items the same.",
+        "alternative": "Respondents rate the first 2 service quality items differently."
+      },
+      "objective": "O2"
     },
     {
-      "id": "rq_kruskal",
+      "id": "RQ23",
       "research_question": "Does satisfaction differ across visitor types?",
       "variables": ["visit_type", "satisfaction"],
       "test": "kruskal_wallis",
@@ -615,10 +674,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Satisfaction is the same across the visitor types.",
+        "alternative": "Satisfaction differs for at least 1 of the visitor types."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_anova1",
+      "id": "RQ24",
       "research_question": "Does mean behavioural intention differ between visitor types?",
       "variables": ["visit_type", "behavioural_intention"],
       "test": "anova_one",
@@ -632,10 +696,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Mean behavioural intention is the same across the visitor types.",
+        "alternative": "Mean behavioural intention differs for at least 1 of the visitor types."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_ancova",
+      "id": "RQ25",
       "research_question": "Do visitor types differ in satisfaction after controlling for service quality?",
       "test": "ancova",
       "method": "ancova",
@@ -658,10 +727,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Satisfaction, adjusted for service quality, is the same across the visitor types.",
+        "alternative": "Satisfaction, adjusted for service quality, differs for at least 1 of the visitor types."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_rep_anova",
+      "id": "RQ26",
       "research_question": "Do mean ratings differ across the three digital marketing items within respondents?",
       "variables": ["dm_1", "dm_2", "dm_3"],
       "test": "repeated_anova",
@@ -675,10 +749,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Respondents rate the 3 digital marketing items the same.",
+        "alternative": "Respondents rate the 3 digital marketing items differently."
+      },
+      "objective": "O2"
     },
     {
-      "id": "rq_friedman",
+      "id": "RQ27",
       "research_question": "Do ordinal ratings differ across the three service quality items within respondents?",
       "variables": ["sq_1", "sq_2", "sq_3"],
       "test": "friedman",
@@ -692,10 +771,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Respondents rate the 3 service quality items the same.",
+        "alternative": "Respondents rate the 3 service quality items differently."
+      },
+      "objective": "O2"
     },
     {
-      "id": "rq_spearman",
+      "id": "RQ28",
       "research_question": "Are service quality perceptions associated with sustainability perceptions?",
       "variables": ["service_quality", "sustainability"],
       "test": "correlation_spearman",
@@ -709,10 +793,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Service quality and sustainability perceptions are not associated.",
+        "alternative": "Service quality and sustainability perceptions are associated."
+      },
+      "objective": "O3"
     },
     {
-      "id": "rq_kendall",
+      "id": "RQ29",
       "research_question": "Is sustainability perception associated with behavioural intention?",
       "variables": ["sustainability", "behavioural_intention"],
       "test": "correlation_kendall",
@@ -726,10 +815,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Sustainability perception and behavioural intention are not associated.",
+        "alternative": "Sustainability perception and behavioural intention are associated."
+      },
+      "objective": "O4"
     },
     {
-      "id": "rq_partial",
+      "id": "RQ30",
       "research_question": "Is digital marketing associated with behavioural intention after controlling for satisfaction?",
       "test": "partial_correlation",
       "method": "partial_correlation",
@@ -752,10 +846,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Digital marketing, with satisfaction held constant, and behavioural intention are not associated.",
+        "alternative": "Digital marketing, with satisfaction held constant, and behavioural intention are associated."
+      },
+      "objective": "O4"
     },
     {
-      "id": "rq_logit_bin",
+      "id": "RQ31",
       "research_question": "Do digital marketing and service quality perceptions predict visitor type?",
       "variables": ["digital_marketing", "service_quality", "visit_type"],
       "test": "regression_logistic_binary",
@@ -769,10 +868,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Digital marketing and service quality perceptions do not predict visitor type.",
+        "alternative": "Digital marketing and service quality perceptions predict visitor type."
+      },
+      "objective": "O5"
     },
     {
-      "id": "rq_logit_ord",
+      "id": "RQ32",
       "research_question": "Do digital marketing and sustainability perceptions predict ordered satisfaction?",
       "variables": ["digital_marketing", "sustainability", "sat_1"],
       "test": "regression_logistic_ordinal",
@@ -794,11 +898,16 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Digital marketing and sustainability perceptions do not predict the ordered satisfaction rating.",
+        "alternative": "Digital marketing and sustainability perceptions predict the ordered satisfaction rating."
+      },
+      "objective": "O3"
     },
     {
-      "id": "rq_moderation",
-      "research_question": "Does visitor type moderate the relationship between digital marketing and satisfaction?",
+      "id": "RQ33",
+      "research_question": "Does service quality change the link between digital marketing and satisfaction?",
       "test": "moderation",
       "method": "moderation",
       "alpha": 0.05,
@@ -820,10 +929,15 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "The effect of digital marketing on satisfaction does not depend on service quality.",
+        "alternative": "The effect of digital marketing on satisfaction depends on service quality."
+      },
+      "objective": "O3"
     },
     {
-      "id": "rq_mediation",
+      "id": "RQ34",
       "research_question": "Does satisfaction mediate the path from digital marketing to behavioural intention?",
       "test": "mediation",
       "method": "mediation",
@@ -846,13 +960,18 @@
       "citations": [],
       "reporting_references": [],
       "status": "valid_plan",
-      "requires_data": true
+      "requires_data": true,
+      "hypotheses": {
+        "null": "Satisfaction does not carry the effect of digital marketing to behavioural intention.",
+        "alternative": "Satisfaction carries part of the effect of digital marketing to behavioural intention."
+      },
+      "objective": "O4"
     }
   ],
   "models": [
     {
       "id": "tourism_cfa",
-      "label": "tourism_cfa",
+      "label": "Measurement model of the 5 scales",
       "type": "cfa",
       "engine": "lavaan",
       "measurement": {
@@ -893,7 +1012,7 @@
     },
     {
       "id": "tourism_sem",
-      "label": "tourism_sem",
+      "label": "Paths to satisfaction and intention",
       "type": "cb_sem",
       "engine": "lavaan",
       "measurement": {
@@ -951,7 +1070,7 @@
     },
     {
       "id": "tourism_pls",
-      "label": "tourism_pls",
+      "label": "The same paths, as PLS-SEM syntax",
       "type": "pls_sem",
       "engine": "seminr",
       "measurement": {
@@ -1013,11 +1132,11 @@
     "theme": "#1f6f78",
     "submit_label": "Submit response",
     "welcome": {
-      "title": "Tourism Services Experience Survey",
-      "intro_text": "This simulated demo instrument is inspired by published tourism-services research on digital marketing, experience, satisfaction, and behavioural intentions.",
-      "consent_text": "I understand that this is demo data for package examples.",
+      "title": "Tourism services experience survey",
+      "intro_text": "Thank you for taking part. We are asking visitors about the online information, the service and the sustainability messages they met on this visit. The survey takes about 10 minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
       "consent_required": true,
-      "start_label": "Start survey"
+      "start_label": "Start"
     },
     "thankyou": {
       "message": "Thank you for completing the demo survey.",
@@ -1028,6 +1147,36 @@
       "institution": "surveyframe demo",
       "logo_base64": "",
       "show_progress": true
+    }
+  },
+  "study": {
+    "problem": "Tourism providers invest in digital marketing and sustainability messages without knowing how far these, beside service quality, shape satisfaction and return intention.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe the visitors and check the quality of their answers."
+      },
+      {
+        "id": "O2",
+        "text": "Check that the 5 scales are reliable and hold their structure."
+      },
+      {
+        "id": "O3",
+        "text": "Relate perceptions of digital marketing, service quality and sustainability to satisfaction and to one another."
+      },
+      {
+        "id": "O4",
+        "text": "Relate satisfaction and those perceptions to behavioural intention."
+      },
+      {
+        "id": "O5",
+        "text": "Compare first-time and repeat visitors."
+      }
+    ],
+    "sampling": {
+      "population": "Visitors to tourism services at one destination",
+      "method": "convenience",
+      "planned_n": 120
     }
   }
 }

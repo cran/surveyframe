@@ -4,81 +4,134 @@
 \name{surveyframe-package}
 \alias{surveyframe}
 \alias{surveyframe-package}
-\title{surveyframe: Survey Instrument Workflows for R}
+\title{surveyframe: Design, Plan, Seal and Report Questionnaire Studies}
 \description{
-\if{latex}{\out{\global\emergencystretch=3em\global\tolerance=3000\global\hbadness=10000}}
-surveyframe defines a survey instrument as a first-class R object and
-supports a complete workflow from questionnaire design through data
-collection, quality checking, scoring, psychometric diagnostics, and
-reproducible reporting. The package covers static HTML survey export,
-an embeddable Shiny survey module, an interactive response dashboard,
-a role-based analysis planner with pre-declared research questions, common
-survey statistics with small-sample alternatives (Hodges-Lehmann,
-pseudomedian, exact odds-ratio, and Firth logistic regression), multi-
-criteria decision analysis (AHP, ANP, DEMATEL, VIKOR, MOORA, SMART,
-WASPAS, PROMETHEE, ELECTRE, and TOPSIS), and model syntax planning for
-EFA, CFA, CB-SEM, and PLS-SEM.
-\subsection{Core workflow}{
-\enumerate{
-\item \strong{Design} an instrument with \code{\link[=launch_builder]{launch_builder()}} or \code{\link[=sf_instrument]{sf_instrument()}} and
-its component constructors: \code{\link[=sf_item]{sf_item()}}, \code{\link[=sf_choices]{sf_choices()}}, \code{\link[=sf_scale]{sf_scale()}},
-\code{\link[=sf_branch]{sf_branch()}}, \code{\link[=sf_check]{sf_check()}}.
-\item \strong{Validate and save} with \code{\link[=validate_sframe]{validate_sframe()}} and \code{\link[=write_sframe]{write_sframe()}}.
-\code{validate_sframe()} returns an \code{sframe_validation} diagnostic rather
-than the instrument itself. Recover a validated instrument with
-\code{\link[=as_sframe]{as_sframe()}}.
-\item \strong{Deploy} a Shiny survey with \code{\link[=render_survey]{render_survey()}}.
-\item \strong{Load responses} with \code{\link[=read_responses]{read_responses()}} or \code{\link[=read_sheet_responses]{read_sheet_responses()}}.
-\item \strong{Check quality} with \code{\link[=quality_report]{quality_report()}}.
-\item \strong{Score and analyse} with \code{\link[=score_scales]{score_scales()}}, \code{\link[=descriptives_report]{descriptives_report()}},
-\code{\link[=missing_data_report]{missing_data_report()}}, \code{\link[=reliability_report]{reliability_report()}}, \code{\link[=item_report]{item_report()}},
-\code{\link[=efa_report]{efa_report()}}, \code{\link[=cfa_syntax]{cfa_syntax()}}, and \code{\link[=run_analysis_plan]{run_analysis_plan()}}, which also
-runs any decision-analysis blocks in the plan.
-\item \strong{Report} with \code{\link[=codebook_report]{codebook_report()}}, \code{\link[=render_report]{render_report()}}, and
-\code{\link[=render_results]{render_results()}}.
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
+Design a questionnaire, declare its analysis plan and seal both in 1 verifiable file, then check the responses and report from that plan. The instrument, an analysis plan declared before data collection and a measurement or structural model are held in 1 typed, integrity-checked object (the 'sframe'), so a study's confirmatory tests are fixed before any response arrives. Includes visual instrument design in a browser-based builder or a 'Shiny' studio, export to a self-contained static HTML survey, an embeddable 'Shiny' module, SHA-256 integrity-checked serialisation to the '.sframe' format, multi-page survey rendering with branching logic, response quality checks, scale scoring, psychometric diagnostics, analysis-plan execution, model syntax for EFA, CFA, CB-SEM and PLS-SEM, an interactive response dashboard, codebooks and reproducible reports. Also supports multi-criteria decision analysis (AHP, ANP, DEMATEL, TOPSIS, VIKOR, MOORA, SMART, WASPAS, PROMETHEE II and ELECTRE I) and small-sample methods (Hodges-Lehmann estimates, exact odds ratios and Firth logistic regression). Open-ended responses are analysed by term and n-gram frequency, keyword in context, co-occurrence networks, sentiment, document-feature matrices and topic models (LDA or structural topic models).
 }
+\details{
+\if{latex}{\out{\global\emergencystretch=3em\global\tolerance=3000\global\hbadness=10000}}
+\subsection{Start here}{
+
+\code{\link[=launch_studio]{launch_studio()}} opens SurveyStudio, which takes a study through 5
+stages in the order its left menu lists them: Build, Collect, Analyse,
+Report and Record. \code{launch_studio(demo = "first_survey")} opens it on a
+whole survey to try, and in RStudio the Addins menu opens the same
+screens. In code, \code{sframe_demo("first_survey")} loads the same survey,
+and \code{\link[=sframe_list_demos]{sframe_list_demos()}} lists 25 teaching demos.
+
+The functions fall into the 9 groups below, in the order of the stages.
+Build holds Design and Plan, Collect holds Preview and Collect, Analyse
+holds Responses and Analyse, Report is its own group, and Record holds
+References and Amendments. Each group names its SurveyStudio screen and
+the functions that do it in code.
+}
+
+\subsection{Design}{
+
+In SurveyStudio, the Design screen, under Build. In SurveyBuilder,
+\code{\link[=launch_builder]{launch_builder()}}, the Build mode. In code, \code{\link[=sframe_instrument]{sframe_instrument()}} and its
+makers: \code{\link[=sframe_item]{sframe_item()}}, \code{\link[=sframe_choice_set]{sframe_choice_set()}}, \code{\link[=sframe_scale]{sframe_scale()}},
+\code{\link[=sframe_branch]{sframe_branch()}} and \code{\link[=sframe_attention_check]{sframe_attention_check()}}. \code{\link[=validate_sframe]{validate_sframe()}}
+checks the questionnaire and \code{\link[=write_sframe]{write_sframe()}} saves it as a \code{.sframe}
+file. \code{validate_sframe()} returns an \code{sframe_validation} diagnostic, and
+\code{\link[=as_sframe]{as_sframe()}} recovers the validated instrument.
+}
+
+\subsection{Plan}{
+
+In SurveyStudio, Plan, under Build. In SurveyBuilder, the Plan mode. In
+code, \code{sframe_plan(x) <- plan}, read back with \code{\link[=sframe_plan]{sframe_plan()}}.
+\code{\link[=sframe_sample_size_plan]{sframe_sample_size_plan()}} says how many responses the plan needs.
+}
+
+\subsection{Preview}{
+
+In SurveyStudio, Try it on the Design screen. In code, \code{\link[=preview_survey]{preview_survey()}},
+which collects nothing, or \code{\link[=run_survey]{run_survey()}} for a local Shiny survey.
+}
+
+\subsection{Collect}{
+
+In SurveyStudio, the Collect screen. In SurveyBuilder, Export survey. In
+code, \code{\link[=export_survey]{export_survey()}} writes a standalone page, optionally saving
+answers to a Google Sheet through \code{\link[=export_google_sheet]{export_google_sheet()}}.
+\code{\link[=sframe_survey_ui]{sframe_survey_ui()}} and \code{\link[=sframe_survey_server]{sframe_survey_server()}} put the survey inside
+your own Shiny app.
+}
+
+\subsection{Responses}{
+
+In SurveyStudio, the Responses and Quality screens, under Analyse. In
+code, \code{\link[=read_responses]{read_responses()}} or \code{\link[=read_sheet_responses]{read_sheet_responses()}}, then
+\code{\link[=sframe_quality_results]{sframe_quality_results()}}. \code{\link[=export_responses]{export_responses()}} writes them with labels
+for SPSS or Stata.
+}
+
+\subsection{Analyse}{
+
+In SurveyStudio, the Explore, Reliability and validity, and Analyse
+screens. In code, \code{\link[=score_scales]{score_scales()}} and \code{\link[=run_analysis_plan]{run_analysis_plan()}}, which runs
+every research question of the plan, decision analyses included. The
+\verb{_results} functions, such as \code{\link[=sframe_reliability_results]{sframe_reliability_results()}}, run one
+analysis on its own.
+}
+
+\subsection{Report}{
+
+In SurveyStudio, the Report screen. In code, \code{\link[=render_report]{render_report()}},
+\code{\link[=render_results]{render_results()}} and \code{\link[=sframe_codebook]{sframe_codebook()}}.
+}
+
+\subsection{References}{
+
+In SurveyStudio, the References screen, under Record. In code,
+\code{\link[=sframe_reference]{sframe_reference()}} and \code{\link[=sframe_add_references]{sframe_add_references()}}. The report lists each
+work once, at the end.
+}
+
+\subsection{Amendments}{
+
+In SurveyStudio, the Amendments screen, under Record. In code,
+\code{\link[=amend_sframe]{amend_sframe()}}, read back with \code{\link[=sframe_get_amendments]{sframe_get_amendments()}}.
 }
 
 \subsection{The instrument object}{
 
 The workflow runs on an \code{sframe} object. It is the single source of truth
 for item definitions, scale structure, reverse-coding keys, branching
-rules, check specifications, analysis plans, and optional model
-specifications. Accessors such as \code{\link[=sf_meta]{sf_meta()}}, \code{\link[=sf_items]{sf_items()}}, \code{\link[=sf_scales]{sf_scales()}},
-\code{\link[=sf_plan]{sf_plan()}}, and \code{\link[=sf_models]{sf_models()}} read its parts without reaching into the
+rules, check specifications, analysis plans and optional model
+specifications. Accessors such as \code{\link[=sframe_meta]{sframe_meta()}}, \code{\link[=sframe_get_items]{sframe_get_items()}}, \code{\link[=sframe_get_scales]{sframe_get_scales()}},
+\code{\link[=sframe_plan]{sframe_plan()}}, and \code{\link[=sframe_get_models]{sframe_get_models()}} read its parts without reaching into the
 object directly.
 
 Some helpers work on plain vectors, for use beside that workflow or on
-their own: the text helpers such as \code{\link[=term_frequency]{term_frequency()}}, and the interval
-helpers \code{\link[=bootstrap_ci]{bootstrap_ci()}}, \code{\link[=cohens_d_ci]{cohens_d_ci()}}, \code{\link[=cramers_v_ci]{cramers_v_ci()}} and
-\code{\link[=eta_sq_ci]{eta_sq_ci()}}.
-}
-
-\subsection{A first session}{
-
-\code{\link[=sframe_demos]{sframe_demos()}} lists 22 worked demos, each one instrument, its responses
-and the results surveyframe produced. \code{sframe_demo("two_group")} loads one,
-and \code{sframe_demo_qmd("two_group")} writes a notebook to edit.
-\code{vignette("learn-by-example")} teaches from the same library.
+their own: the text helpers such as \code{\link[=sframe_term_frequency]{sframe_term_frequency()}}, and the interval
+helpers \code{\link[=sframe_bootstrap_ci]{sframe_bootstrap_ci()}}, \code{\link[=sframe_cohens_d_ci]{sframe_cohens_d_ci()}}, \code{\link[=sframe_cramers_v_ci]{sframe_cramers_v_ci()}} and
+\code{\link[=sframe_eta_sq_ci]{sframe_eta_sq_ci()}}.
 }
 
 \subsection{How functions are named}{
 
-Three families, which the prefix tells apart.
+Names come in 2 kinds, so a function says which stage it belongs to.
 \itemize{
-\item \code{sf_} builds or reads the instrument object model: the constructors
-\code{\link[=sf_item]{sf_item()}} and \code{\link[=sf_scale]{sf_scale()}}, the accessors \code{\link[=sf_items]{sf_items()}} and \code{\link[=sf_plan]{sf_plan()}},
-and the replacement forms such as \verb{sf_plan<-}.
-\item \code{sframe_} covers everything the package adds around that object: the
-plots such as \code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}}, the demo library through
-\code{\link[=sframe_demos]{sframe_demos()}}, the decision helpers, and the builder's own state.
-\item The workflow verbs carry no prefix, because they name the step a
-researcher is taking: \code{\link[=validate_sframe]{validate_sframe()}}, \code{\link[=score_scales]{score_scales()}},
-\code{\link[=run_analysis_plan]{run_analysis_plan()}}, \code{\link[=render_report]{render_report()}}, and the \verb{_report()} family.
+\item The stage verbs name the step a researcher is taking and carry no
+prefix: \code{\link[=read_sframe]{read_sframe()}}, \code{\link[=validate_sframe]{validate_sframe()}}, \code{\link[=write_sframe]{write_sframe()}},
+\code{\link[=amend_sframe]{amend_sframe()}}, \code{\link[=preview_survey]{preview_survey()}}, \code{\link[=run_survey]{run_survey()}}, \code{\link[=export_survey]{export_survey()}},
+\code{\link[=read_responses]{read_responses()}}, \code{\link[=export_responses]{export_responses()}},
+\code{\link[=score_scales]{score_scales()}}, \code{\link[=run_analysis_plan]{run_analysis_plan()}}, \code{\link[=render_report]{render_report()}},
+\code{\link[=launch_builder]{launch_builder()}} and \code{\link[=launch_studio]{launch_studio()}}.
+\item Everything else takes \code{sframe_}: the makers such as \code{\link[=sframe_item]{sframe_item()}} and
+\code{\link[=sframe_scale]{sframe_scale()}}, the listers such as \code{\link[=sframe_get_items]{sframe_get_items()}}, the accessors
+such as \code{\link[=sframe_plan]{sframe_plan()}}, the \verb{_results} functions such as
+\code{\link[=sframe_reliability_results]{sframe_reliability_results()}}, which return results and write no file,
+the \code{sframe_syntax_} generators, the plots and the demo library.
 }
 
-The prefixes group functions; they do not pair them. No name stem appears
-under both, so there is no \code{sframe_} twin of an \code{sf_} function to look for.
+Lister names use the \code{sframe_get_} prefix, such as \code{sframe_get_items()}.
+The names used before 0.4.3 still work, silently. The help page
+\code{?superseded} lists each old name with its replacement.
 }
 
 \subsection{File format}{
@@ -90,11 +143,14 @@ Each file includes a SHA-256 integrity hash for reproducibility auditing.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://mohammedalisharafuddin.github.io/surveyframe/}
+  \item \url{https://surveyframe.org}
   \item \url{https://github.com/MohammedAliSharafuddin/surveyframe}
   \item Report bugs at \url{https://github.com/MohammedAliSharafuddin/surveyframe/issues}
 }
 
+
+Other Entry points:
+\code{\link[=launch_studio]{launch_studio()}}
 }
 \author{
 \strong{Maintainer}: Mohammed Ali Sharafuddin \email{mohammedali.page@gmail.com} (\href{https://orcid.org/0000-0001-5247-2964}{ORCID})
@@ -105,3 +161,4 @@ Authors:
 }
 
 }
+\concept{Entry points}

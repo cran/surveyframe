@@ -3,7 +3,7 @@ lang: en-GB
 title: "Deploying a survey and collecting responses on free hosting"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Deploying a survey and collecting responses on free hosting}
+  %\VignetteIndexEntry{06 Deploying a survey and collecting responses on free hosting}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -38,19 +38,19 @@ This guide takes a finished instrument to a live, public survey that writes
 responses into a Google Sheet. Every step is free, and the survey itself is a
 single HTML file that runs in any browser with no server.
 
-The deployment has three parts.
+The deployment has 3 parts.
 
 1. A Google Apps Script collector turns a Google Sheet into a response endpoint.
 2. The survey HTML carries that endpoint URL and posts each submission to it.
 3. A free static host serves the HTML file to respondents.
 
-You can do all of this from the SurveyBuilder without writing R, or from R with
-two function calls. Both routes produce the same files.
+You can do all of this on SurveyStudio's Collect screen without writing R, or
+from R with 2 function calls. Both routes produce the same files.
 
 ## What you need
 
 * A Google account, for the Sheet and the Apps Script collector.
-* A finished instrument, either an `.sframe` file from the SurveyBuilder or an
+* A finished instrument, either an `.sframe` file from SurveyStudio or an
   `sframe` object in R.
 * A free static host. This guide covers GitHub Pages and Blogger. Netlify Drop
   and Google Sites work the same way.
@@ -61,9 +61,8 @@ Create an empty Google Sheet. The collector adds a `Responses` tab with the
 correct column headers on the first submission, so you do not prepare the sheet
 by hand.
 
-Generate the Apps Script collector. From the SurveyBuilder, open
-Survey settings, choose the Google Sheets tab, paste your Sheet URL, and click
-**Download collector (.gs)**. From R, call `export_google_sheet()`.
+Generate the Apps Script collector. On SurveyStudio's Collect screen, paste
+your Sheet URL under Google Sheet URL and click **Download Apps Script (.gs)**. From R, call `export_google_sheet()`.
 
 ```{r collector, eval = FALSE}
 study <- read_sframe("my_study.sframe")
@@ -93,26 +92,38 @@ its rank.
    than risk changing its values when this service is unavailable.
 5. Click Deploy, then New deployment. Set the type to Web app.
 6. Set "Who has access" to Anyone.
-7. Authorise the script when Google prompts you.
+7. Click Deploy and authorise the script when Google prompts you. Google
+   warns that the app has not been verified, because you wrote it yourself
+   and did not submit it for Google's review. Choose **Advanced**, then **Go
+   to** your project, check that it asks for your spreadsheets and for
+   connecting to an external service, and click **Allow**.
 8. Copy the Web App URL. It ends in `/exec`.
 
 This URL is your collection endpoint. Keep it for the next step.
+
+The endpoint accepts a response from anyone who has its address, as any
+anonymous survey link does. The address is written into the survey page, so
+anyone who can open the survey can find it and post made-up rows or many rows
+at once. The collector limits each submission to 200,000 characters, writes
+every value as plain text so no spreadsheet formula runs, and files a row it
+cannot match to your columns in a separate sheet. Screen the responses before
+you analyse them: `sframe_quality_results()` and SurveyStudio's Quality screen
+flag duplicate rows, very fast completions and failed attention checks.
 
 ## Step 3: Put the endpoint into the survey
 
 The exported survey posts each response to whatever endpoint it carries. Set the
 endpoint before you export.
 
-From the SurveyBuilder, paste the Web App URL into the
-Apps Script Web App URL field on the Google Sheets settings tab, then click
-**Export survey**. From R, store the URL on the instrument and call
-`export_static_survey()`.
+On SurveyStudio's Collect screen, paste the Web App URL into Web app address
+that receives the responses, then click **Download survey (.html)**. From R, store the URL on the instrument and call
+`export_survey()`.
 
 ```{r endpoint-export, eval = FALSE}
 study$render$google_sheets_endpoint <-
   "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
 
-export_static_survey(
+export_survey(
   study,
   output_path = "index.html",
   open        = FALSE
@@ -168,6 +179,68 @@ The iframe approach keeps the survey self-contained and avoids conflicts with
 the Blogger theme. The same iframe works in Google Sites, WordPress, and most
 content systems.
 
+## Step 4c: Host on Netlify Drop
+
+Netlify Drop puts a folder on the web without git.
+
+1. Put `index.html` in a folder of its own.
+2. Open [app.netlify.com/drop](https://app.netlify.com/drop) and drag the
+   folder onto the page.
+3. Netlify gives the site an address ending in `netlify.app`. Sign in to a
+   free Netlify account to keep the site. Netlify's own
+   [Drop documentation](https://docs.netlify.com/site-deploys/create-deploys/#netlify-drop)
+   says how long a site deployed without an account stays up.
+
+To update the survey, drag the folder with the new `index.html` onto the
+site's Deploys page.
+
+## Step 4d: Show it on Google Sites
+
+Google Sites cannot serve the survey file itself, but it can show a page
+hosted elsewhere.
+
+1. Host `index.html` on GitHub Pages or Netlify Drop first (Step 4a or 4c).
+2. In Google Sites, choose Insert, then Embed, then By URL, and paste the
+   survey's address.
+3. Make the embedded frame tall enough for the longest page of the survey,
+   then publish the site.
+
+The answers still go to your Google Sheet through the collector of Step 1.
+
+## Collecting in Google Forms instead
+
+If you built the questions in Google Forms, keep the instrument in surveyframe
+for the plan and the analysis, and read the Forms export with
+`read_responses()`.
+
+1. In the form, open Responses, then the spreadsheet icon, and in the sheet
+   choose File, Download, Comma-separated values.
+2. Google names each column by the question's text and adds a Timestamp
+   column, so give the columns your item ids before reading:
+
+```{r forms, eval = FALSE}
+raw <- read.csv("Form responses 1.csv", check.names = FALSE)
+names(raw) <- c("submitted_at", "attendee_type", "age", "suggestion")
+responses <- read_responses(raw, instrument, submitted_at = "submitted_at")
+```
+
+3. Answers must use the codes your instrument declares. Where a Forms option
+   reads "This is my first time" and the instrument's code is `first_time`,
+   recode the column before `read_responses()`.
+
+## Which route to choose
+
+| Route | Cost | Account needed | Where the answers are kept | Who can see the survey |
+|---|---|---|---|---|
+| Survey page on GitHub Pages, answers to your Google Sheet | Free | GitHub and Google | Your Google Sheet | Anyone with the link |
+| Survey page on Netlify Drop, answers to your Google Sheet | Free tier | Netlify and Google | Your Google Sheet | Anyone with the link |
+| Survey page shown in Google Sites or Blogger | Free | Google, and the page's host | Your Google Sheet | Anyone with the link, or your organisation, as the site is shared |
+| Google Forms, read with `read_responses()` | Free | Google | Your Google account, then a CSV you download | Anyone with the form's link, as the form is shared |
+
+Every route keeps the answers in an account you own: surveyframe sends them
+nowhere else. The survey page is public to anyone with its address, so share
+the link only with the people you mean to ask.
+
 ## Step 5: Read the responses back
 
 Once responses arrive in the Sheet, pull them into R for analysis. Use the Sheet
@@ -179,11 +252,11 @@ responses <- read_sheet_responses(
   instrument = study
 )
 
-qr <- quality_report(responses, study, respondent_id = "respondent_id")
+qr <- sframe_quality_results(responses, study, respondent_id = "respondent_id")
 ```
 
 The returned data frame is validated against the instrument and is ready for
-`quality_report()`, `score_scales()`, `reliability_report()`, and
+`sframe_quality_results()`, `score_scales()`, `sframe_reliability_results()`, and
 `run_analysis_plan()`.
 
 ## Updating a live survey

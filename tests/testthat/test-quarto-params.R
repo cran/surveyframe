@@ -1,4 +1,4 @@
-# Batch 4 #15 and #16: how the Quarto renderer is invoked, and what the report
+# How the Quarto renderer is invoked, and what the report
 # claims about its own provenance.
 #
 # #15. Parameter values were joined into "-P name:value" strings and handed to
@@ -11,8 +11,8 @@
 #      beside the instrument hash, implying an analysis that never ran.
 
 seed_instrument <- function(with_plan = TRUE) {
-  instr <- sf_instrument("Seeded", components = list(
-    sf_item("q1", "A number", type = "numeric")))
+  instr <- sframe_instrument("Seeded", components = list(
+    sframe_item("q1", "A number", type = "numeric")))
   if (with_plan) {
     instr$analysis_plan <- list(list(
       id = "RQ1", research_question = "What is the average?",
@@ -22,7 +22,7 @@ seed_instrument <- function(with_plan = TRUE) {
   instr
 }
 
-test_that("15: every parameter argument survives a space", {
+test_that("Every parameter argument survives a space", {
   params <- list(
     instrument_path = "/tmp/a folder/instr.rds",
     include_codebook = TRUE,
@@ -39,14 +39,15 @@ test_that("15: every parameter argument survives a space", {
   expect_match(seed_arg, "^[\"'].*[\"']$|^'.*'$")
 })
 
-test_that("15: only the path parameters are normalised", {
+test_that("Only the path parameters are normalised", {
   # normalizePath() used to run over every character value. On Linux it
   # returns a non-existent relative path unchanged, so the effect is invisible
   # here; on Windows it rewrites separators and can prepend the working
-  # directory. The rule is what this pins: the 3 parameters that name a file,
+  # directory. The rule is what this pins: the 5 parameters that name a file,
   # and no others.
   expect_setequal(sframe_quarto_param_names_path,
-                  c("instrument_path", "data_path", "interpretations_path"))
+                  c("instrument_path", "data_path", "interpretations_path",
+                    "declarations_path", "content_path"))
 
   params <- list(
     instrument_path = "instr.rds",
@@ -59,14 +60,14 @@ test_that("15: only the path parameters are normalised", {
                "not applicable, no analysis plan run", fixed = TRUE)
 })
 
-test_that("15: a logical is passed as quarto reads it", {
+test_that("A logical is passed as quarto reads it", {
   args <- sframe_quarto_param_args(list(include_codebook = TRUE,
                                         include_analysis = FALSE))
   expect_true(any(grepl("include_codebook:true", args, fixed = TRUE)))
   expect_true(any(grepl("include_analysis:false", args, fixed = TRUE)))
 })
 
-test_that("16: a report that ran no analysis claims no seed", {
+test_that("A report that ran no analysis claims no seed", {
   instr <- seed_instrument()
   data <- data.frame(q1 = c(1, 2, 3))
 
@@ -80,7 +81,7 @@ test_that("16: a report that ran no analysis claims no seed", {
                "not applicable, no analysis plan run")
 })
 
-test_that("16: the existing reasons for no seed still hold", {
+test_that("The existing reasons for no seed still hold", {
   instr <- seed_instrument()
   expect_equal(sframe_report_seed(NULL, instr, include_analysis = TRUE),
                "not applicable, no analysis plan run")
@@ -88,4 +89,15 @@ test_that("16: the existing reasons for no seed still hold", {
     sframe_report_seed(data.frame(q1 = 1), seed_instrument(with_plan = FALSE),
                        include_analysis = TRUE),
     "not applicable, no analysis plan run")
+})
+
+test_that("the plan template declares every parameter the report template does", {
+  # render_report() passes the same parameters whichever template it uses,
+  # and Quarto stops on one a template does not declare: descriptives_scope,
+  # added for the report in December 2026, made every Quarto plan fall back
+  # to the plain version (HTML) or fail (Word, OpenDocument, PDF).
+  skip_if_not_installed("rmarkdown")
+  declared <- function(f) names(rmarkdown::yaml_front_matter(
+    system.file("templates", f, package = "surveyframe"))$params)
+  expect_setequal(declared("plan.qmd"), declared("report.qmd"))
 })

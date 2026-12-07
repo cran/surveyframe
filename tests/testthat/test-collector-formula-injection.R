@@ -169,3 +169,13 @@ test_that("A8: no shipped path stores a response through user-entered semantics"
   expect_false(grepl("setValues(", body, fixed = TRUE),
                info = "the response write path must not use setValues()")
 })
+
+test_that("a multi-line answer in any script is stored as typed", {
+  # Text answers, stage 2: storage.
+  cols <- c("respondent_id", "submitted_at", "q_comment")
+  ctx <- apps_script_context(cols)
+  typed <- paste0("Line one\nLine two, \"quoted\"\n",
+                  "\u0789\u07a6\u0790\u07a6\u0787\u07a6\u078d\u07a6 \u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627 \U0001F600")
+  apps_script_post(ctx, c(respondent_id = "r1", submitted_at = "t1", q_comment = typed))
+  expect_identical(enc2utf8(apps_script_cell(ctx, 1, "q_comment")), enc2utf8(typed))
+})

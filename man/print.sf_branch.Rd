@@ -15,10 +15,35 @@
 \code{x}, invisibly.
 }
 \description{
-Print an sf_branch object
+Prints the question a branching rule controls and the rule itself: its
+action, the question it depends on, the operator and the value.
 }
 \examples{
-br <- sf_branch("q2", depends_on = "q1", operator = "==",
-                value = "yes", action = "show")
+br <- sframe_branch("q2", depends_on = "q1", operator = "==",
+                    value = "yes", action = "show")
 print(br)
 }
+\seealso{
+Other Display methods:
+\code{\link[=format.sf_branch]{format.sf_branch()}},
+\code{\link[=format.sf_check]{format.sf_check()}},
+\code{\link[=format.sf_choices]{format.sf_choices()}},
+\code{\link[=format.sf_item]{format.sf_item()}},
+\code{\link[=format.sf_model]{format.sf_model()}},
+\code{\link[=format.sf_scale]{format.sf_scale()}},
+\code{\link[=format.sframe]{format.sframe()}},
+\code{\link[=print.sf_check]{print.sf_check()}},
+\code{\link[=print.sf_choices]{print.sf_choices()}},
+\code{\link[=print.sf_item]{print.sf_item()}},
+\code{\link[=print.sf_model]{print.sf_model()}},
+\code{\link[=print.sf_scale]{print.sf_scale()}},
+\code{\link[=print.sframe]{print.sframe()}},
+\code{\link[=summary.sf_branch]{summary.sf_branch()}},
+\code{\link[=summary.sf_check]{summary.sf_check()}},
+\code{\link[=summary.sf_choices]{summary.sf_choices()}},
+\code{\link[=summary.sf_item]{summary.sf_item()}},
+\code{\link[=summary.sf_model]{summary.sf_model()}},
+\code{\link[=summary.sf_scale]{summary.sf_scale()}},
+\code{\link[=summary.sframe]{summary.sframe()}}
+}
+\concept{Display methods}

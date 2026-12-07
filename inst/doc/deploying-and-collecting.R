@@ -15,11 +15,16 @@ library(surveyframe)
 # study$render$google_sheets_endpoint <-
 #   "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
 # 
-# export_static_survey(
+# export_survey(
 #   study,
 #   output_path = "index.html",
 #   open        = FALSE
 # )
+
+## ----forms, eval = FALSE------------------------------------------------------
+# raw <- read.csv("Form responses 1.csv", check.names = FALSE)
+# names(raw) <- c("submitted_at", "attendee_type", "age", "suggestion")
+# responses <- read_responses(raw, instrument, submitted_at = "submitted_at")
 
 ## ----read, eval = FALSE-------------------------------------------------------
 # responses <- read_sheet_responses(
@@ -27,5 +32,5 @@ library(surveyframe)
 #   instrument = study
 # )
 # 
-# qr <- quality_report(responses, study, respondent_id = "respondent_id")
+# qr <- sframe_quality_results(responses, study, respondent_id = "respondent_id")
 

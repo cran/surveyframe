@@ -19,7 +19,7 @@ pairwise item. Ignored otherwise.}
 }
 \value{
 A list with \code{weights} (a named numeric vector summing to 1),
-\code{criteria}, \code{source}, \code{item_id}, \code{n_respondents}, \code{n_dropped}, and
+\code{criteria}, \code{source}, \code{item_id}, \code{n_respondents}, \code{n_dropped} and
 \code{consistency} (pairwise items only).
 }
 \description{
@@ -28,13 +28,13 @@ a ranking runner never has to know which one the researcher used. A
 \code{"criteria_weight"} item is renormalised to sum 1 per respondent before the
 arithmetic mean is taken, so a respondent who allocated 90 points in total
 carries the same influence as one who allocated exactly 100. A
-\code{"pairwise_comparison"} item is assembled, aggregated geometrically, and
+\code{"pairwise_comparison"} item is assembled, aggregated geometrically and
 reduced to its principal eigenvector.
 }
 \examples{
-study <- sf_instrument(
+study <- sframe_instrument(
   title = "Demo", components = list(
-    sf_item("pts", "Divide 100 points", type = "criteria_weight",
+    sframe_item("pts", "Divide 100 points", type = "criteria_weight",
             comparison_items = c("price", "speed"))
   )
 )
@@ -44,4 +44,12 @@ sframe_collected_weights(
 }
 \seealso{
 \code{\link[=sframe_assemble_pairwise]{sframe_assemble_pairwise()}}
+
+Other Decision analysis functions:
+\code{\link[=sframe_aggregate_judgements]{sframe_aggregate_judgements()}},
+\code{\link[=sframe_assemble_pairwise]{sframe_assemble_pairwise()}},
+\code{\link[=sframe_decision_options]{sframe_decision_options()}},
+\code{\link[=sframe_rated_matrix]{sframe_rated_matrix()}},
+\code{\link[=sframe_sensitivity_analysis]{sframe_sensitivity_analysis()}}
 }
+\concept{Decision analysis functions}

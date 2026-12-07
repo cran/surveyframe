@@ -16,31 +16,62 @@ sframe_plot_correlation_matrix(
 
 \item{vars}{Character vector of column names to correlate.}
 
-\item{method}{One of \code{"pearson"}, \code{"spearman"}, \code{"kendall"}.}
+\item{method}{One of \code{"pearson"} (the default), \code{"spearman"} or
+\code{"kendall"}.}
 
 \item{palette}{One of \code{"web"} (diverging red/teal gradient) or \code{"print"}
 (white-to-black gradient by magnitude, signed label). See
-\code{sframe_brand()}.}
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object.
 }
 \description{
-Computes and plots a full pairwise correlation matrix, independent of
-\code{\link[=run_analysis_plan]{run_analysis_plan()}}'s pairwise \code{correlation_pearson}/\verb{_spearman}/
-\verb{_kendall} runners (which plot one variable pair at a time via
-\code{sframe_plot_correlation()}). Useful directly, and as the visual
-companion to \code{\link[=validity_report]{validity_report()}}'s discriminant-validity checks.
+Computes and plots a full pairwise correlation matrix of the chosen
+columns. A correlation analysis of \code{\link[=run_analysis_plan]{run_analysis_plan()}} charts 1 pair of
+variables, and this chart shows every pair at once. It is also the visual
+companion to the discriminant-validity checks of
+\code{\link[=sframe_validity_results]{sframe_validity_results()}}.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  demo <- sframe_demo_data()
+  demo <- sframe_demo("correlation_regression")
   sframe_plot_correlation_matrix(demo$responses,
-                                 c("sq_1", "sq_2", "sq_3", "sat_1", "sat_2"))
+                                 c("sessions_attended", "networking_minutes",
+                                   "overall_value", "age"))
 }
 }
 }
 \seealso{
-\code{\link[=validity_report]{validity_report()}}
+\code{\link[=sframe_validity_results]{sframe_validity_results()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

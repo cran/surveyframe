@@ -14,15 +14,15 @@ sframe_rated_matrix(data, instrument, items, statistic = c("mean", "median"))
 \item{items}{Character vector of \code{"matrix"} item ids, one per criterion, in
 the intended criterion order. Every item must declare the same
 \code{matrix_items} (the alternatives) in the same order. When a decision
-block also collects weights through a \code{weights_item} whose criterion names
+research question also collects weights through a \code{weights_item} whose criterion names
 differ from these ids, the items pair with its criteria in this order, and
 the result notes each pairing.}
 
-\item{statistic}{\code{"mean"} or \code{"median"}.}
+\item{statistic}{\code{"mean"} (the default) or \code{"median"}.}
 }
 \value{
 A list with \code{matrix} (alternatives x criteria, with dimnames), \code{n},
-\code{sd}, \code{alternatives}, \code{criteria}, and \code{statistic}.
+\code{sd}, \code{alternatives}, \code{criteria} and \code{statistic}.
 }
 \description{
 The third collection path: respondents rate every alternative on every
@@ -32,16 +32,24 @@ aggregate. No new item type is needed. Per-cell counts and standard
 deviations are kept so the report can show how firm each cell is.
 }
 \examples{
-q5    <- sf_choices("q5", 1:5,
-           c("Very poor", "Poor", "Fair", "Good", "Excellent"))
-price <- sf_item("rate_price", "Rate each supplier: value",
-                 type = "matrix", matrix_items = c("Alpha", "Basilica"),
-                 choice_set = "q5")
-study <- sf_instrument("Supplier selection", components = list(q5, price))
+q5 <- sframe_choice_set("q5", 1:5,
+                        c("Very poor", "Poor", "Fair", "Good", "Excellent"))
+price <- sframe_item("rate_price", "Rate each supplier: value",
+                     type = "matrix", matrix_items = c("Alpha", "Basilica"),
+                     choice_set = "q5")
+study <- sframe_instrument("Supplier selection", components = list(q5, price))
 responses <- data.frame(rate_price__Alpha = c(3, 4), rate_price__Basilica = c(5, 5))
 rm <- sframe_rated_matrix(responses, study, "rate_price")
 rm$matrix
 }
 \seealso{
 \code{\link[=sframe_collected_weights]{sframe_collected_weights()}}
+
+Other Decision analysis functions:
+\code{\link[=sframe_aggregate_judgements]{sframe_aggregate_judgements()}},
+\code{\link[=sframe_assemble_pairwise]{sframe_assemble_pairwise()}},
+\code{\link[=sframe_collected_weights]{sframe_collected_weights()}},
+\code{\link[=sframe_decision_options]{sframe_decision_options()}},
+\code{\link[=sframe_sensitivity_analysis]{sframe_sensitivity_analysis()}}
 }
+\concept{Decision analysis functions}

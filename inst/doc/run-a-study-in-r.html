@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+
+<html lang="en-GB" xml:lang="en-GB">
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Run a study in R</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Run a study in R</h1>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#open-a-study" id="toc-open-a-study">Open a study</a></li>
+<li><a href="#build" id="toc-build">1. Build</a></li>
+<li><a href="#collect" id="toc-collect">2. Collect</a></li>
+<li><a href="#analyse" id="toc-analyse">3. Analyse</a></li>
+<li><a href="#report" id="toc-report">4. Report</a></li>
+<li><a href="#record" id="toc-record">5. Record</a></li>
+<li><a href="#prefer-to-point-and-click" id="toc-prefer-to-point-and-click">Prefer to point and click?</a></li>
+</ul>
+</div>
+
+<p>A study in surveyframe passes through 5 stages, the same 5 that
+SurveyStudio’s left menu lists. Build writes the questionnaire and its
+analysis plan, Collect gathers the answers, Analyse checks them and runs
+the plan, Report writes the APA 7 report, and Record keeps the
+references and every amendment. This page runs each stage in R. The
+<code>.sframe</code> file it writes opens in SurveyStudio too, so a
+study can move between the 2. This page is for readers who keep their
+analysis in R scripts.</p>
+<p>The examples use the <code>paired</code> demo, a training evaluation
+measured before and after. Its data is demonstration data, not collected
+from participants, and every output made from it says so.</p>
+<p>For a guided tour at the R console, run
+<code>demo(&quot;tour&quot;, package = &quot;surveyframe&quot;)</code>. The
+<code>verify</code> guided tour saves an instrument with its hash,
+changes a copy and shows the integrity check with
+<code>demo(&quot;verify&quot;, package = &quot;surveyframe&quot;)</code>.</p>
+<div id="open-a-study" class="section level2">
+<h2>Open a study</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(surveyframe)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">sframe_demo</span>(<span class="st">&quot;paired&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>d</span></code></pre></div>
+<p>To open a study of your own, read its file:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>ins <span class="ot">&lt;-</span> <span class="fu">read_sframe</span>(<span class="st">&quot;my_study.sframe&quot;</span>)</span></code></pre></div>
+</div>
+<div id="build" class="section level2">
+<h2>1. Build</h2>
+<div id="design-the-questionnaire" class="section level3">
+<h3>Design the questionnaire</h3>
+<p>The parts are built with <code>sframe_item()</code>,
+<code>sframe_choice_set()</code>, <code>sframe_scale()</code> and
+<code>sframe_instrument()</code>. <code>write_sframe()</code> saves the
+file with its integrity hash.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">write_sframe</span>(d<span class="sc">$</span>instrument, <span class="st">&quot;paired.sframe&quot;</span>)</span></code></pre></div>
+</div>
+<div id="plan-the-analysis" class="section level3">
+<h3>Plan the analysis</h3>
+<p>The plan is a list of research questions, each built with
+<code>sframe_plan()</code> and passed to
+<code>sframe_instrument(analysis_plan = )</code>. Each records the
+question, the objective it serves, the variables in their roles, the
+method, the hypotheses and the decision rule.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>d<span class="sc">$</span>instrument<span class="sc">$</span>analysis_plan[[<span class="dv">1</span>]]</span></code></pre></div>
+<p>Before collecting, write the plan down. <code>render_report()</code>
+given the instrument alone writes the pre-analysis plan, a document to
+submit to OSF, Zenodo or an ethics committee.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">render_report</span>(d<span class="sc">$</span>instrument, <span class="at">output_file =</span> <span class="st">&quot;paired-plan.pdf&quot;</span>, <span class="at">format =</span> <span class="st">&quot;pdf&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div id="collect" class="section level2">
+<h2>2. Collect</h2>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">export_survey</span>(d<span class="sc">$</span>instrument, <span class="st">&quot;paired-survey.html&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>              <span class="at">endpoint_url =</span> <span class="st">&quot;https://script.google.com/macros/s/.../exec&quot;</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">export_google_sheet</span>(d<span class="sc">$</span>instrument, <span class="at">sheet_url =</span> <span class="st">&quot;https://docs.google.com/spreadsheets/d/...&quot;</span>)</span></code></pre></div>
+</div>
+<div id="analyse" class="section level2">
+<h2>3. Analyse</h2>
+<div id="check-the-answers" class="section level3">
+<h3>Check the answers</h3>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>responses <span class="ot">&lt;-</span> <span class="fu">read_responses</span>(<span class="st">&quot;paired-responses.csv&quot;</span>, d<span class="sc">$</span>instrument,</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>                            <span class="at">respondent_id =</span> <span class="st">&quot;respondent_id&quot;</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">sframe_quality_results</span>(responses, d<span class="sc">$</span>instrument)</span></code></pre></div>
+<p><code>sframe_reliability_results()</code> reports how well each scale
+holds together.</p>
+</div>
+<div id="run-the-plan" class="section level3">
+<h3>Run the plan</h3>
+<p><code>run_analysis_plan()</code> runs the declared plan, as
+declared.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">run_analysis_plan</span>(d<span class="sc">$</span>responses, d<span class="sc">$</span>instrument)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>results</span></code></pre></div>
+</div>
+</div>
+<div id="report" class="section level2">
+<h2>4. Report</h2>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">render_report</span>(d<span class="sc">$</span>instrument, d<span class="sc">$</span>responses, <span class="at">output_file =</span> <span class="st">&quot;paired-report.docx&quot;</span>,</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>              <span class="at">format =</span> <span class="st">&quot;docx&quot;</span>)</span></code></pre></div>
+<p>The report names the instrument’s hash, so a reader can check that
+the questionnaire analysed is the one planned.</p>
+</div>
+<div id="record" class="section level2">
+<h2>5. Record</h2>
+<p><code>sframe_get_references()</code> lists the sources the
+questionnaire and plan cite. A change after collection starts goes
+through <code>amend_sframe()</code>, with its reason, and
+<code>sframe_get_amendments()</code> lists every recorded change.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">sframe_get_references</span>(d<span class="sc">$</span>instrument)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">sframe_get_amendments</span>(d<span class="sc">$</span>instrument)</span></code></pre></div>
+</div>
+<div id="prefer-to-point-and-click" class="section level2">
+<h2>Prefer to point and click?</h2>
+<p>The same 5 stages run in SurveyStudio. See <a href="run-a-study-in-surveystudio.html">Run a study in
+SurveyStudio</a>.</p>
+<p>To practise on a study close to yours, <a href="learn-by-example.html">Learn by example</a> walks through 25
+teaching demos, from a first survey to models and provenance.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

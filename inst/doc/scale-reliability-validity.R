@@ -1,41 +1,44 @@
 ## ----setup, include = FALSE---------------------------------------------------
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
 
 ## ----reliability, eval = requireNamespace("psych", quietly = TRUE)------------
-demo      <- sframe_demo_data()
+demo      <- sframe_demo("tourism_services")
 instr     <- demo$instrument
 responses <- demo$responses
 
-rr <- reliability_report(responses, instr, omega = TRUE)
+rr <- sframe_reliability_results(responses, instr, omega = TRUE)
 # as.data.frame() gives one row per scale, so no reaching into the object.
 rr_df <- as.data.frame(rr)
 rel_df <- data.frame(
   Scale   = paste0(rr_df$label, " (", rr_df$scale_id, ")"),
   Items   = rr_df$n_items,
   N       = rr_df$n,
-  Alpha   = ifelse(is.na(rr_df$alpha),   "n/a", sprintf("%.2f", rr_df$alpha)),
-  Omega_h = ifelse(is.na(rr_df$omega_h), "n/a", sprintf("%.2f", rr_df$omega_h)),
-  Omega_t = ifelse(is.na(rr_df$omega_t), "n/a", sprintf("%.2f", rr_df$omega_t)),
+  Alpha = ifelse(is.na(rr_df$alpha),   "n/a", sub("^0\\.", ".", sprintf("%.2f", rr_df$alpha))),
+  Omega = ifelse(is.na(rr_df$omega_t), "n/a", sub("^0\\.", ".", sprintf("%.2f", rr_df$omega_t))),
   stringsAsFactors = FALSE)
 kable(rel_df, row.names = FALSE,
-      col.names = c("Scale", "Items", "N", "Alpha", "Omega h", "Omega total"),
-      align = c("l", "c", "c", "r", "r", "r"),
+      col.names = c("Scale", "Items", "N", "Alpha", "Omega"),
+      align = c("l", "c", "c", "r", "r"),
       caption = "Scale reliability statistics")
 
 ## ----item-report--------------------------------------------------------------
-demo      <- sframe_demo_data()
+demo      <- sframe_demo("tourism_services")
 instr     <- demo$instrument
 responses <- demo$responses
 
-items <- item_report(responses, instr)
+items <- sframe_item_results(responses, instr)
 first  <- items[[1]]
 kable(first$diagnostics, digits = 2,
       caption = paste0("Item diagnostics: ", first$label, " (", first$scale_id, ")"))
 
 ## ----efa, eval = requireNamespace("psych", quietly = TRUE)--------------------
-efa_report(responses, instr)
+sframe_efa_readiness_results(responses, instr)
 
 ## ----validity-----------------------------------------------------------------
 published_loadings <- list(
@@ -50,31 +53,31 @@ published_loadings <- list(
   BI   = c(bi_1 = .937, bi_2 = .911, bi_3 = .940)
 )
 
-validity <- validity_report(published_loadings)
+validity <- sframe_validity_results(published_loadings)
 kable(as.data.frame(validity), digits = 2,
       caption = "Composite reliability and average variance extracted")
 
 ## ----validity-scores----------------------------------------------------------
-demo <- sframe_demo_data()
+demo <- sframe_demo("tourism_services")
 scored <- score_scales(demo$responses, demo$instrument)
-scale_ids <- vapply(sf_scales(demo$instrument), sf_id, character(1))
+scale_ids <- vapply(sframe_get_scales(demo$instrument), sframe_id, character(1))
 construct_scores <- scored[, scale_ids, drop = FALSE]
 
-loadings <- lapply(sf_scales(demo$instrument), function(s) {
+loadings <- lapply(sframe_get_scales(demo$instrument), function(s) {
   stats::setNames(rep(0.8, length(s$items)), s$items)
 })
 names(loadings) <- scale_ids
 
-from_scores <- validity_report(loadings, construct_scores = construct_scores)
+from_scores <- sframe_validity_results(loadings, construct_scores = construct_scores)
 from_scores$htmt_method
 
 ## ----validity-htmt------------------------------------------------------------
-items_by_construct <- lapply(sf_scales(demo$instrument), function(s) {
+items_by_construct <- lapply(sframe_get_scales(demo$instrument), function(s) {
   scored[, s$items, drop = FALSE]
 })
 names(items_by_construct) <- scale_ids
 
-real_htmt <- validity_report(loadings, construct_scores = construct_scores,
+real_htmt <- sframe_validity_results(loadings, construct_scores = construct_scores,
                              items_by_construct = items_by_construct)
 real_htmt$htmt_method
 

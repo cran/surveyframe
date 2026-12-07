@@ -34,7 +34,7 @@ included.}
 }
 \value{
 A \code{data.frame} validated against the instrument, ready for
-\code{\link[=quality_report]{quality_report()}}, \code{\link[=score_scales]{score_scales()}}, and \code{\link[=reliability_report]{reliability_report()}}.
+\code{\link[=sframe_quality_results]{sframe_quality_results()}}, \code{\link[=score_scales]{score_scales()}} and \code{\link[=sframe_reliability_results]{sframe_reliability_results()}}.
 }
 \description{
 Reads response data collected by the surveyframe Google Apps Script
@@ -47,9 +47,19 @@ responses <- read_sheet_responses(
   sheet_id   = "your-sheet-id",
   instrument = instr
 )
-qr <- quality_report(responses, instr, respondent_id = "respondent_id")
+qr <- sframe_quality_results(responses, instr, respondent_id = "respondent_id")
 }
 }
 \seealso{
-\code{\link[=export_google_sheet]{export_google_sheet()}}, \code{\link[=read_responses]{read_responses()}}, \code{\link[=quality_report]{quality_report()}}
+\code{\link[=export_google_sheet]{export_google_sheet()}}, \code{\link[=read_responses]{read_responses()}}, \code{\link[=sframe_quality_results]{sframe_quality_results()}}
+
+Other Responses functions:
+\code{\link[=export_responses]{export_responses()}},
+\code{\link[=read_responses]{read_responses()}},
+\code{\link[=sframe_missing_data_results]{sframe_missing_data_results()}},
+\code{\link[=sframe_outlier_results]{sframe_outlier_results()}},
+\code{\link[=sframe_plan_quality]{sframe_plan_quality()}},
+\code{\link[=sframe_quality_results]{sframe_quality_results()}},
+\code{\link[=sframe_response_problems]{sframe_response_problems()}}
 }
+\concept{Responses functions}

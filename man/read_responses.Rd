@@ -10,13 +10,17 @@ read_responses(
   respondent_id = NULL,
   submitted_at = NULL,
   meta_cols = NULL,
-  strict = TRUE
+  strict = TRUE,
+  delim = NULL,
+  values = c("warn", "error")
 )
 }
 \arguments{
-\item{x}{A file path to a CSV file, a \code{data.frame}, or a \code{tibble}.}
+\item{x}{A file path to a delimited text file, a \code{data.frame} or a \code{tibble}.
+An SPSS, Stata, SAS or Excel file is read with haven or readxl first and
+passed in as a data frame; a path to one is refused with that advice.}
 
-\item{instrument}{An \code{sframe} object created by \code{\link[=sf_instrument]{sf_instrument()}}.}
+\item{instrument}{An \code{sframe} object created by \code{\link[=sframe_instrument]{sframe_instrument()}}.}
 
 \item{respondent_id}{Character or NULL. The name of the column containing
 unique respondent identifiers. If NULL, no respondent ID column is
@@ -36,28 +40,61 @@ source URL).}
 
 \item{strict}{Logical. When \code{TRUE} (default), a column outside the declared
 item IDs, their expansion columns and the metadata columns is an error,
-naming the columns. When \code{FALSE}, such columns are kept, placed last, with
-a warning.}
+naming the columns. When \code{FALSE}, such columns are kept, placed last,
+with a warning. \code{strict} concerns the file's columns only. Values are
+governed by \code{values}.}
+
+\item{delim}{\code{NULL} (default), \code{","}, \code{";"} or \code{"\\t"}. The field separator
+of a file. When \code{NULL} it is detected from the header line as a comma,
+semicolon or tab, and a message names the separator when it is not a
+comma. A semicolon file is read the way Excel writes one in a comma
+decimal locale, so a comma is the decimal mark in its numeric columns
+(\verb{3,5} reads as 3.5). A byte order mark is ignored. Not used for data
+frames.}
+
+\item{values}{\code{"warn"} (default) or \code{"error"}. What a value the codebook
+does not accept does (see Codebook check): an undeclared code, a value
+outside the limits, a fraction on a whole-number scale, a label typed as
+a code, a repeated respondent id or a time that cannot be read. Under
+\code{"warn"} the file loads with 1 warning, the problems are listed in
+\code{attr(responses, "sframe_problems")}, and every analysis treats those
+values as missing and says how many it set aside. Under \code{"error"} the
+read stops, naming the first few. Trimmed spaces never stop a read.}
 }
 \value{
 A \code{data.frame} with columns ordered as: metadata columns first, then
 item columns in instrument order, each item followed by its expansion
 columns, then any undeclared columns kept under \code{strict = FALSE}. To keep
-an extra column under \code{strict = TRUE}, name it in \code{meta_cols}, or select
+an extra column under \code{strict = TRUE}, name it in \code{meta_cols} or select
 the columns you need before reading.
 }
 \description{
 Loads survey response data and checks that it conforms to the instrument
 specification. Column names in the response file must match item IDs defined
 in the instrument. Non-item columns are allowed only when declared through
-\code{respondent_id}, \code{submitted_at}, or \code{meta_cols}.
+\code{respondent_id}, \code{submitted_at} or \code{meta_cols}.
 }
 \section{Columns}{
-A single-answer item has one column named by its ID. A matrix, ranking,
-multiple-choice or decision item has one column per row, option, pair or
+A single-answer item has 1 column named by its ID. A matrix, ranking,
+multiple-choice or decision item has 1 column per row, option, pair or
 criterion, named \code{item__sub}, and each is checked: a battery with some of its
 columns absent is reported by name. Two columns with the same name are
 refused, since one would otherwise be lost.
+
+A choice set with \code{allow_other} ("Other, please specify") adds
+\verb{<id>__other_text} to a single choice item, whose own column then holds
+the code \code{"other"} when Other is chosen, and \verb{<id>__other} (1 or 0) and
+\verb{<id>__other_text} to a multiple choice item.
+}
+
+\section{Records}{
+Every row of a file must have as many fields as its header. When every
+data row has exactly 1 field more and that field is empty in all of them,
+as a trailing separator gives, the field is dropped with a message. Any
+other row of a different width is refused, naming the lines, since reading
+it would move answers into the wrong columns. In a file of 1 column, a
+blank line is a respondent who left the question unanswered, so it is kept
+as a missing answer, except after the last line that holds anything.
 }
 
 \section{Values}{
@@ -66,25 +103,64 @@ answers arrive exactly as written, a literal \code{NA} included. Columns of item
 with numeric responses (numeric, slider and rating items, choice items whose
 codes are all numbers, and ranking, multiple-choice and decision expansion
 columns) are then converted to numbers, with an empty cell or \code{NA} read as
-missing. A column that does not convert cleanly is kept as text. Data frames
+missing. A column that does not convert cleanly is kept as text, with a
+warning naming the column and up to 3 of the values. In every column, a
+blank answer (an empty cell, or only spaces) is missing, and a factor
+column of a data frame becomes text. The column
+of a single choice item that allows Other, and every \verb{<id>__other_text}
+column, stay text. Data frames
 go through the same conversion, so a CSV file and a data frame holding the
 same responses read the same.
 }
 
+\section{Codebook check}{
+Every coded value is then checked against the instrument
+(\code{\link[=sframe_response_problems]{sframe_response_problems()}}): a code the choice set does not declare, a
+label typed in place of its code, a fraction on a scale of whole numbers,
+and a value outside a numeric, slider or rating item's limits. A
+respondent id given more than once, a start or submission time that cannot
+be read, and a submission before its start are checked too. The problems
+are returned as a table (column, problem, value, count, rows) in
+\code{attr(responses, "sframe_problems")}, with 1 warning summarising them, and
+the file loads. With \code{values = "error"} any of these problems stops the
+read instead, naming the first few. Nothing is recoded but spaces around a code
+(\code{"online "} is read as \code{"online"}, and listed); text answers keep their
+spaces. Every analysis treats a value the check names as missing and says
+how many it set aside, as \code{\link[=score_scales]{score_scales()}} does.
+
+A code declared in a scale's choices is scored as a value. Leave
+non-substantive answers out of the scale's choices, or treat them as
+missing before scoring.
+}
+
 \examples{
 responses <- read_responses(
-  x = system.file("extdata", "tourism_services_responses.csv",
+  x = system.file("extdata", "demos", "two_group_responses.csv",
                   package = "surveyframe"),
   instrument = read_sframe(
-    system.file("extdata", "tourism_services_demo.sframe",
+    system.file("extdata", "demos", "two_group.sframe",
                 package = "surveyframe")
   ),
   respondent_id = "respondent_id",
   submitted_at = "submitted_at",
   meta_cols = "started_at"
 )
-head(responses[, c("respondent_id", "visit_type", "dm_1")])
+head(responses[, c("respondent_id", "format", "sessions_attended")])
+
+# Values the codebook does not accept load with a warning and are listed
+# here. Read with values = "error" to stop on them instead.
+attr(responses, "sframe_problems")
 }
 \seealso{
-\code{\link[=quality_report]{quality_report()}}, \code{\link[=score_scales]{score_scales()}}
+\code{\link[=sframe_quality_results]{sframe_quality_results()}}, \code{\link[=score_scales]{score_scales()}}
+
+Other Responses functions:
+\code{\link[=export_responses]{export_responses()}},
+\code{\link[=read_sheet_responses]{read_sheet_responses()}},
+\code{\link[=sframe_missing_data_results]{sframe_missing_data_results()}},
+\code{\link[=sframe_outlier_results]{sframe_outlier_results()}},
+\code{\link[=sframe_plan_quality]{sframe_plan_quality()}},
+\code{\link[=sframe_quality_results]{sframe_quality_results()}},
+\code{\link[=sframe_response_problems]{sframe_response_problems()}}
 }
+\concept{Responses functions}

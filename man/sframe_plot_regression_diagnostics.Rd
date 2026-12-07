@@ -10,28 +10,58 @@ sframe_plot_regression_diagnostics(result, palette = c("web", "print"))
 \item{result}{A \code{regression_linear} result list containing a \code{diagnostics}
 data frame (as produced internally by \code{\link[=run_analysis_plan]{run_analysis_plan()}}).}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
-A named list of four ggplot2 objects (\code{residuals_fitted}, \code{qq},
+A named list of 4 ggplot2 objects (\code{residuals_fitted}, \code{qq},
 \code{scale_location}, \code{leverage}), or \code{NULL} if diagnostics are unavailable.
 }
 \description{
-The four standard diagnostic panels (residuals vs fitted, normal Q-Q,
+The 4 standard diagnostic panels (residuals vs fitted, normal Q-Q,
 scale-location, residuals vs leverage), built from the plain data frame
-\code{\link[=run_analysis_plan]{run_analysis_plan()}} attaches to a \code{regression_linear} result rather than
-the \code{lm} object itself, so the result stays JSON-serialisable.
+\code{\link[=run_analysis_plan]{run_analysis_plan()}} attaches to a \code{regression_linear} result, which keeps
+the result JSON-serialisable.
 }
 \examples{
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  demo <- sframe_demo_data()
+  demo <- sframe_demo("correlation_regression")
   res <- run_analysis_plan(demo$responses, demo$instrument)
-  panels <- sframe_plot_regression_diagnostics(res$rq_predict_sat)
+  panels <- sframe_plot_regression_diagnostics(res$RQ5)
   panels$residuals_fitted
 }
 }
 }
 \seealso{
 \code{\link[=run_analysis_plan]{run_analysis_plan()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_likert_scale]{sframe_plot_likert_scale()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

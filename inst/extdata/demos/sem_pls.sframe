@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "9c1497d5940ab11bbd93e21eab472cb5e48ea0a54e1ffcc9cb3f5344e7c35746"
+    "value": "2f46579740798cf5d6cfe749243a24ab52197e17b526103160d48d74e088253c",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Does content quality bring people back?",
     "version": "1.0.0",
-    "description": "Three constructs, a declared path model, and the syntax it generates.",
-    "authors": null,
+    "description": "A measurement and structural model study: whether the quality of a programme's content builds satisfaction, and satisfaction the intention to return. The CB-SEM, CFA and PLS-SEM parts give syntax to fit in lavaan and seminr; the mediation and moderation are estimated directly.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:49Z"
@@ -140,8 +141,13 @@
       "roles": {
         "model": "m1"
       },
+      "objective": "O1",
+      "hypotheses": {
+        "null": "The declared model reproduces the observed covariances.",
+        "alternative": "The declared model does not reproduce the observed covariances."
+      },
+      "decision_rule": "Judge the model's fit as acceptable when CFI is .95 or above and RMSEA is .06 or below.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -151,12 +157,13 @@
     },
     {
       "id": "RQ2",
-      "research_question": "And the seminr syntax for a PLS estimate?",
+      "research_question": "What seminr syntax would estimate the model by PLS?",
       "family": "measurement",
       "method": "seminr_syntax",
       "roles": {
         "model": "m2"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -176,8 +183,13 @@
         "mediator": "satisfaction",
         "outcome": "intention"
       },
+      "objective": "O2",
+      "hypotheses": {
+        "null": "Satisfaction does not carry the effect of content quality to intention.",
+        "alternative": "Satisfaction carries part of the effect of content quality to intention."
+      },
+      "decision_rule": "Treat the indirect effect as present when its 95% bootstrap confidence interval excludes 0.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -193,6 +205,7 @@
       "roles": {
         "model": "m3"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -204,24 +217,7 @@
     },
     {
       "id": "RQ5",
-      "research_question": "And what does a PLS estimate give?",
-      "family": "measurement",
-      "method": "pls_sem",
-      "roles": {
-        "model": "m2"
-      },
-      "options": [],
-      "decision_rule": "",
-      "reporting_references": [],
-      "status": "draft",
-      "requires_data": true,
-      "test": "pls_sem",
-      "interpretation": "",
-      "citations": []
-    },
-    {
-      "id": "RQ6",
-      "research_question": "Does content quality matter more to some attendees than others?",
+      "research_question": "Does satisfaction change how much content quality matters to intention?",
       "family": "regression",
       "method": "moderation",
       "roles": {
@@ -229,8 +225,13 @@
         "moderator": "satisfaction",
         "outcome": "intention"
       },
+      "objective": "O3",
+      "hypotheses": {
+        "null": "The effect of content quality on intention does not depend on satisfaction.",
+        "alternative": "The effect of content quality on intention depends on satisfaction."
+      },
+      "decision_rule": "Reject H0 if p < .05, and report the effect size with its 95% confidence interval.",
       "options": [],
-      "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -302,7 +303,7 @@
     },
     {
       "id": "m2",
-      "label": "The same paths, estimated by PLS",
+      "label": "The same paths, as PLS-SEM syntax",
       "type": "pls_sem",
       "engine": "seminr",
       "measurement": {
@@ -391,5 +392,38 @@
       "options": []
     }
   ],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Does content quality bring people back?",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "A provider believes content quality drives return intention through satisfaction, and needs the measurement and the structural paths tested together.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Specify the measurement model for the 3 constructs."
+      },
+      {
+        "id": "O2",
+        "text": "Estimate the paths from content quality through satisfaction to intention."
+      },
+      {
+        "id": "O3",
+        "text": "Test whether satisfaction changes the effect of content quality on intention."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of a professional programme",
+      "method": "convenience",
+      "planned_n": 150
+    }
+  }
 }

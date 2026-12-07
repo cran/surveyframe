@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "d73d4ae885a9ba3d3dd32bce3e5a6883af09d413164476a1d36480d2cbc73f1c"
+    "value": "658aeaf5fa9c6f6cd574a2c67b6225549a69354d8cc99b8db5557efdd359bd47",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "What worked, and what to change",
     "version": "1.0.0",
-    "description": "Two open questions, and the 9 things surveyframe can do with them.",
-    "authors": null,
+    "description": "An open-ended feedback study: what attendees say worked and what to change, analysed as text.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:51Z"
@@ -59,6 +60,7 @@
       "roles": {
         "item": "what_worked"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -70,12 +72,13 @@
     },
     {
       "id": "RQ2",
-      "research_question": "And which pairs of words?",
+      "research_question": "Which pairs of words appear most often?",
       "family": "text",
       "method": "ngram_freq",
       "roles": {
         "item": "what_worked"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -96,6 +99,7 @@
       "options": {
         "term": "sessions"
       },
+      "objective": "O1",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -112,6 +116,7 @@
       "roles": {
         "item": "what_worked"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -130,6 +135,7 @@
         "item": "what_to_improve",
         "group": "format"
       },
+      "objective": "O2",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -147,6 +153,7 @@
       "roles": {
         "item": "what_worked"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -164,6 +171,7 @@
       "roles": {
         "item": "what_to_improve"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -181,6 +189,7 @@
       "roles": {
         "item": "what_worked"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -201,6 +210,7 @@
       "options": {
         "k": 2
       },
+      "objective": "O1",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -211,7 +221,7 @@
     },
     {
       "id": "RQ10",
-      "research_question": "The same question with a structural topic model.",
+      "research_question": "What topics appear according to a structural topic model?",
       "family": "text",
       "method": "stm_topics",
       "roles": {
@@ -220,6 +230,7 @@
       "options": {
         "k": 2
       },
+      "objective": "O1",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -230,5 +241,34 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "What worked, and what to change",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "Rating questions tell organisers how much attendees liked the event, not why. The open answers hold the reasons.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe what attendees wrote about what worked and what to change."
+      },
+      {
+        "id": "O2",
+        "text": "Compare what in-person and online attendees write."
+      }
+    ],
+    "sampling": {
+      "population": "Attendees of a hybrid conference",
+      "method": "convenience",
+      "planned_n": 80
+    }
+  }
 }

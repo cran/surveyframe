@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "d6466bdb96f27eee7cce56d14cbae4f46c111df11e94c194c0299a25a762a93a"
+    "value": "429b0a83758576eac2f26a7802628821e9933cc75c916b0752c4f1ef757243ae",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "Choosing next year's venue",
     "version": "1.0.0",
-    "description": "One decision, 10 methods, and whether they agree.",
-    "authors": null,
+    "description": "A decision study choosing next year's venue from candidate venues, weighting the criteria by 3 methods and ranking the venues by 7.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:54Z"
@@ -34,7 +35,7 @@
     },
     {
       "id": "crit_influence",
-      "label": "How strongly does each factor influence the others?",
+      "label": "How strongly does each criterion influence the others?",
       "type": "pairwise_comparison",
       "required": true,
       "reverse": false,
@@ -58,7 +59,8 @@
       "options": {
         "cr_filter": false
       },
-      "decision_rule": "",
+      "objective": "O1",
+      "decision_rule": "Accept the pairwise judgements when the consistency ratio is below .10.",
       "reporting_references": [],
       "status": "draft",
       "requires_data": true,
@@ -68,7 +70,7 @@
     },
     {
       "id": "RQ2",
-      "research_question": "The same weights with network dependence allowed.",
+      "research_question": "What weight does each criterion carry when network dependence is allowed?",
       "family": "decision",
       "method": "anp",
       "roles": {
@@ -77,6 +79,7 @@
       "options": {
         "cr_filter": false
       },
+      "objective": "O1",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -93,6 +96,7 @@
       "roles": {
         "pairwise": "crit_influence"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -163,6 +167,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -173,7 +178,7 @@
     },
     {
       "id": "RQ5",
-      "research_question": "And by compromise ranking?",
+      "research_question": "Which venue ranks highest by compromise ranking?",
       "family": "decision",
       "method": "vikor",
       "roles": {
@@ -232,6 +237,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -242,7 +248,7 @@
     },
     {
       "id": "RQ6",
-      "research_question": "And by ratio analysis?",
+      "research_question": "Which venue ranks highest by ratio analysis?",
       "family": "decision",
       "method": "moora",
       "roles": {
@@ -301,6 +307,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -311,11 +318,11 @@
     },
     {
       "id": "RQ7",
-      "research_question": "And by simple multi-attribute rating?",
+      "research_question": "Which venue ranks highest by simple multi-attribute rating?",
       "family": "decision",
       "method": "smart",
       "roles": {
-        "weights_item": "crit_pairs"
+        "weights_item": "crit_points"
       },
       "options": {
         "matrix": [
@@ -370,6 +377,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -380,7 +388,7 @@
     },
     {
       "id": "RQ8",
-      "research_question": "And by weighted aggregated sum product?",
+      "research_question": "Which venue ranks highest by weighted aggregated sum product?",
       "family": "decision",
       "method": "waspas",
       "roles": {
@@ -439,6 +447,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -449,7 +458,7 @@
     },
     {
       "id": "RQ9",
-      "research_question": "And by outranking flows?",
+      "research_question": "Which venue ranks highest by outranking flows?",
       "family": "decision",
       "method": "promethee",
       "roles": {
@@ -508,6 +517,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -518,7 +528,7 @@
     },
     {
       "id": "RQ10",
-      "research_question": "And by outranking with thresholds?",
+      "research_question": "Which venue ranks highest by outranking with thresholds?",
       "family": "decision",
       "method": "electre",
       "roles": {
@@ -577,6 +587,7 @@
           "cost"
         ]
       },
+      "objective": "O2",
       "decision_rule": "",
       "reporting_references": [],
       "status": "draft",
@@ -587,5 +598,34 @@
     }
   ],
   "models": [],
-  "render": []
+  "render": {
+    "welcome": {
+      "title": "Choosing next year's venue",
+      "intro_text": "Thank you for taking part. This survey takes a few minutes.",
+      "consent_text": "I agree to take part, and for my answers to be used for this study.",
+      "consent_required": true,
+      "start_label": "Start"
+    },
+    "thankyou": {
+      "message": "Thank you for completing this survey."
+    }
+  },
+  "study": {
+    "problem": "The organising committee must choose a venue on 4 criteria at once and needs a defensible ranking in place of a vote.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Weight the decision criteria."
+      },
+      {
+        "id": "O2",
+        "text": "Rank the venues by each of 7 methods."
+      }
+    ],
+    "sampling": {
+      "population": "Members of the organising committee",
+      "method": "purposive",
+      "planned_n": 12
+    }
+  }
 }

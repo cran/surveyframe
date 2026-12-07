@@ -3,17 +3,17 @@
 # run_analysis_plan(), and $table on the inferential runners.
 
 make_v034_instrument <- function() {
-  cs <- sf_choices("ag5", 1:5,
+  cs <- sframe_choice_set("ag5", 1:5,
     c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"))
-  yn <- sf_choices("yn", c("yes", "no"), c("Yes", "No"))
-  i1 <- sf_item("sat_1", "The service was fast.",
+  yn <- sframe_choice_set("yn", c("yes", "no"), c("Yes", "No"))
+  i1 <- sframe_item("sat_1", "The service was fast.",
     type = "likert", choice_set = "ag5", scale_id = "sat", required = TRUE)
-  i2 <- sf_item("sat_2", "The staff were helpful.",
+  i2 <- sframe_item("sat_2", "The staff were helpful.",
     type = "likert", choice_set = "ag5", scale_id = "sat", required = TRUE)
-  age <- sf_item("age", "What is your age?", type = "numeric")
-  gen <- sf_item("gender", "Gender?", type = "single_choice", choice_set = "yn")
-  grp <- sf_item("member", "Member?", type = "single_choice", choice_set = "yn")
-  scale <- sf_scale("sat", "Satisfaction", items = c("sat_1", "sat_2"),
+  age <- sframe_item("age", "What is your age?", type = "numeric")
+  gen <- sframe_item("gender", "Gender?", type = "single_choice", choice_set = "yn")
+  grp <- sframe_item("member", "Member?", type = "single_choice", choice_set = "yn")
+  scale <- sframe_scale("sat", "Satisfaction", items = c("sat_1", "sat_2"),
                     method = "mean")
   plan <- list(
     list(id = "RQF", research_question = "How old are respondents?",
@@ -32,7 +32,7 @@ make_v034_instrument <- function() {
          family = "group_comparison", method = "t_test_ind",
          roles = list(group = "member", outcome = "sat_1"))
   )
-  sf_instrument("Plot test survey",
+  sframe_instrument("Plot test survey",
                 components = list(cs, yn, i1, i2, age, gen, grp, scale),
                 analysis_plan = plan)
 }
@@ -95,15 +95,15 @@ test_that("inferential runners gain a kable-ready $table", {
   cor_tab <- by_id("RQC")$table
   expect_s3_class(cor_tab, "data.frame")
   expect_identical(cor_tab$Statistic, "Pearson r")
-  expect_true(all(c("n", "df", "Estimate", "p") %in% colnames(cor_tab)))
+  expect_true(all(c("n", "df", "r", "p") %in% colnames(cor_tab)))
 
   reg_tab <- by_id("RQR")$table
   expect_s3_class(reg_tab, "data.frame")
-  expect_true("(Intercept)" %in% reg_tab$Term)
-  # Term is humanised to the item's label ("age" -> its question text), so
+  expect_true("(Intercept)" %in% reg_tab$Predictor)
+  # Predictor is humanised to the item's label ("age" -> its question text), so
   # the analysis output reads without needing the underlying variable id.
-  expect_true("What is your age?" %in% reg_tab$Term)
-  expect_false("age" %in% reg_tab$Term)
+  expect_true("What is your age?" %in% reg_tab$Predictor)
+  expect_false("age" %in% reg_tab$Predictor)
 
   t_tab <- by_id("RQT")$table
   expect_s3_class(t_tab, "data.frame")
@@ -141,11 +141,11 @@ test_that("sframe_draw_likert_diverging renders without ggplot2", {
 
 test_that("report distributions and analysis sections attach a plot beside its table", {
   skip_if_not_installed("ggplot2")
-  cs <- sf_choices("ag5", 1:5,
+  cs <- sframe_choice_set("ag5", 1:5,
     c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"))
-  i1 <- sf_item("sat_1", "The service was fast.", type = "likert",
+  i1 <- sframe_item("sat_1", "The service was fast.", type = "likert",
                 choice_set = "ag5", required = TRUE)
-  instr <- sf_instrument("Report combined check",
+  instr <- sframe_instrument("Report combined check",
     components = list(cs, i1),
     analysis_plan = list(list(
       id = "RQ1", research_question = "Distribution of sat_1",
@@ -163,13 +163,18 @@ test_that("report distributions and analysis sections attach a plot beside its t
   on.exit(options(old_opt), add = TRUE)
   out <- tempfile(fileext = ".html")
   on.exit(unlink(out), add = TRUE)
-  render_report(instr, dat, output_file = out)
+  render_report(sections = "full", instr, dat, output_file = out)
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(html, "Response distributions")
   expect_match(html, "data:image/png;base64")
-  # The RQ1 block's table and its chart appear as one contiguous unit
+  # The RQ1 block's table and its chart appear as one contiguous unit, with
+  # no heading between them. The block runs to the next heading: a fixed
+  # 1200 characters no longer reached the chart once frequency tables gained
+  # a cumulative percent column.
   rq_start <- regexpr("RQ 1", html)
-  rq_chunk <- substr(html, rq_start, rq_start + 1200)
-  expect_match(rq_chunk, "Results table")
+  rest <- substr(html, rq_start, nchar(html))
+  next_head <- regexpr("<h[1-3][ >]", rest)
+  rq_chunk <- if (next_head > 0) substr(rest, 1, next_head - 1) else rest
+  expect_match(rq_chunk, "<strong>Table [0-9]+</strong>")
   expect_match(rq_chunk, "data:image/png;base64")
 })

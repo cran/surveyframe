@@ -1,4 +1,4 @@
-# Batch 7's findings on the researcher-facing entry points.
+# Findings on the researcher-facing entry points.
 #
 # #22. SurveyStudio's preview gate told a researcher to add an item in "Build
 #      Survey", a screen Studio does not have. The Open screen already routes
@@ -13,14 +13,18 @@ app_source <- function() {
   sframe_installed_text("inst", "shiny", "app.R")
 }
 
-test_that("22: the preview gate names a route Studio has", {
+test_that("The preview route names a screen Studio has", {
   src <- app_source()
   expect_false(grepl("Build Survey", src, fixed = TRUE))
-  # it points at the builder, which is where questions are authored
-  expect_match(src, "launch_builder()", fixed = TRUE)
+  # The Preview screen and its gate became Design's Try it. The old preview
+  # address opens Design in Try it, and the builder offers Try it only once
+  # the survey has questions.
+  expect_match(src, "if (tab === 'preview') { tab = 'design'; nav = null; studioDesignTry = true; }", fixed = TRUE)
+  builder <- sframe_installed_text("inst", "builder", "survey_builder.html")
+  expect_match(builder, "var tryIt=centreM==='try'&&(S.items||[]).length>0;", fixed = TRUE)
 })
 
-test_that("22: every screen the app names is one it has", {
+test_that("Every screen the app names is one it has", {
   src <- app_source()
   # the tab set the navigation builds, as launch_studio() also validates
   screens <- sframe_studio_screens()

@@ -9,8 +9,8 @@ A data frame, with the columns listed above for the class given.
 \description{
 Every surveyframe class returns its primary table, and each class has its
 own columns. Where an object holds more than one table, the others are
-reachable through the named accessors in \link{sf_accessors}, or, for a full
-tabular record of an instrument, through \code{\link[=codebook_report]{codebook_report()}}.
+reachable through the named accessors in \link{sframe_accessors}, or, for a full
+tabular record of an instrument, through \code{\link[=sframe_codebook]{sframe_codebook()}}.
 }
 \section{What each class gives}{
 \itemize{
@@ -18,7 +18,7 @@ tabular record of an instrument, through \code{\link[=codebook_report]{codebook_
 \code{scale_id}, \code{reverse} and \code{required}.
 \item \code{sframe_codebook}: one row per item, the codebook's item table.
 \item \code{sframe_validation}: one row per problem, with \code{check} and \code{problem}.
-\item \code{sframe_analysis_results}: one row per block, with \code{block},
+\item \code{sframe_analysis_results}: one row per research question, with \code{block},
 \code{research_question}, \code{method} and \code{apa}.
 \item \code{sframe_reliability_report}: one row per scale, with \code{scale_id}, \code{label},
 \code{n_items}, \code{n}, \code{alpha} and \code{omega}.
@@ -35,9 +35,9 @@ diagnostics.
 These tables are a summary of the columns a reader scans first. The item
 table leaves out help text, placeholder, matrix rows, comparison items and
 scale, slider and rating settings, date bounds, section introduction and
-page; the scale table leaves out \code{min_valid}, the reverse key and the
-weights. Read the stored declaration in full through \code{\link[=sf_items]{sf_items()}},
-\code{\link[=sf_scales]{sf_scales()}} and the rest of \link{sf_accessors}, each of which returns the
+page. The scale table leaves out \code{min_valid}, the reverse key and the
+weights. Read the stored declaration in full through \code{\link[=sframe_get_items]{sframe_get_items()}},
+\code{\link[=sframe_get_scales]{sframe_get_scales()}} and the rest of \link{sframe_accessors}, each of which returns the
 component objects themselves, or through \code{\link[=write_sframe]{write_sframe()}} for the
 interchange record.
 
@@ -46,21 +46,62 @@ row names and \code{row.names} has no effect. Pass \code{row.names} to
 \code{\link[base:as.data.frame]{base::as.data.frame()}} on the returned frame where you need to set them.
 The coercion gives one view of an object. An instrument, for example,
 returns its items, and its choice sets and scales come from
-\code{\link[=sf_choice_sets]{sf_choice_sets()}}, \code{\link[=sf_scales]{sf_scales()}} or \code{\link[=codebook_report]{codebook_report()}}.
+\code{\link[=sframe_get_choice_sets]{sframe_get_choice_sets()}}, \code{\link[=sframe_get_scales]{sframe_get_scales()}} or \code{\link[=sframe_codebook]{sframe_codebook()}}.
 }
 
 \examples{
-cs    <- sf_choices("ag5", 1:5,
-           c("Strongly disagree", "Disagree", "Neutral",
-             "Agree", "Strongly agree"))
-item  <- sf_item("sat_1", "The service met my expectations.",
-                 type = "likert", choice_set = "ag5", scale_id = "sat")
-scale <- sf_scale("sat", "Satisfaction", items = "sat_1")
-instr <- sf_instrument("Demo Survey", components = list(cs, item, scale))
+cs <- sframe_choice_set("ag5", 1:5,
+                        c("Strongly disagree", "Disagree", "Neutral",
+                          "Agree", "Strongly agree"))
+item <- sframe_item("sat_1", "The service met my expectations.",
+                    type = "likert", choice_set = "ag5", scale_id = "sat")
+scale <- sframe_scale("sat", "Satisfaction", items = "sat_1")
+instr <- sframe_instrument("Demo Survey", components = list(cs, item, scale))
 
 as.data.frame(instr)
 as.data.frame(cs)
 }
 \seealso{
-\link{sf_accessors}, \code{\link[=codebook_report]{codebook_report()}}
+\link{sframe_accessors}, \code{\link[=sframe_codebook]{sframe_codebook()}}
+
+Other Inspect functions:
+\code{\link[=as.data.frame.sf_choices]{as.data.frame.sf_choices()}},
+\code{\link[=as.data.frame.sframe]{as.data.frame.sframe()}},
+\code{\link[=as.data.frame.sframe_analysis_results]{as.data.frame.sframe_analysis_results()}},
+\code{\link[=as.data.frame.sframe_assumption_report]{as.data.frame.sframe_assumption_report()}},
+\code{\link[=as.data.frame.sframe_codebook]{as.data.frame.sframe_codebook()}},
+\code{\link[=as.data.frame.sframe_descriptives_report]{as.data.frame.sframe_descriptives_report()}},
+\code{\link[=as.data.frame.sframe_efa_report]{as.data.frame.sframe_efa_report()}},
+\code{\link[=as.data.frame.sframe_efa_solution]{as.data.frame.sframe_efa_solution()}},
+\code{\link[=as.data.frame.sframe_item_report]{as.data.frame.sframe_item_report()}},
+\code{\link[=as.data.frame.sframe_missing_data_report]{as.data.frame.sframe_missing_data_report()}},
+\code{\link[=as.data.frame.sframe_quality_report]{as.data.frame.sframe_quality_report()}},
+\code{\link[=as.data.frame.sframe_reliability_report]{as.data.frame.sframe_reliability_report()}},
+\code{\link[=as.data.frame.sframe_sample_size_plan]{as.data.frame.sframe_sample_size_plan()}},
+\code{\link[=as.data.frame.sframe_sensitivity]{as.data.frame.sframe_sensitivity()}},
+\code{\link[=as.data.frame.sframe_validation]{as.data.frame.sframe_validation()}},
+\code{\link[=as.data.frame.sframe_validity_report]{as.data.frame.sframe_validity_report()}},
+\code{\link{sf_component_list}},
+\code{\link{sframe_accessors}},
+\code{\link[=sframe_apa]{sframe_apa()}},
+\code{\link[=sframe_flagged]{sframe_flagged()}},
+\code{\link[=sframe_get_attention_checks]{sframe_get_attention_checks()}},
+\code{\link[=sframe_get_branches]{sframe_get_branches()}},
+\code{\link[=sframe_get_choice_sets]{sframe_get_choice_sets()}},
+\code{\link[=sframe_get_items]{sframe_get_items()}},
+\code{\link[=sframe_get_models]{sframe_get_models()}},
+\code{\link[=sframe_get_scales]{sframe_get_scales()}},
+\code{\link[=sframe_id]{sframe_id()}},
+\code{\link{sframe_identity}},
+\code{\link[=sframe_is_valid]{sframe_is_valid()}},
+\code{\link[=sframe_label]{sframe_label()}},
+\code{\link[=sframe_meta]{sframe_meta()}},
+\code{\link[=sframe_missing_columns]{sframe_missing_columns()}},
+\code{\link[=sframe_notes]{sframe_notes()}},
+\code{\link[=sframe_object]{sframe_object()}},
+\code{\link[=sframe_problems]{sframe_problems()}},
+\code{\link{sframe_report_accessors}},
+\code{\link{sframe_subset}},
+\code{\link{sframe_validation_accessors}}
 }
+\concept{Inspect functions}

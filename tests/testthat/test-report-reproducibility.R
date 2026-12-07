@@ -5,12 +5,12 @@
 # value stayed put, which is why nothing looked wrong.
 
 plan_instrument <- function() {
-  sf_instrument(
+  sframe_instrument(
     title = "Repro", version = "1.0.0",
     components = list(
-      sf_choices("grp", c("a", "b"), c("A", "B")),
-      sf_item("g", "Group", type = "single_choice", choice_set = "grp"),
-      sf_item("y", "Outcome", type = "numeric")
+      sframe_choice_set("grp", c("a", "b"), c("A", "B")),
+      sframe_item("g", "Group", type = "single_choice", choice_set = "grp"),
+      sframe_item("y", "Outcome", type = "numeric")
     ),
     analysis_plan = list(list(
       id = "RQ1", research_question = "Do the groups differ?",
@@ -90,7 +90,7 @@ test_that("the EFA path is deterministic too, not just the bootstraps", {
   # A fixture without an EFA path passes whether or not mc.cores is pinned, so
   # the bundled demo is used deliberately.
   skip_on_cran()
-  d <- sframe_demo_data()
+  d <- sframe_demo("tourism_services")
   once <- function() {
     r <- run_analysis_plan(d$responses, d$instrument)
     capture.output(str(r, max.level = 7))
@@ -139,7 +139,7 @@ test_that("render_report() says which engine produced the file", {
   # captured by assigning inside the expectation.
   p <- NULL
   expect_message(
-    p <- render_report(instr, dat, output_path = tempfile(fileext = ".html")),
+    p <- render_report(sections = "full", instr, dat, output_path = tempfile(fileext = ".html")),
     "built-in HTML engine"
   )
   expect_identical(attr(p, "engine"), "html")
@@ -155,15 +155,15 @@ test_that("a missing straight-lining chart says why", {
   # Regression from 0.4.1's own straightline_min_items fix: every scale in an
   # instrument of short scales comes back checked = FALSE, the plot drops the
   # NA rows and returns NULL, and the chart vanished with nothing said.
-  d <- sframe_demo_data()
-  q_default <- quality_report(d$responses, d$instrument)
+  d <- sframe_demo("tourism_services")
+  q_default <- sframe_quality_results(d$responses, d$instrument)
   expect_null(sframe_plot_quality(q_default))
   note <- sframe_quality_plot_note(q_default)
   expect_type(note, "character")
   expect_match(note, "long enough to check", fixed = TRUE)
 
   # once a scale is checkable there is a chart, and so no note
-  q_low <- quality_report(d$responses, d$instrument, straightline_min_items = 2)
+  q_low <- sframe_quality_results(d$responses, d$instrument, straightline_min_items = 2)
   expect_s3_class(sframe_plot_quality(q_low), "ggplot")
   expect_null(sframe_quality_plot_note(q_low))
 })

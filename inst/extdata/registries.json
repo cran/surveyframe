@@ -1,0 +1,568 @@
+{
+ "_about": "surveyframe's registry profiles: each registry's questions in its order, each mapped onto neutral concepts (the study.preregistration fields and concepts derived from the .sframe file). checked is the date the questions were compared with the live form. Read by sframe_registration_answers().",
+ "generic": {
+  "name": "Generic preregistration",
+  "url": "https://surveyframe.org",
+  "checked": "2026-12-02",
+  "version": "surveyframe 0.4.3",
+  "questions": [
+   {
+    "section": "Study",
+    "title": "Title",
+    "asks": "",
+    "answer": [
+     "title"
+    ]
+   },
+   {
+    "section": "Study",
+    "title": "Description",
+    "asks": "",
+    "answer": [
+     "description"
+    ]
+   },
+   {
+    "section": "Study",
+    "title": "Authors",
+    "asks": "",
+    "answer": [
+     "authors"
+    ]
+   },
+   {
+    "section": "Study",
+    "title": "Research questions and hypotheses",
+    "asks": "",
+    "answer": [
+     "hypotheses"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Existing data",
+    "asks": "",
+    "answer": [
+     "existing_data"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Study design",
+    "asks": "",
+    "answer": [
+     "design"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Conditions",
+    "asks": "",
+    "answer": [
+     "conditions"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Randomisation",
+    "asks": "",
+    "answer": [
+     "randomisation"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Blinding",
+    "asks": "",
+    "answer": [
+     "blinding"
+    ]
+   },
+   {
+    "section": "Design",
+    "title": "Causal claims",
+    "asks": "",
+    "answer": [
+     "causal_aim"
+    ]
+   },
+   {
+    "section": "Sampling and data collection",
+    "title": "Data collection",
+    "asks": "",
+    "answer": [
+     "data_collection"
+    ]
+   },
+   {
+    "section": "Sampling and data collection",
+    "title": "Sample size",
+    "asks": "",
+    "answer": [
+     "sample_size"
+    ]
+   },
+   {
+    "section": "Sampling and data collection",
+    "title": "Sample size rationale",
+    "asks": "",
+    "answer": [
+     "sample_size_rationale"
+    ]
+   },
+   {
+    "section": "Sampling and data collection",
+    "title": "Stopping rule",
+    "asks": "",
+    "answer": [
+     "stopping_rule"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Measured variables",
+    "asks": "",
+    "answer": [
+     "measured_variables"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Primary outcomes",
+    "asks": "",
+    "answer": [
+     "primary_outcomes"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Secondary outcomes",
+    "asks": "",
+    "answer": [
+     "secondary_outcomes"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Indices",
+    "asks": "",
+    "answer": [
+     "indices"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Transformations",
+    "asks": "",
+    "answer": [
+     "transformations"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Statistical models",
+    "asks": "",
+    "answer": [
+     "models"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Inference criteria",
+    "asks": "",
+    "answer": [
+     "inference"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Multiplicity",
+    "asks": "",
+    "answer": [
+     "multiplicity"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Exclusions",
+    "asks": "",
+    "answer": [
+     "exclusion"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Missing data",
+    "asks": "",
+    "answer": [
+     "missing"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Contingency decisions",
+    "asks": "",
+    "answer": [
+     "contingency"
+    ]
+   },
+   {
+    "section": "Analysis",
+    "title": "Exploratory analyses",
+    "asks": "",
+    "answer": [
+     "exploratory_analyses"
+    ]
+   },
+   {
+    "section": "Other",
+    "title": "Other information",
+    "asks": "",
+    "answer": [
+     "context"
+    ]
+   },
+   {
+    "section": "Other",
+    "title": "Instrument file",
+    "asks": "",
+    "answer": [
+     "instrument_file"
+    ]
+   }
+  ]
+ },
+ "osf": {
+  "name": "OSF Preregistration",
+  "url": "https://osf.io/registries",
+  "template_doi": "10.17605/OSF.IO/WEKMB",
+  "checked": "2026-12-02",
+  "version": "the template document linked from help.osf.io, 29 questions, 6 of them metadata",
+  "questions": [
+   {
+    "section": "Metadata",
+    "title": "Title",
+    "asks": "The registration's title.",
+    "answer": [
+     "title"
+    ]
+   },
+   {
+    "section": "Metadata",
+    "title": "Description",
+    "asks": "A short description of the study.",
+    "answer": [
+     "description"
+    ]
+   },
+   {
+    "section": "Metadata",
+    "title": "Contributors",
+    "asks": "Who is registering the study. Add each as an OSF contributor; an ORCID iD is linked from the contributor's OSF profile.",
+    "answer": [
+     "authors"
+    ]
+   },
+   {
+    "section": "Metadata",
+    "title": "License",
+    "asks": "The licence for the registration.",
+    "answer": [],
+    "hint": "Chosen on the form. surveyframe does not set it."
+   },
+   {
+    "section": "Metadata",
+    "title": "Subject",
+    "asks": "Subjects from the bepress taxonomy.",
+    "answer": [],
+    "hint": "Chosen on the form."
+   },
+   {
+    "section": "Metadata",
+    "title": "Tags",
+    "asks": "Optional keywords.",
+    "answer": [],
+    "hint": "Optional. Chosen on the form."
+   },
+   {
+    "section": "Overview",
+    "title": "Research questions or hypotheses",
+    "asks": "Each research question or hypothesis, as specifically as possible.",
+    "answer": [
+     "hypotheses"
+    ]
+   },
+   {
+    "section": "Overview",
+    "title": "Foreknowledge of data or evidence",
+    "asks": "Which of 8 levels describes the authors' knowledge of the data.",
+    "answer": [
+     "existing_data"
+    ],
+    "choose": true
+   },
+   {
+    "section": "Overview",
+    "title": "Explanation of foreknowledge and managing unintended influences (optional)",
+    "asks": "Detail on the level chosen above.",
+    "answer": [],
+    "hint": "Optional. Add detail on the level you chose, if any data exist."
+   },
+   {
+    "section": "Research Design",
+    "title": "Study type",
+    "asks": "Randomized experiment, non-randomized study, descriptive study and others.",
+    "answer": [
+     "design"
+    ],
+    "choose": true
+   },
+   {
+    "section": "Research Design",
+    "title": "Intention for causal interpretation (optional)",
+    "asks": "No causal relationship inferred, indirect inference or direct inference.",
+    "answer": [
+     "causal_aim"
+    ],
+    "choose": true
+   },
+   {
+    "section": "Research Design",
+    "title": "Blinding of experimental treatments",
+    "asks": "Who is not aware of the assigned treatments.",
+    "answer": [
+     "blinding"
+    ],
+    "choose": true
+   },
+   {
+    "section": "Research Design",
+    "title": "Additional blinding during research or analysis (optional)",
+    "asks": "Other procedures that remove unintended influences.",
+    "answer": [],
+    "hint": "Optional."
+   },
+   {
+    "section": "Research Design",
+    "title": "Study design",
+    "asks": "The design in enough detail to see how conditions are given and outcomes measured.",
+    "answer": [
+     "design",
+     "conditions"
+    ]
+   },
+   {
+    "section": "Research Design",
+    "title": "Randomization (optional)",
+    "asks": "How and at what level respondents are randomized.",
+    "answer": [
+     "randomisation"
+    ]
+   },
+   {
+    "section": "Sampling",
+    "title": "Data collection procedures",
+    "asks": "The sampling strategy and how data are collected.",
+    "answer": [
+     "data_collection"
+    ]
+   },
+   {
+    "section": "Sampling",
+    "title": "Sample size",
+    "asks": "The sample size for each unit of analysis.",
+    "answer": [
+     "sample_size"
+    ]
+   },
+   {
+    "section": "Sampling",
+    "title": "Sample size rationale (optional)",
+    "asks": "The basis for the sample size, such as a power analysis.",
+    "answer": [
+     "sample_size_rationale"
+    ]
+   },
+   {
+    "section": "Sampling",
+    "title": "Starting and stopping rules",
+    "asks": "When data collection starts and when it ends.",
+    "answer": [
+     "stopping_rule"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Manipulated variables",
+    "asks": "Every manipulated variable and its levels; none if there is no randomization.",
+    "answer": [
+     "conditions"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Measured variables",
+    "asks": "Every measured variable: outcomes, predictors, covariates.",
+    "answer": [
+     "measured_variables",
+     "primary_outcomes",
+     "secondary_outcomes"
+    ]
+   },
+   {
+    "section": "Variables",
+    "title": "Indices",
+    "asks": "How measured variables are combined into indices.",
+    "answer": [
+     "indices",
+     "transformations"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Statistical models",
+    "asks": "The model for each research question or hypothesis.",
+    "answer": [
+     "models"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Transformations",
+    "asks": "Coding of categorical variables, and any transforming, centering or recoding.",
+    "answer": [
+     "transformations"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Inference criteria",
+    "asks": "The criteria for inferences, such as p values and cut-offs.",
+    "answer": [
+     "inference",
+     "multiplicity"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Data inclusion and exclusion",
+    "asks": "Which data or respondents are included or excluded, and how outliers are handled.",
+    "answer": [
+     "exclusion"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Missing data",
+    "asks": "How missing data are handled.",
+    "answer": [
+     "missing"
+    ]
+   },
+   {
+    "section": "Analysis Plan",
+    "title": "Other planned analysis (optional)",
+    "asks": "Secondary or exploratory analyses.",
+    "answer": [
+     "exploratory_analyses",
+     "contingency"
+    ]
+   },
+   {
+    "section": "Other",
+    "title": "Context and additional information",
+    "asks": "Anything else a reader needs.",
+    "answer": [
+     "context",
+     "instrument_file"
+    ]
+   }
+  ]
+ },
+ "aspredicted": {
+  "name": "AsPredicted",
+  "url": "https://aspredicted.org",
+  "checked": "2026-12-02",
+  "version": "AsPredicted Questions version 2.00",
+  "questions": [
+   {
+    "section": "",
+    "title": "Title",
+    "asks": "A title for the pre-registration.",
+    "answer": [
+     "title"
+    ]
+   },
+   {
+    "section": "",
+    "title": "1) Data collection",
+    "asks": "Have any data been collected for this study already?",
+    "answer": [
+     "existing_data"
+    ]
+   },
+   {
+    "section": "",
+    "title": "2) Hypothesis",
+    "asks": "What's the main question being asked or hypothesis being tested in this study?",
+    "answer": [
+     "hypotheses"
+    ]
+   },
+   {
+    "section": "",
+    "title": "3) Dependent variable",
+    "asks": "Describe the key dependent variable(s) specifying how they will be measured.",
+    "answer": [
+     "primary_outcomes",
+     "indices"
+    ]
+   },
+   {
+    "section": "",
+    "title": "4) Conditions",
+    "asks": "How many and which conditions will participants be assigned to?",
+    "answer": [
+     "conditions"
+    ]
+   },
+   {
+    "section": "",
+    "title": "5) Analyses",
+    "asks": "Specify exactly which analyses you will conduct to examine the main question/hypothesis.",
+    "answer": [
+     "models",
+     "inference"
+    ]
+   },
+   {
+    "section": "",
+    "title": "6) Outliers and Exclusions",
+    "asks": "Describe exactly how outliers will be defined and handled, and your precise rule(s) for excluding observations.",
+    "answer": [
+     "exclusion"
+    ]
+   },
+   {
+    "section": "",
+    "title": "7) Sample Size",
+    "asks": "How many observations will be collected or what will determine sample size?",
+    "answer": [
+     "sample_size",
+     "stopping_rule"
+    ]
+   },
+   {
+    "section": "",
+    "title": "8) Other",
+    "asks": "Anything else you would like to pre-register? (e.g., secondary analyses, variables collected for exploratory purposes, unusual analyses planned?)",
+    "answer": [
+     "secondary_outcomes",
+     "exploratory_analyses",
+     "context",
+     "instrument_file"
+    ]
+   }
+  ]
+ }
+}

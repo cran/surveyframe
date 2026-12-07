@@ -1,6 +1,6 @@
 # validation_result.R
 # The sframe_validation class and its methods. Both validate_sframe() and
-# validate_model() return one of these, so a validator returns a diagnostic
+# sframe_validate_model() return one of these, so a validator returns a diagnostic
 # result rather than the object it was handed.
 
 # A small accumulator so every problem is recorded against the check that
@@ -10,6 +10,8 @@ sframe_new_problem_log <- function() {
   log <- new.env(parent = emptyenv())
   log$check    <- character(0)
   log$problems <- character(0)
+  # Notes are said, not counted: they never fail a check.
+  log$notes <- character(0)
   log
 }
 
@@ -39,6 +41,7 @@ sframe_new_validation <- function(log, roster, subject, title = NULL,
   structure(
     list(
       valid      = length(log$problems) == 0,
+      notes      = log$notes %||% character(0),
       problems   = log$problems,
       n_problems = length(log$problems),
       subject    = subject,
@@ -57,13 +60,13 @@ sframe_new_validation <- function(log, roster, subject, title = NULL,
 #' Report on a validation result
 #'
 #' `sframe_validation` is the diagnostic object returned by
-#' [validate_sframe()] and [validate_model()]. It records whether the object
-#' passed, every problem found, and every check that ran, including the checks
+#' [validate_sframe()] and [sframe_validate_model()]. It records whether the object
+#' passed, every problem found and every check that ran, including the checks
 #' that found nothing.
 #'
-#' Use [sf_is_valid()] for the pass or fail flag, [sf_problems()] for the
+#' Use [sframe_is_valid()] for the pass or fail flag, [sframe_problems()] for the
 #' messages, `as.data.frame()` for a problem-per-row table, `summary()` for
-#' the full check roster, and [as_sframe()] to recover the validated
+#' the full check roster and [as_sframe()] to recover the validated
 #' instrument.
 #'
 #'
@@ -71,24 +74,26 @@ sframe_new_validation <- function(log, roster, subject, title = NULL,
 #'   character string. `summary()` returns the check table as a data frame.
 #'   `as.data.frame()` returns one row per problem.
 #' @name sframe_validation
-#' @seealso [validate_sframe()], [validate_model()], [sf_problems()],
-#'   [sf_is_valid()], [as_sframe()]
+#' @seealso [validate_sframe()], [sframe_validate_model()], [sframe_problems()],
+#'   [sframe_is_valid()], [as_sframe()]
 #'
 #' @examples
-#' cs    <- sf_choices("ag5", 1:5,
-#'            c("Strongly disagree", "Disagree", "Neutral",
-#'              "Agree", "Strongly agree"))
-#' item  <- sf_item("sat_1", "The service met my expectations.",
-#'                  type = "likert", choice_set = "ag5", scale_id = "sat")
-#' scale <- sf_scale("sat", "Satisfaction", items = "sat_1")
-#' instr <- sf_instrument("Demo Survey", components = list(cs, item, scale))
+#' cs <- sframe_choice_set("ag5", 1:5,
+#'                         c("Strongly disagree", "Disagree", "Neutral",
+#'                           "Agree", "Strongly agree"))
+#' item <- sframe_item("sat_1", "The service met my expectations.",
+#'                     type = "likert", choice_set = "ag5", scale_id = "sat")
+#' scale <- sframe_scale("sat", "Satisfaction", items = "sat_1")
+#' instr <- sframe_instrument("Demo Survey", components = list(cs, item, scale))
 #'
 #' v <- validate_sframe(instr, strict = FALSE)
 #' v
-#' sf_is_valid(v)
-#' sf_problems(v)
+#' sframe_is_valid(v)
+#' sframe_problems(v)
 #' as.data.frame(v)
-#' summary(v)
+#' # One row per check, the first few shown here
+#' head(summary(v))
+#' @family Design functions
 NULL
 
 #' @noRd
@@ -105,7 +110,7 @@ print.sframe_validation <- function(x, ...) {
               if (isTRUE(x$valid)) {
                 "valid"
               } else {
-                sprintf("%d problem(s) found", x$n_problems)
+                paste(sframe_count_noun(x$n_problems, "problem"), "found")
               }))
   n_checks <- nrow(x$checks)
   n_failed <- sum(x$checks$status == "problem")
@@ -119,6 +124,10 @@ print.sframe_validation <- function(x, ...) {
     }
     cat("\nUse summary() for the full check roster.\n")
   }
+  if (length(x$notes)) {
+    cat("\nNotes:\n")
+    for (i in seq_along(x$notes)) cat(sprintf("  %d. %s\n", i, x$notes[i]))
+  }
   invisible(x)
 }
 
@@ -126,11 +135,11 @@ print.sframe_validation <- function(x, ...) {
 #' @exportS3Method format sframe_validation
 format.sframe_validation <- function(x, ...) {
   sprintf(
-    "<sframe validation: %s | %s | %d problem(s) across %d check(s)>",
+    "<sframe validation: %s | %s | %s across %s>",
     x$title %||% "(untitled)",
     if (isTRUE(x$valid)) "valid" else "invalid",
-    x$n_problems,
-    nrow(x$checks)
+    sframe_count_noun(x$n_problems, "problem"),
+    sframe_count_noun(nrow(x$checks), "check")
   )
 }
 
@@ -142,6 +151,9 @@ summary.sframe_validation <- function(object, ...) {
 
 #' Coerce validation problems to a data frame
 #'
+#' Lists every problem a validation found, 1 row each, with the check that
+#' raised it.
+#'
 #' @param x An [sframe_validation] object.
 #' @param row.names Passed to [base::as.data.frame()].
 #' @param optional Passed to [base::as.data.frame()].
@@ -149,8 +161,9 @@ summary.sframe_validation <- function(object, ...) {
 #'
 #' @return A data frame with one row per validation problem and columns
 #'   `check` and `problem`.
-#' @seealso [sframe_validation], [sf_problems()]
+#' @seealso [sframe_validation], [sframe_problems()]
 #' @exportS3Method as.data.frame sframe_validation
+#' @family Inspect functions
 as.data.frame.sframe_validation <- function(x, row.names = NULL,
                                             optional = FALSE, ...) {
   data.frame(

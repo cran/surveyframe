@@ -11,9 +11,13 @@
 //    collector store an answer literally; see appendResponseRow_() below for why
 //    it matters and what happens without it.
 // 5. Click Deploy > New deployment > Web app
-// 6. Set "Who has access" to "Anyone"
-// 7. Copy the Web App URL and paste it into the SurveyBuilder
-//    under Survey > Google Sheets Setup
+// 6. Set "Who has access" to "Anyone", click Deploy and authorise access.
+//    Google warns that the app is not verified, since you wrote it: choose
+//    Advanced, then Go to the project, then Allow.
+// 7. Copy the Web App URL and paste it into SurveyStudio's Collect screen
+//    (Web app address that receives the responses), the SurveyBuilder's
+//    Google Sheets settings (Apps Script Web App URL), or in R into
+//    study$render$google_sheets_endpoint
 
 const SHEET_NAME = "Responses";
 const UNMAPPED_SHEET_NAME = "Unmapped submissions";

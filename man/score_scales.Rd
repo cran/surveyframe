@@ -27,19 +27,49 @@ reverse coding, optional weighted composite score computation, and minimum
 valid item thresholds. Returns a data frame with one scored column per
 scale.
 }
+\section{Sum scores with unanswered items}{
+
+With \code{method = "sum"} and a \code{min_valid} below the number of items, a
+respondent who answered at least \code{min_valid} items gets a prorated sum:
+the mean of the answered items times the number of items (with weights,
+the weighted mean times the sum of the weights). 5 and 5 on 2 of 4 items
+on a 1 to 5 scale scores 20. Before 0.4.3 an unanswered item counted as 0,
+so the same respondent scored 10.
+}
+
+\section{Codes that are not scores}{
+
+An item's scores are the longest run of its choice set's numeric codes at
+1 even step: 1 to 5, or 0 to 100 in steps of 25. A code outside that run,
+such as 99 for "do not know" after 1 to 5, is read as missing, with a
+message naming it and how many answers held it, and a reversed item is
+reversed on the run's ends (1 + 5 - x). A set with 2 equally long runs,
+such as 1, 2, 4, 5, has no clear run, and its scale is refused with an
+error. \code{\link[=validate_sframe]{validate_sframe()}} notes such a choice set. Before 0.4.3 every numeric code was a score, so the reversal
+point moved to 1 + 99 and a 99 entered the mean.
+
+A code declared in a scale's choices is scored as a value. Leave
+non-substantive answers out of the scale's choices, or treat them as
+missing before scoring. \code{\link[=sframe_quality_results]{sframe_quality_results()}} and the Check screen
+name each scale whose choices carry one, by its label, compared without
+regard to case: "Don't know", "Do not know", "Prefer not to say",
+"Prefer not to answer", "Rather not say", "Not applicable", "N/A",
+"Refused", "No opinion", "Can't say" and "Cannot say".
+}
+
 \examples{
-cs    <- sf_choices("ag5", 1:5,
-           c("Strongly disagree", "Disagree", "Neutral",
-             "Agree", "Strongly agree"))
-i1    <- sf_item("sat_1", "Item 1", type = "likert",
-                 choice_set = "ag5", scale_id = "sat")
-i2    <- sf_item("sat_2", "Item 2", type = "likert",
-                 choice_set = "ag5", scale_id = "sat")
-i3    <- sf_item("sat_3", "Item 3 (reverse)", type = "likert",
-                 choice_set = "ag5", scale_id = "sat", reverse = TRUE)
-scale <- sf_scale("sat", "Satisfaction",
-                  items = c("sat_1", "sat_2", "sat_3"), min_valid = 2L)
-instr <- sf_instrument("Demo", components = list(cs, i1, i2, i3, scale))
+cs <- sframe_choice_set("ag5", 1:5,
+                        c("Strongly disagree", "Disagree", "Neutral",
+                          "Agree", "Strongly agree"))
+i1 <- sframe_item("sat_1", "Item 1", type = "likert",
+                  choice_set = "ag5", scale_id = "sat")
+i2 <- sframe_item("sat_2", "Item 2", type = "likert",
+                  choice_set = "ag5", scale_id = "sat")
+i3 <- sframe_item("sat_3", "Item 3 (reverse)", type = "likert",
+                  choice_set = "ag5", scale_id = "sat", reverse = TRUE)
+scale <- sframe_scale("sat", "Satisfaction",
+                      items = c("sat_1", "sat_2", "sat_3"), min_valid = 2L)
+instr <- sframe_instrument("Demo", components = list(cs, i1, i2, i3, scale))
 
 responses <- data.frame(
   sat_1 = c(4, 5, 3),
@@ -52,5 +82,17 @@ scored <- score_scales(responses, instr)
 scored$sat
 }
 \seealso{
-\code{\link[=sf_scale]{sf_scale()}}, \code{\link[=reliability_report]{reliability_report()}}
+\code{\link[=sframe_scale]{sframe_scale()}}, \code{\link[=sframe_reliability_results]{sframe_reliability_results()}}
+
+Other Analyse functions:
+\code{\link[=run_analysis_plan]{run_analysis_plan()}},
+\code{\link[=sframe_assumption_results]{sframe_assumption_results()}},
+\code{\link[=sframe_descriptives_results]{sframe_descriptives_results()}},
+\code{\link[=sframe_efa_readiness_results]{sframe_efa_readiness_results()}},
+\code{\link[=sframe_efa_solution]{sframe_efa_solution()}},
+\code{\link[=sframe_item_results]{sframe_item_results()}},
+\code{\link[=sframe_posthoc_results]{sframe_posthoc_results()}},
+\code{\link[=sframe_reliability_results]{sframe_reliability_results()}},
+\code{\link[=sframe_validity_results]{sframe_validity_results()}}
 }
+\concept{Analyse functions}

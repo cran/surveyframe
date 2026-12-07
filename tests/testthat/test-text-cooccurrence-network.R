@@ -1,14 +1,10 @@
 # tests/testthat/test-text-cooccurrence-network.R
-# Co-occurrence network (todo_text_analysis.md, method id `co_occurrence_network`):
+# Co-occurrence network (method id `co_occurrence_network`):
 # .sframe_cooccurrence_edges() edge-list correctness, the minimum-content
 # guard (5 distinct terms, 1 edge), Louvain/layout seed determinism, the
 # modularity score, .sframe_cluster_palette()'s 8-cluster boundary, and
-# sframe_plot_cooccurrence_network(). Written by the lead reviewing this
-# id closely (the most expensive/highest-risk item in the release, per
-# todo_text_analysis.md's delegation section) since the building agent stalled
-# before writing its own test file; every claim here was verified against
-# the actual runner output first (see the manual determinism check in the
-# integration session), not written on trust.
+# sframe_plot_cooccurrence_network(). Every claim here was verified against
+# the actual runner output first, not written on trust.
 
 phrases <- c(
   "The staff were very friendly and helpful",
@@ -187,8 +183,8 @@ test_that("the cluster palette adds an explicit 'Other' bucket, not a 9th hue, p
   expect_equal(length(pal9), 9L)
   expect_true("Other" %in% names(pal9))
   # The first 8 colours must be identical to the 8-cluster palette, not a
-  # re-interpolated ramp across 9 slots (that would be the hue-cycling the
-  # brief explicitly rules out).
+  # re-interpolated ramp across 9 slots (that would be hue-cycling, which a
+  # categorical palette avoids).
   expect_equal(unname(pal9[1:8]), unname(pal8))
 })
 
@@ -230,9 +226,9 @@ test_that("sframe_plot_cooccurrence_network does not error on a synthetic >8-clu
 
 test_that("co_occurrence_network runs end to end through run_analysis_plan", {
   skip_if_not_installed("igraph")
-  instr <- sf_instrument(
+  instr <- sframe_instrument(
     title = "Network fixture", version = "1.0.0",
-    components = list(sf_item("comments", "Any comments?", type = "textarea"))
+    components = list(sframe_item("comments", "Any comments?", type = "textarea"))
   )
   instr$analysis_plan <- list(list(
     id = "rq1", research_question = "What themes cluster together?",

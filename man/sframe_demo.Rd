@@ -4,38 +4,70 @@
 \alias{sframe_demo}
 \title{Load one bundled demo}
 \usage{
-sframe_demo(name, branded = FALSE)
+sframe_demo(name, branded = FALSE, preview = interactive())
 }
 \arguments{
-\item{name}{Character. A demo name, as listed by \code{\link[=sframe_demos]{sframe_demos()}}.}
+\item{name}{Character. A demo name, as listed by \code{\link[=sframe_list_demos]{sframe_list_demos()}}.}
 
 \item{branded}{Logical. When \code{TRUE}, the instrument comes back with the
-standard welcome page, logo, theme colour and thank you page spliced into
+standard welcome page, logo, theme colour and thank-you page spliced into
 its \code{render} block. The bundled file on disk is left unchanged, so the
-same branding can be shown on whichever demo matches your own survey. See
-\code{\link[=sframe_demo_branding]{sframe_demo_branding()}}.}
+same branding can be shown on whichever demo matches your own survey.}
+
+\item{preview}{Logical. When \code{TRUE}, in an interactive session, the survey
+opens as a respondent sees it, in the viewer of RStudio, Positron or VS
+Code, else the browser, through \code{\link[=sframe_show]{sframe_show()}}. It is a preview, so
+answers go nowhere. Nothing opens in a script, a knitr or Quarto render,
+or with \code{options(surveyframe.demo_preview = FALSE)}.}
 }
 \value{
-A list with \code{instrument}, \code{responses}, and the paths behind them:
+A list of class \code{sframe_demo} with \code{instrument}, \code{responses} and
+the paths behind them. Printed, it shows a short card: what the demo
+teaches, its size, its files and the commands to try next. The parts are
+\code{instrument}, \code{responses},
 \code{instrument_path}, \code{responses_path}, \code{codebook_path} and \code{results_path}.
 The codebook carries variable and value labels, so the data means
 something outside R. The results table is what surveyframe reports for
 this demo, which is the reference to compare against when you run the
-same data through another package.
+same data through another package. The 3 reference datasets omit
+codebook or results table, so those 2 paths are \code{NA}.
 }
 \description{
-One of the 22-item teaching library: 17 analysis examples, three
-presentation examples, and two provenance examples. For the demo that
-instead exercises every input type
-SurveyBuilder and SurveyStudio support in a single instrument, see
-\code{\link[=sframe_input_types_demo_data]{sframe_input_types_demo_data()}}.
+One of the 25 demos in the teaching library: 19 analysis examples, 3
+presentation examples and 3 provenance examples. Or 1 of the 3 reference
+datasets: \code{"tourism_services"}, a realistic multi-scale instrument,
+\code{"input_types"}, which uses every input type SurveyBuilder and
+SurveyStudio support in a single instrument, and \code{"collected_elsewhere"},
+which reads 2,800 published responses from \code{psych::bfi}.
 }
+\section{How the demos may be used}{
+
+The responses of the 25 teaching demos and of \code{"tourism_services"} and
+\code{"input_types"} are simulated. Each respondent id starts with \verb{DEMO-}, and
+a \code{data_status} column says
+"Demonstration data, not collected from participants". Every output made
+from data that carries it says so too: each APA sentence from
+\code{\link[=run_analysis_plan]{run_analysis_plan()}} ends with "(demonstration data)", and a report's
+title, its opening line and each table and figure title carry the same,
+also after the data is copied into another project. The demos are made
+for learning, teaching and testing a method or an instrument, and for
+comparing surveyframe with another package on the same data. Their
+results describe simulated respondents, so they are not findings about
+anyone. The stamp keeps that clear to every reader of a copied output.
+\code{"collected_elsewhere"} holds 2,800 published responses from
+\code{psych::bfi}, so its ids, its data and its outputs carry no such stamp.
+}
+
 \examples{
 demo <- sframe_demo("two_group")
-demo$instrument
+demo
 head(demo$responses)
 }
 \seealso{
-\code{\link[=sframe_demos]{sframe_demos()}}, \code{\link[=sframe_export_labelled]{sframe_export_labelled()}},
-\code{\link[=sframe_input_types_demo_data]{sframe_input_types_demo_data()}}
+\code{\link[=sframe_list_demos]{sframe_list_demos()}}, \code{\link[=export_responses]{export_responses()}}
+
+Other Demo functions:
+\code{\link[=sframe_demo_qmd]{sframe_demo_qmd()}},
+\code{\link[=sframe_list_demos]{sframe_list_demos()}}
 }
+\concept{Demo functions}

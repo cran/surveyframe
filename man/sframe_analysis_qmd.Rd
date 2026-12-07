@@ -21,29 +21,47 @@ the notebook runs.}
 \item{dir}{Directory to write into. Defaults to the working directory.}
 
 \item{basename}{Character or \code{NULL}. File base name shared by the \code{.qmd},
-\code{.sframe}, and \verb{_responses.csv} files. Defaults to a slug of the
+\code{.sframe} and \verb{_responses.csv} files. Defaults to a slug of the
 instrument's title.}
 
-\item{overwrite}{Logical. Overwrite existing files of the same name.}
+\item{overwrite}{Logical. Whether to overwrite existing files of the same
+name. Defaults to \code{FALSE}.}
 }
 \value{
-A list with \code{qmd}, \code{sframe}, and \code{csv} paths, invisibly.
+A list with \code{qmd}, \code{sframe}, \code{csv} and \code{references} paths, invisibly.
 }
 \description{
 Unlike \code{\link[=sframe_demo_qmd]{sframe_demo_qmd()}}, which only works for one of the bundled demo
-instruments (it looks \code{name} up in \code{\link[=sframe_demos]{sframe_demos()}}), this writes a
+instruments (it looks \code{name} up in \code{\link[=sframe_list_demos]{sframe_list_demos()}}), this writes a
 runnable Quarto notebook for any instrument, using its own responses. It
 exposes the complete ordered plan, screening, run status, detailed results,
 plots and reports. The notebook reads the instrument and its responses back from 2 companion
-files written alongside it, so all 3 files must stay together.
+files written alongside it, and lists its references from a third, so all
+4 files must stay together. Word is its first format, so Render in RStudio
+gives a Word document, and it prints the study's problem and objectives
+and ends with References citing surveyframe and R.
 }
 \examples{
-item  <- sf_item("q1", "How satisfied are you?", type = "text")
-instr <- sf_instrument("Demo", components = list(item))
+item  <- sframe_item("q1", "How satisfied are you?", type = "text")
+instr <- sframe_instrument("Demo", components = list(item))
 resp  <- data.frame(q1 = c("Great", "Fine"))
-out <- sframe_analysis_qmd(instr, resp, dir = tempdir())
-basename(out$qmd)
+out <- sframe_analysis_qmd(instr, resp, dir = tempfile("analysis-qmd-"))
+sframe_show(out$qmd)
 }
 \seealso{
 \code{\link[=sframe_demo_qmd]{sframe_demo_qmd()}}, \code{\link[=write_sframe]{write_sframe()}}, \code{\link[=read_responses]{read_responses()}}
+
+Other Report functions:
+\code{\link[=render_report]{render_report()}},
+\code{\link[=render_results]{render_results()}},
+\code{\link[=sframe_codebook]{sframe_codebook()}},
+\code{\link[=sframe_format_result]{sframe_format_result()}},
+\code{\link[=sframe_registration_answers]{sframe_registration_answers()}},
+\code{\link[=sframe_report_data]{sframe_report_data()}},
+\code{\link[=sframe_report_section]{sframe_report_section()}},
+\code{\link[=sframe_report_source]{sframe_report_source()}},
+\code{\link{sframe_reports}},
+\code{\link[=sframe_save_figures]{sframe_save_figures()}},
+\code{\link[=sframe_show]{sframe_show()}}
 }
+\concept{Report functions}

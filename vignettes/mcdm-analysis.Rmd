@@ -6,12 +6,16 @@ output:
     toc: true
     toc_depth: 2
 vignette: >
-  %\VignetteIndexEntry{Multi-criteria decision analysis}
+  %\VignetteIndexEntry{12 Multi-criteria decision analysis}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
+# On surveyframe.org (pkgdown sets IN_PKGDOWN) the code shows but its printed
+# results and plots do not: the site shows no numbers from demonstration data
+# Installed copies show everything.
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) knitr::opts_chunk$set(results = "hide", fig.show = "hide")
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(surveyframe)
 library(knitr)
@@ -74,13 +78,13 @@ c(respondents = nrow(responses), criteria = 4, suppliers = 5)
 
 ## Where the numbers come from
 
-An MCDM result needs two things: a performance matrix saying how each
+An MCDM result needs 2 things: a performance matrix saying how each
 alternative scores on each criterion, and a weight vector saying how much
 each criterion matters. They can come from different places, and being
 explicit about which is the difference between a defensible result and a
 plausible-looking one.
 
-This instrument declares three sources at once, so the example exercises all
+This instrument declares 3 sources at once, so the example exercises all
 of them.
 
 ```{r sources, echo = FALSE}
@@ -89,7 +93,7 @@ kable(
     Source = c("Pairwise comparison", "Constant sum", "Rated matrix",
                "Researcher supplied"),
     Item = c("crit_pairs", "crit_points",
-             "rate_service and 3 more", "declared in the plan block"),
+             "rate_service and 3 more", "declared in the plan"),
     Provides = c("Criterion weights", "Criterion weights",
                  "Performance matrix", "Performance matrix"),
     How = c("Respondents judge each pair on the Saaty 1 to 9 scale",
@@ -108,7 +112,7 @@ numbers came from, which saves a reader from assuming.
 
 ## Criterion weights from pairwise judgements
 
-The first block asks what weight each criterion carries. Respondents compared
+The first research question asks what weight each criterion carries. Respondents compared
 every pair of criteria, and AHP turns those judgements into weights.
 
 ```{r ahp}
@@ -121,15 +125,16 @@ kable(ahp$table, row.names = FALSE,
 
 Pairwise judgements can contradict each other. If service beats price, and
 price beats delivery, then service ought to beat delivery by roughly the
-product of the two. The consistency ratio measures how far the judgements
+product of the 2. The consistency ratio measures how far the judgements
 depart from that.
 
 ```{r consistency}
 round(ahp$cr, 4)
 ```
 
-Saaty's convention treats a consistency ratio below 0.10 as acceptable. This
-one is well inside it. A ratio above 0.10 should be reported alongside the
+Saaty's convention treats a consistency ratio below 0.10 as acceptable, and
+surveyframe flags a ratio of 0.10 or more. This one is well inside it. A
+flagged ratio should be reported alongside the
 result, since it still yields a usable weight set. `options$cr_filter = TRUE`
 will drop individual respondents above the threshold before aggregation if a
 study has pre-declared that rule.
@@ -140,7 +145,7 @@ ahp$plot
 
 ## Ranking suppliers on audited figures
 
-The second block ranks the suppliers using a performance matrix the
+The second research question ranks the suppliers using a performance matrix the
 researcher supplies, combined with the weights the respondents produced. This
 is the common hybrid: measured facts about the alternatives, weighted by the
 people who will live with the decision.
@@ -155,7 +160,7 @@ kable(audited$table, row.names = FALSE,
 c(weights = audited$weights_source, matrix = audited$matrix_source)
 ```
 
-Note the `criteria_types` this block declares: service and location are
+Note the `criteria_types` this research question declares: service and location are
 `benefit` criteria where more is better, while price and delivery time are
 `cost` criteria where less is better. Getting that wrong silently inverts the
 ranking, which is why the instrument declares it and surveyframe reads it
@@ -163,7 +168,7 @@ from there.
 
 ## Ranking suppliers on collected ratings
 
-The third block answers a different question with the same method: which
+The third research question answers a different question with the same method: which
 supplier the staff rate best, where the first asked which one the audited
 figures favour. The
 performance matrix is built from respondents' ratings, and the weights come
@@ -178,7 +183,7 @@ kable(rated$table, row.names = FALSE,
                       "constant-sum question."))
 ```
 
-The two rankings disagree, and that is the useful part. Comparing them is
+The 2 rankings disagree, and that is the useful part. Comparing them is
 a finding in its own right, and it belongs in the write-up.
 
 ```{r compare, echo = FALSE}
@@ -196,13 +201,13 @@ kable(cmp, row.names = FALSE,
 
 ### A trap worth naming
 
-All 4 criteria in the rated block are declared `benefit`, including price.
+All 4 criteria in the rated research question are declared `benefit`, including price.
 That is correct here only because the question asked about **value for money**,
 where a higher rating is better. Had it asked respondents to rate price
 directly, a higher rating would mean more expensive and the criterion would be
 a `cost`.
 
-Nothing in the data distinguishes those two cases. The wording of the question
+Nothing in the data distinguishes those 2 cases. The wording of the question
 does, and the declaration has to match it. This is the single easiest way to
 produce a confident, precise, and completely inverted ranking.
 
@@ -213,7 +218,7 @@ reporting a winner, it is worth asking how much of that result survives a
 small change in the weights.
 
 ```{r sensitivity}
-sens <- sensitivity_analysis(
+sens <- sframe_sensitivity_analysis(
   x = matrix(c(4.1, 3.0, 210, 36,
                3.6, 4.5, 180, 48,
                4.8, 2.5, 260, 24,
@@ -243,7 +248,7 @@ kable(as.data.frame(sens), row.names = FALSE,
 plot(sens)
 ```
 
-This example is worth reading closely, because it is the awkward case. Four
+This example is worth reading closely, because it is the awkward case. 4
 of the 8 perturbations changed the ranking, so `stable` is `FALSE`. But
 `top_changed` is `FALSE` throughout: the order shuffles among the middle
 suppliers while Equator stays first under every nudge.
@@ -289,7 +294,7 @@ plausible numbers.
 
 ## Reporting the whole plan
 
-Because every block is declared in the instrument, the whole analysis is one
+Because every research question is declared in the questionnaire file, the whole analysis is one
 call and the report writes itself in the same order the plan was declared.
 
 ```{r summary, echo = FALSE}
@@ -314,19 +319,45 @@ The decision family ranks and weights. The choice of method stays with the
 researcher, and it matters: the 10 available methods encode
 different assumptions about how criteria trade off against one another.
 
-Two limits are worth stating plainly. surveyframe does not estimate choice
-models, so `sf_conjoint_design()` declares a conjoint design without
+2 limits are worth stating plainly. surveyframe does not estimate choice
+models, so `sframe_conjoint_design()` declares a conjoint design without
 analysing its responses. And PROMETHEE defaults to Brans and Vincke's type I
 step function, where some implementations default to the linear function,
 because the linear function needs thresholds that are commonly derived
 from the data range, which makes a result depend on a choice nobody declared.
 See `?sframe_decision_options` for the detail, including how far rankings
-move between the two.
+move between the 2.
+
+Each method has variants in the literature, and surveyframe uses 1 of each.
+TOPSIS normalises by the vector norm and ranks by closeness to the ideal
+point (Hwang & Yoon, 1981). VIKOR ranks by Q with v = 0.5 and checks the 2
+acceptance conditions of Opricovic and Tzeng (2004). MOORA uses the ratio
+system on vector normalisation, with the reference point method beside it
+(Brauers & Zavadskas, 2006). SMART uses a linear min-max value function
+(Edwards, 1977). WASPAS normalises a benefit criterion as x / max and a cost
+criterion as min / x (Zavadskas et al., 2012). AHP takes the principal
+eigenvector (T. L. Saaty, 1980) and a consistency ratio from the random
+index R. W. Saaty (1987, p. 171) gives, so a ratio can differ by a few per
+cent from software that uses its own simulated values. A ratio below 0.10
+passes. AHP compares at most 10 criteria, since R. W. Saaty (1987, p. 172)
+keeps the elements compared below 10, so that each priority stays above
+about 10 per cent. ANP takes the limit of the
+column-normalised supermatrix (Saaty, 1996) and refuses a reducible network,
+so a plain hierarchy goes to AHP. `?sframe_decision_options` gives the
+detail.
+
+ELECTRE I divides each criterion's largest gap in the discordance index by
+that criterion's observed range across the alternatives, a common
+generalisation of Roy (1968) for criteria on different scales. Roy divides
+by the extent of the scale, one common value. With the range rule, adding or
+removing an alternative can change the discordance between 2 others.
+`discordance_scale = "scale"` in the plan options applies Roy's rule, and
+the result names the rule it used.
 
 ## How each method was checked
 
 A ranking is only as trustworthy as the arithmetic under it, so the evidence
-behind each method is recorded here in full. Two kinds appear. An *oracle*
+behind each method is recorded here in full. 2 kinds appear. An *oracle*
 check computes the same method on the same matrix with RMCDA, an independent
 package, and compares the numbers. A *derived* check compares against values
 worked out by hand from the published formula, or against a worked example
@@ -338,14 +369,15 @@ printed in the source paper.
 | VIKOR | oracle: RMCDA S, R and Q. Derived: the 2 acceptance conditions |
 | MOORA | oracle: RMCDA ratio-system scores on RMCDA's own 7-alternative example. Derived: the reference-point variant and direction handling |
 | WASPAS | oracle: RMCDA scores at lambda 0.5 on RMCDA's own example. Derived: the sum and product parts separately |
-| ELECTRE | oracle: RMCDA's example, compared on the ordering of one concordance pair. Derived: 2 concordance and discordance entries, and a kernel under direct dominance |
+| ELECTRE | oracle: RMCDA's example, compared on the ordering of one concordance pair. Derived: 2 concordance and discordance entries, a kernel under direct dominance, and Roy's (1968) worked example: his concordance and discordance tables and both kernels under his rule |
 | ANP | derived: a stored priority-vector fixture, and the limit matrix's convergence |
 | DEMATEL | derived: 2-by-2 algebra by hand, and a 4-by-4 fixture |
 | SMART | derived: scores of 0.2, 0.6 and 0.7 worked out by hand, and invariance to units |
-| PROMETHEE | derived: flows worked out by hand for the usual and linear preference functions |
+| PROMETHEE | oracle: net flows from the PROMETHEE package for the level and both linear functions. Derived: flows worked out by hand, and each function's value at its thresholds |
 | TOPSIS | derived: dominance endpoints, cost-direction reversal, invariance to units |
 
-RMCDA sits in `Suggests`, so its 5 checks are skipped where it is absent. The 5
+RMCDA sits in `Suggests`, so its 5 checks are skipped where it is absent, and
+the PROMETHEE package's check is skipped the same way. The 4
 derived-only methods differ from RMCDA's in normalisation or in the variant
 implemented, so a numeric comparison there would compare 2 different methods. DEMATEL is the clearest case: RMCDA scales by a different norm, and
 the test says so where it derives the expected matrix instead.
@@ -355,3 +387,40 @@ registry behind `?sframe_decision_methods` records which publications were
 read directly, and names the 1 case, DEMATEL's originating 1972 report, where a
 later paper's statement of the same equations stood in for a source that
 stayed out of reach.
+
+## References
+
+Brans, J. P., & Vincke, Ph. (1985). A preference ranking organisation method (The PROMETHEE method for multiple criteria decision-making). *Management
+Science*, *31*(6), 647-656. https://doi.org/10.1287/mnsc.31.6.647
+
+Brauers, W. K. M., & Zavadskas, E. K. (2006). The MOORA method and its
+application to privatization in a transition economy. *Control and
+Cybernetics*, *35*(2), 445-469.
+
+Edwards, W. (1977). How to use multiattribute utility measurement for social
+decisionmaking. *IEEE Transactions on Systems, Man, and Cybernetics*, *7*(5),
+326-340. https://doi.org/10.1109/TSMC.1977.4309720
+
+Hwang, C.-L., & Yoon, K. (1981). *Multiple attribute decision making: Methods
+and applications*. Springer.
+
+Opricovic, S., & Tzeng, G.-H. (2004). Compromise solution by MCDM methods: A
+comparative analysis of VIKOR and TOPSIS. *European Journal of Operational
+Research*, *156*(2), 445-455. https://doi.org/10.1016/S0377-2217(03)00020-1
+
+Roy, B. (1968). Classement et choix en presence de points de vue multiples (la
+methode ELECTRE). *Revue Francaise d'Informatique et de Recherche
+Operationnelle*, *2*(1), 57-75. https://www.numdam.org/item/RO_1968__2_1_57_0/
+
+Saaty, R. W. (1987). The analytic hierarchy process: What it is and how it is
+used. *Mathematical Modelling*, *9*(3-5), 161-176.
+https://doi.org/10.1016/0270-0255(87)90473-8
+
+Saaty, T. L. (1980). *The analytic hierarchy process*. McGraw-Hill.
+
+Saaty, T. L. (1996). *Decision making with dependence and feedback: The
+analytic network process*. RWS Publications.
+
+Zavadskas, E. K., Turskis, Z., Antucheviciene, J., & Zakarevicius, A. (2012).
+Optimization of weighted aggregated sum product assessment. *Elektronika ir
+Elektrotechnika*, *122*(6), 3-6. https://doi.org/10.5755/j01.eee.122.6.1810

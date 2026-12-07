@@ -1,51 +1,56 @@
-"respondent_id","started_at","submitted_at","session__Opening keynote","session__Workshop A","session__Workshop B","session__Closing panel","format"
-"R001","2026-06-01T09:03:00Z","2026-06-01T09:07:00Z",4,4,2,4,"in_person"
-"R002","2026-06-01T09:03:37Z","2026-06-01T09:07:37Z",4,3,4,5,"in_person"
-"R003","2026-06-01T09:04:14Z","2026-06-01T09:08:14Z",3,3,3,4,"in_person"
-"R004","2026-06-01T09:04:51Z","2026-06-01T09:08:51Z",5,3,4,4,"online"
-"R005","2026-06-01T09:05:28Z","2026-06-01T09:09:28Z",5,4,1,1,"online"
-"R006","2026-06-01T09:06:05Z","2026-06-01T09:10:05Z",4,2,1,3,"in_person"
-"R007","2026-06-01T09:06:42Z","2026-06-01T09:10:42Z",3,4,2,3,"in_person"
-"R008","2026-06-01T09:07:19Z","2026-06-01T09:11:19Z",3,3,3,4,"online"
-"R009","2026-06-01T09:07:56Z","2026-06-01T09:11:56Z",5,2,3,4,"in_person"
-"R010","2026-06-01T09:08:33Z","2026-06-01T09:12:33Z",5,3,2,5,"online"
-"R011","2026-06-01T09:09:10Z","2026-06-01T09:13:10Z",5,3,3,3,"in_person"
-"R012","2026-06-01T09:09:47Z","2026-06-01T09:13:47Z",4,2,3,4,"in_person"
-"R013","2026-06-01T09:10:24Z","2026-06-01T09:14:24Z",2,2,2,4,"in_person"
-"R014","2026-06-01T09:11:01Z","2026-06-01T09:15:01Z",3,5,2,3,"in_person"
-"R015","2026-06-01T09:11:38Z","2026-06-01T09:15:38Z",4,2,2,5,"in_person"
-"R016","2026-06-01T09:12:15Z","2026-06-01T09:16:15Z",5,3,3,2,"online"
-"R017","2026-06-01T09:12:52Z","2026-06-01T09:16:52Z",4,4,4,3,"online"
-"R018","2026-06-01T09:13:29Z","2026-06-01T09:17:29Z",5,4,2,3,"online"
-"R019","2026-06-01T09:14:06Z","2026-06-01T09:18:06Z",3,5,2,4,"in_person"
-"R020","2026-06-01T09:14:43Z","2026-06-01T09:18:43Z",4,3,3,4,"online"
-"R021","2026-06-01T09:15:20Z","2026-06-01T09:19:20Z",5,3,3,4,"online"
-"R022","2026-06-01T09:15:57Z","2026-06-01T09:19:57Z",3,3,2,3,"in_person"
-"R023","2026-06-01T09:16:34Z","2026-06-01T09:20:34Z",5,3,3,3,"online"
-"R024","2026-06-01T09:17:11Z","2026-06-01T09:21:11Z",4,3,5,4,"online"
-"R025","2026-06-01T09:17:48Z","2026-06-01T09:21:48Z",4,4,1,2,"online"
-"R026","2026-06-01T09:18:25Z","2026-06-01T09:22:25Z",4,2,2,3,"in_person"
-"R027","2026-06-01T09:19:02Z","2026-06-01T09:23:02Z",2,4,2,4,"in_person"
-"R028","2026-06-01T09:19:39Z","2026-06-01T09:23:39Z",5,3,3,4,"online"
-"R029","2026-06-01T09:20:16Z","2026-06-01T09:24:16Z",5,4,3,4,"in_person"
-"R030","2026-06-01T09:20:53Z","2026-06-01T09:24:53Z",5,4,2,3,"in_person"
-"R031","2026-06-01T09:21:30Z","2026-06-01T09:25:30Z",2,3,2,5,"in_person"
-"R032","2026-06-01T09:22:07Z","2026-06-01T09:26:07Z",5,5,2,3,"in_person"
-"R033","2026-06-01T09:22:44Z","2026-06-01T09:26:44Z",4,4,2,5,"in_person"
-"R034","2026-06-01T09:23:21Z","2026-06-01T09:27:21Z",5,5,3,3,"online"
-"R035","2026-06-01T09:23:58Z","2026-06-01T09:27:58Z",5,3,2,4,"in_person"
-"R036","2026-06-01T09:24:35Z","2026-06-01T09:28:35Z",4,2,2,3,"in_person"
-"R037","2026-06-01T09:25:12Z","2026-06-01T09:29:12Z",5,2,1,2,"in_person"
-"R038","2026-06-01T09:25:49Z","2026-06-01T09:29:49Z",3,5,4,4,"in_person"
-"R039","2026-06-01T09:26:26Z","2026-06-01T09:30:26Z",4,2,3,4,"online"
-"R040","2026-06-01T09:27:03Z","2026-06-01T09:31:03Z",5,3,2,4,"in_person"
-"R041","2026-06-01T09:27:40Z","2026-06-01T09:31:40Z",5,3,4,4,"in_person"
-"R042","2026-06-01T09:28:17Z","2026-06-01T09:32:17Z",2,3,3,4,"online"
-"R043","2026-06-01T09:28:54Z","2026-06-01T09:32:54Z",5,4,2,4,"in_person"
-"R044","2026-06-01T09:29:31Z","2026-06-01T09:33:31Z",5,4,2,4,"in_person"
-"R045","2026-06-01T09:30:08Z","2026-06-01T09:34:08Z",4,3,4,2,"online"
-"R046","2026-06-01T09:30:45Z","2026-06-01T09:34:45Z",4,3,3,3,"in_person"
-"R047","2026-06-01T09:31:22Z","2026-06-01T09:35:22Z",5,3,1,5,"online"
-"R048","2026-06-01T09:31:59Z","2026-06-01T09:35:59Z",5,3,5,4,"in_person"
-"R049","2026-06-01T09:32:36Z","2026-06-01T09:36:36Z",4,3,2,3,"in_person"
-"R050","2026-06-01T09:33:13Z","2026-06-01T09:37:13Z",5,2,2,4,"online"
+"respondent_id","started_at","submitted_at","data_status","session__Lectures","session__Seminars","session__Assessment","session__Reading materials","format","attention"
+"DEMO-001","2026-06-01T09:03:00Z","2026-06-01T09:03:48Z","Demonstration data, not collected from participants",3,3,2,4,"in_person",3
+"DEMO-002","2026-06-01T15:46:12Z","2026-06-01T15:46:54Z","Demonstration data, not collected from participants",5,2,2,5,"in_person",3
+"DEMO-003","2026-06-01T22:29:24Z","2026-06-01T22:30:10Z","Demonstration data, not collected from participants",3,2,1,3,"in_person",3
+"DEMO-004","2026-06-02T05:12:36Z","2026-06-02T05:13:28Z","Demonstration data, not collected from participants",5,3,3,,"online",3
+"DEMO-005","2026-06-02T11:55:48Z","2026-06-02T11:56:32Z","Demonstration data, not collected from participants",4,5,5,3,"online",3
+"DEMO-006","2026-06-02T18:39:00Z","2026-06-02T18:39:44Z","Demonstration data, not collected from participants",3,3,4,3,"in_person",3
+"DEMO-007","2026-06-03T01:22:12Z","2026-06-03T01:22:54Z","Demonstration data, not collected from participants",3,3,1,,"in_person",3
+"DEMO-008","2026-06-03T08:05:24Z","2026-06-03T08:06:07Z","Demonstration data, not collected from participants",4,2,2,3,"online",3
+"DEMO-009","2026-06-03T14:48:36Z","2026-06-03T14:49:22Z","Demonstration data, not collected from participants",5,3,4,4,"in_person",3
+"DEMO-010","2026-06-03T21:31:48Z","2026-06-03T21:32:25Z","Demonstration data, not collected from participants",5,3,5,5,"online",3
+"DEMO-011","2026-06-04T04:15:00Z","2026-06-04T04:15:38Z","Demonstration data, not collected from participants",5,4,4,4,"in_person",3
+"DEMO-012","2026-06-04T10:58:12Z","2026-06-04T10:59:17Z","Demonstration data, not collected from participants",4,,2,3,"in_person",3
+"DEMO-013","2026-06-04T17:41:24Z","2026-06-04T17:41:52Z","Demonstration data, not collected from participants",2,1,1,1,"in_person",3
+"DEMO-014","2026-06-05T00:24:36Z","2026-06-05T00:25:21Z","Demonstration data, not collected from participants",2,4,1,3,"in_person",3
+"DEMO-015","2026-06-05T07:07:48Z","2026-06-05T07:08:21Z","Demonstration data, not collected from participants",3,2,3,4,"in_person",3
+"DEMO-016","2026-06-05T13:51:00Z","2026-06-05T13:51:30Z","Demonstration data, not collected from participants",5,4,3,3,"online",3
+"DEMO-017","2026-06-05T20:34:12Z","2026-06-05T20:35:06Z","Demonstration data, not collected from participants",5,4,1,3,"online",3
+"DEMO-018","2026-06-06T03:17:24Z","2026-06-06T03:18:08Z","Demonstration data, not collected from participants",4,4,3,4,"online",3
+"DEMO-019","2026-06-06T10:00:36Z","2026-06-06T10:01:26Z","Demonstration data, not collected from participants",2,3,1,3,"in_person",3
+"DEMO-020","2026-06-06T16:43:48Z","2026-06-06T16:44:40Z","Demonstration data, not collected from participants",4,3,3,4,"online",3
+"DEMO-021","2026-06-06T23:27:00Z","2026-06-06T23:27:27Z","Demonstration data, not collected from participants",5,3,3,4,"online",3
+"DEMO-022","2026-06-07T06:10:12Z","2026-06-07T06:10:57Z","Demonstration data, not collected from participants",3,3,2,3,"in_person",3
+"DEMO-023","2026-06-07T12:53:24Z","2026-06-07T12:54:09Z","Demonstration data, not collected from participants",5,5,5,5,"online",3
+"DEMO-024","2026-06-07T19:36:36Z","2026-06-07T19:37:16Z","Demonstration data, not collected from participants",5,3,1,3,"online",3
+"DEMO-025","2026-06-08T02:19:48Z","2026-06-08T02:20:19Z","Demonstration data, not collected from participants",3,4,3,3,"online",3
+"DEMO-026","2026-06-08T09:03:00Z","2026-06-08T09:03:44Z","Demonstration data, not collected from participants",4,3,4,3,"in_person",3
+"DEMO-027","2026-06-08T15:46:12Z","2026-06-08T15:46:52Z","Demonstration data, not collected from participants",2,2,1,2,"in_person",3
+"DEMO-028","2026-06-08T22:29:24Z","2026-06-08T22:30:19Z","Demonstration data, not collected from participants",5,4,4,5,"online",3
+"DEMO-029","2026-06-09T05:12:36Z","2026-06-09T05:13:23Z","Demonstration data, not collected from participants",4,4,2,4,"in_person",3
+"DEMO-030","2026-06-09T11:55:48Z","2026-06-09T11:56:29Z","Demonstration data, not collected from participants",4,4,3,4,"in_person",3
+"DEMO-031","2026-06-09T18:39:00Z","2026-06-09T18:39:45Z","Demonstration data, not collected from participants",1,1,1,3,"in_person",3
+"DEMO-032","2026-06-10T01:22:12Z","2026-06-10T01:23:12Z","Demonstration data, not collected from participants",4,5,,4,"in_person",3
+"DEMO-033","2026-06-10T08:05:24Z","2026-06-10T08:06:02Z","Demonstration data, not collected from participants",3,3,3,5,"in_person",3
+"DEMO-034","2026-06-10T14:48:36Z","2026-06-10T14:49:16Z","Demonstration data, not collected from participants",4,5,2,4,"online",3
+"DEMO-035","2026-06-10T21:31:48Z","2026-06-10T21:32:41Z","Demonstration data, not collected from participants",4,3,,4,"in_person",3
+"DEMO-036","2026-06-11T04:15:00Z","2026-06-11T04:15:52Z","Demonstration data, not collected from participants",4,3,3,2,"in_person",3
+"DEMO-037","2026-06-11T10:58:12Z","2026-06-11T10:58:43Z","Demonstration data, not collected from participants",4,4,5,3,"in_person",3
+"DEMO-038","2026-06-11T17:41:24Z","2026-06-11T17:42:14Z","Demonstration data, not collected from participants",4,3,1,3,"in_person",3
+"DEMO-039","2026-06-12T00:24:36Z","2026-06-12T00:25:29Z","Demonstration data, not collected from participants",4,,3,4,"online",3
+"DEMO-040","2026-06-12T07:07:48Z","2026-06-12T07:08:23Z","Demonstration data, not collected from participants",4,4,4,4,"in_person",3
+"DEMO-041","2026-06-12T13:51:00Z","2026-06-12T13:51:55Z","Demonstration data, not collected from participants",,3,3,4,"in_person",3
+"DEMO-042","2026-06-12T20:34:12Z","2026-06-12T20:34:44Z","Demonstration data, not collected from participants",2,1,1,1,"online",3
+"DEMO-043","2026-06-13T03:17:24Z","2026-06-13T03:17:58Z","Demonstration data, not collected from participants",4,4,3,4,"in_person",3
+"DEMO-044","2026-06-13T10:00:36Z","2026-06-13T10:00:57Z","Demonstration data, not collected from participants",5,4,,5,"in_person",3
+"DEMO-045","2026-06-13T16:43:48Z","2026-06-13T16:44:39Z","Demonstration data, not collected from participants",5,3,3,2,"online",3
+"DEMO-046","2026-06-13T23:27:00Z","2026-06-13T23:27:35Z","Demonstration data, not collected from participants",4,3,3,3,"in_person",3
+"DEMO-047","2026-06-14T06:10:12Z","2026-06-14T06:11:32Z","Demonstration data, not collected from participants",3,3,4,5,"online",3
+"DEMO-048","2026-06-14T12:53:24Z","2026-06-14T12:54:14Z","Demonstration data, not collected from participants",5,5,4,5,"in_person",3
+"DEMO-049","2026-06-14T19:36:36Z","2026-06-14T19:37:42Z","Demonstration data, not collected from participants",,3,3,3,"in_person",3
+"DEMO-050","2026-06-15T02:19:48Z","2026-06-15T02:20:26Z","Demonstration data, not collected from participants",5,3,4,4,,3
+"DEMO-051","2026-06-15T02:24:48Z","2026-06-15T02:25:52Z","Demonstration data, not collected from participants",5,3,4,4,,3
+"DEMO-052","2026-06-15T15:46:12Z","2026-06-15T15:46:18Z","Demonstration data, not collected from participants",5,1,4,2,"online",5
+"DEMO-053","2026-06-15T22:29:24Z","2026-06-15T22:30:30Z","Demonstration data, not collected from participants",3,3,3,3,"in_person",3
+"DEMO-054","2026-06-16T05:12:36Z","2026-06-16T05:13:12Z","Demonstration data, not collected from participants",4,3,,,,3
+"DEMO-055","2026-06-16T11:55:48Z","2026-06-16T11:55:56Z","Demonstration data, not collected from participants",4,4,2,3,"in_person",3

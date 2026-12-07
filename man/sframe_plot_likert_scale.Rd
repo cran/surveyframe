@@ -22,19 +22,20 @@ display order.}
 
 \item{title}{Chart title, typically the scale's label.}
 
-\item{palette}{One of \code{"web"} or \code{"print"}. See \code{sframe_brand()}.}
+\item{palette}{One of \code{"web"} (brand colours) or \code{"print"} (black, grey and
+white). See \code{\link[=theme_surveyframe]{theme_surveyframe()}}.}
 }
 \value{
 A ggplot2 object, or \code{NULL} if no item has response data.
 }
 \description{
-Several \emph{separate} Likert items that make up one \code{\link[=sf_scale]{sf_scale()}} (unlike a
+\emph{Separate} Likert items that make up one \code{\link[=sframe_scale]{sframe_scale()}} (unlike a
 \code{"matrix"} item's rows, which are one question) are, by default, each
 reported as their own single-item diverging chart. That scatters a
-related batch of items (a satisfaction scale's 2-3 items, say) across
-several charts instead of showing them the way a Likert matrix or a
-typical multi-item satisfaction grid is reported: one grouped chart, one
-diverging bar per item, sharing an x scale and a legend. Applies only
+related batch of items (a satisfaction scale's 2 or 3 items, say) across
+separate charts. This function draws them the way a Likert matrix is
+reported: 1 grouped chart, 1 diverging bar per item, sharing an x scale
+and a legend. Applies only
 when every item in the scale shares the same choice set. Scales that mix
 response scales fall back to one chart per item.
 }
@@ -42,12 +43,42 @@ response scales fall back to one chart per item.
 \donttest{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   demo <- sframe_demo("likert_scale")
-  groups <- sframe_likert_scale_groups(demo$instrument)
-  g <- groups[["organisation"]]
-  sframe_plot_likert_scale(g$items, demo$responses, g$choice_set, g$title)
+  scale <- sframe_get_scales(demo$instrument)[["organisation"]]
+  items <- sframe_get_items(demo$instrument)[scale$items]
+  agree <- sframe_get_choice_sets(demo$instrument)[["agree5"]]
+  sframe_plot_likert_scale(items, demo$responses, agree, scale$label)
 }
 }
 }
 \seealso{
-\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}}, \code{\link[=sf_scale]{sf_scale()}}
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}}, \code{\link[=sframe_scale]{sframe_scale()}}
+
+Other Chart functions:
+\code{\link[=plot.sframe_analysis_results]{plot.sframe_analysis_results()}},
+\code{\link[=sframe_plot_cooccurrence]{sframe_plot_cooccurrence()}},
+\code{\link[=sframe_plot_cooccurrence_network]{sframe_plot_cooccurrence_network()}},
+\code{\link[=sframe_plot_correlation_matrix]{sframe_plot_correlation_matrix()}},
+\code{\link[=sframe_plot_decision_ranking]{sframe_plot_decision_ranking()}},
+\code{\link[=sframe_plot_dematel_influence]{sframe_plot_dematel_influence()}},
+\code{\link[=sframe_plot_descriptives]{sframe_plot_descriptives()}},
+\code{\link[=sframe_plot_efa_loadings]{sframe_plot_efa_loadings()}},
+\code{\link[=sframe_plot_efa_scree]{sframe_plot_efa_scree()}},
+\code{\link[=sframe_plot_electre_graph]{sframe_plot_electre_graph()}},
+\code{\link[=sframe_plot_group_comparison]{sframe_plot_group_comparison()}},
+\code{\link[=sframe_plot_interaction]{sframe_plot_interaction()}},
+\code{\link[=sframe_plot_likert_matrix]{sframe_plot_likert_matrix()}},
+\code{\link[=sframe_plot_missingness]{sframe_plot_missingness()}},
+\code{\link[=sframe_plot_ngram_frequency]{sframe_plot_ngram_frequency()}},
+\code{\link[=sframe_plot_paired_comparison]{sframe_plot_paired_comparison()}},
+\code{\link[=sframe_plot_quality]{sframe_plot_quality()}},
+\code{\link[=sframe_plot_regression_diagnostics]{sframe_plot_regression_diagnostics()}},
+\code{\link[=sframe_plot_reliability]{sframe_plot_reliability()}},
+\code{\link[=sframe_plot_sentiment]{sframe_plot_sentiment()}},
+\code{\link[=sframe_plot_term_frequency]{sframe_plot_term_frequency()}},
+\code{\link[=sframe_plot_topics]{sframe_plot_topics()}},
+\code{\link[=sframe_plot_validity]{sframe_plot_validity()}},
+\code{\link[=sframe_plot_variable_distribution]{sframe_plot_variable_distribution()}},
+\code{\link{sframe_plots}},
+\code{\link[=theme_surveyframe]{theme_surveyframe()}}
 }
+\concept{Chart functions}

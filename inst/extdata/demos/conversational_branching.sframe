@@ -2,14 +2,15 @@
   "sframe_format": "1.0",
   "hash": {
     "algo": "sha256",
-    "value": "8943d85ffd3bababccea79db3383f88810d58f252014296c8119a067bc9290f2"
+    "value": "ea38bde49c0afbbe5501f9783dcd58eb3ac4bf445a9395372ccec6af62b97bf8",
+    "canonical": "rfc8785"
   },
   "version": "1.0.0",
   "meta": {
     "title": "One question at a time, with skip logic",
     "version": "1.0.0",
-    "description": "Conversational mode and a multi-value skip rule together.",
-    "authors": null,
+    "description": "The skip-logic survey shown one question at a time, so each respondent sees only the questions that apply to them.",
+    "authors": "Demo author",
     "languages": "en",
     "validated": true,
     "created_at": "2026-08-28T10:20:56Z"
@@ -17,7 +18,7 @@
   "items": [
     {
       "id": "attendee_type",
-      "label": "What brought you here?",
+      "label": "In what role did you attend?",
       "type": "single_choice",
       "required": true,
       "choice_set": "who",
@@ -28,7 +29,9 @@
       "label": "How many sessions did you attend?",
       "type": "numeric",
       "required": false,
-      "reverse": false
+      "reverse": false,
+      "slider_min": 0,
+      "slider_max": 20
     },
     {
       "id": "comment",
@@ -68,12 +71,13 @@
   "analysis_plan": [
     {
       "id": "RQ1",
-      "research_question": "Who attended, and in what proportions?",
+      "research_question": "What share of attendees came in each role?",
       "family": "descriptive",
       "method": "frequency",
       "roles": {
         "variable": "attendee_type"
       },
+      "objective": "O1",
       "options": [],
       "decision_rule": "",
       "reporting_references": [],
@@ -105,6 +109,20 @@
       "institution": "Riverside Conference Centre",
       "logo_base64": "",
       "show_progress": true
+    }
+  },
+  "study": {
+    "problem": "Shown one at a time, skipped questions must not appear at all, or respondents meet questions that do not apply.",
+    "objectives": [
+      {
+        "id": "O1",
+        "text": "Describe the roles in which people attended."
+      }
+    ],
+    "sampling": {
+      "population": "Everyone admitted to the event",
+      "method": "census",
+      "planned_n": 60
     }
   }
 }

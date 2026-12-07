@@ -1,5 +1,5 @@
 "item_id","item_label","type","scale_id","value","value_label"
-"sessions_attended","How many sessions did you attend?","numeric",,,
-"networking_minutes","Roughly how many minutes did you spend networking?","slider",,,
-"overall_value","Overall, how much value did you get? (0 to 100)","slider",,,
-"age","How old are you?","numeric",,,
+"sessions_attended","How many times did you use the service in the last 12 months?","numeric",,,"Accepted values 0 to 52"
+"networking_minutes","In the last 12 months, roughly how many minutes did you spend with our staff?","slider",,,"Accepted values 0 to 240"
+"overall_value","Overall, how much value did you get from the service? (0 to 100)","slider",,,"Accepted values 0 to 100"
+"age","How old are you?","numeric",,,"Accepted values 18 to 99"

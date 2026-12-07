@@ -4,5 +4,5 @@
 "attendee_role","Which best describes you?","single_choice",,"academic","Academic"
 "format","How did you attend?","single_choice",,"in_person","In person"
 "format","How did you attend?","single_choice",,"online","Online"
-"age","How old are you?","numeric",,,
-"sessions_attended","How many sessions did you attend?","numeric",,,
+"age","How old are you?","numeric",,,"Accepted values 18 to 99"
+"sessions_attended","How many sessions did you attend?","numeric",,,"Accepted values 0 to 20"

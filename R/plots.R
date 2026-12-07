@@ -8,9 +8,9 @@
 #' Every report that has a natural chart carries a `plot()` method, so a
 #' report draws without naming a helper:
 #'
-#' * `plot(reliability_report(...))` draws one report.
-#' * `plot(results)` draws each block of an analysis that has a chart.
-#' * `plot(results, which = "RQ1")` selects one block by its ID.
+#' * `plot(sframe_reliability_results(...))` draws one report.
+#' * `plot(results)` draws each research question of an analysis that has a chart.
+#' * `plot(results, which = "RQ1")` selects one research question by its ID.
 #'
 #' This is the shortest route, and it is the one to reach for first.
 #'
@@ -27,15 +27,14 @@
 #'   * [sframe_plot_efa_scree()]
 #'   * [sframe_plot_efa_loadings()]
 #' * **Responses with the instrument, giving 1 plot:**
-#'   * [sframe_plot_item_chart()]
-#'   * [sframe_plot_scale_chart()]
 #'   * [sframe_plot_likert_matrix()]
 #'   * [sframe_plot_likert_scale()]
 #'   * [sframe_plot_correlation_matrix()]
 #'   * [sframe_plot_descriptives()]
-#' * **One block's result, giving 1 plot:**
+#' * **One research question's result, giving 1 plot:**
 #'   * [sframe_plot_group_comparison()]
 #'   * [sframe_plot_paired_comparison()]
+#'   * [sframe_plot_interaction()]
 #'   * [sframe_plot_decision_ranking()]
 #'   * [sframe_plot_dematel_influence()]
 #' * **A regression result, giving 4 panels as a list:**
@@ -53,16 +52,9 @@
 #' A helper that finds nothing to draw returns `NULL`, so guard the result
 #' where a report has to keep rendering.
 #'
-#' # Integration helpers
-#'
-#' [sframe_draw_mosaic()] and [sframe_draw_likert_diverging()] draw into an
-#' open device for the generated reports, and stay exported so those reports
-#' keep working. [sframe_likert_scale_groups()] finds the scales whose items
-#' share a choice set, which is how a report groups them. Take the results
-#' they draw from [run_analysis_plan()].
-#'
 #' @name sframe_plots
 #' @seealso [run_analysis_plan()], [render_report()]
+#' @family Chart functions
 NULL
 
 # plots.R
@@ -87,8 +79,8 @@ sframe_quality_plot_note <- function(x) {
     "No scale was flagged for straight-lining, so there is no chart to draw."
   } else {
     paste0("No scale was long enough to check for straight-lining, so there ",
-           "is no chart to draw. Straight-lining needs at least ",
-           "`straightline_min_items` items in a scale, 4 by default, because ",
+           "is no chart to draw. Straight-lining needs at least 4 items in a ",
+           "scale by default, because ",
            "identical answers to 2 or 3 items are what a consistent ",
            "respondent gives rather than evidence of inattention.")
   }
@@ -184,6 +176,19 @@ sframe_series_fill_colours <- function(k, palette = c("web", "print")) {
   }
 }
 
+# Fill colours keyed by category name: each category takes the colour of
+# its place among every category its column declares (`declared`), so it
+# keeps that colour in every figure, whichever categories have answers.
+# Categories outside the declared list follow them. Without a declared list
+# the colours go in the order of `present`.
+sframe_category_fills <- function(present, declared = NULL, palette = c("web", "print")) {
+  palette <- match.arg(palette)
+  present <- as.character(present)
+  key <- unique(c(as.character(declared %||% character(0)), present))
+  cols <- sframe_series_fill_colours(length(key), palette)
+  stats::setNames(cols[match(present, key)], present)
+}
+
 #' surveyframe brand theme for ggplot2
 #'
 #' A `theme_classic()`-based ggplot2 theme (visible axis lines, no floating
@@ -196,8 +201,7 @@ sframe_series_fill_colours <- function(k, palette = c("web", "print")) {
 #' @param base_family Character. Base font family. Defaults to `""` (the
 #'   device default).
 #' @param palette One of `"web"` (brand colours, for on-screen use) or
-#'   `"print"` (black/grey/white only, for journal-ready figures). See
-#'   `sframe_brand()` for the verified contrast ratios behind each.
+#'   `"print"` (black, grey and white only, for journal-ready figures).
 #'
 #' @return A ggplot2 theme object.
 #' @export
@@ -208,6 +212,7 @@ sframe_series_fill_colours <- function(k, palette = c("web", "print")) {
 #' ggplot(mtcars, aes(wt, mpg)) +
 #'   geom_point(colour = "#0E9694") +
 #'   theme_surveyframe()
+#' @family Chart functions
 theme_surveyframe <- function(base_size = 12, base_family = "",
                               palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to use theme_surveyframe().")
@@ -234,12 +239,25 @@ theme_surveyframe <- function(base_size = 12, base_family = "",
     )
 }
 
-# Angled, right-justified category labels for vertical bar charts whose
-# category names can run long (scale ids, choice labels). Applied only to
-# the bar-chart builders below, not globally in theme_surveyframe(), since
-# it is wrong for scatter/heatmap/line plots.
-sframe_theme_angled_x <- function() {
-  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 35, hjust = 1))
+# Category labels on a bar chart's x axis wrap onto lines of about 14
+# characters, level and centred, where they used to be angled at 35 degrees
+# and ran into each other. `scale = FALSE` for a chart with its own
+# scale_x_discrete(), whose labels then wrap through sframe_wrap_label().
+sframe_wrap_label <- function(x, width = 14) {
+  vapply(as.character(x), function(s) {
+    if (is.na(s)) s else paste(strwrap(s, width = width), collapse = "\n")
+  }, character(1), USE.NAMES = FALSE)
+}
+sframe_wrapped_x <- function(scale = TRUE) {
+  c(list(ggplot2::theme(axis.text.x = ggplot2::element_text(lineheight = 0.9))),
+    if (isTRUE(scale)) list(ggplot2::scale_x_discrete(labels = sframe_wrap_label)))
+}
+# Horizontal bars when the categories are many or their labels long, which
+# a vertical chart can only show crowded: over 8 categories, or a label over
+# 24 characters.
+sframe_bars_flip <- function(labels) {
+  labels <- as.character(labels)
+  length(labels) > 8 || any(nchar(labels) > 24, na.rm = TRUE)
 }
 
 # Per-cell text colour for a heatmap tile, so labels stay legible against
@@ -259,20 +277,37 @@ sframe_heatmap_label_colour <- function(magnitude, ink) {
 
 sframe_plot_frequency <- function(result, palette = c("web", "print")) {
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0) return(NULL)
   # The table counts missing values; the chart shows responses only
   tbl <- tbl[!is.na(tbl$Value) & tbl$Value != "NA", , drop = FALSE]
   if (nrow(tbl) == 0) return(NULL)
   brand <- sframe_brand(palette)
-  tbl$Value <- factor(tbl$Value, levels = tbl$Value)
-  ggplot2::ggplot(tbl, ggplot2::aes(x = .data$Value, y = .data$Frequency)) +
+  faceted <- "Variable" %in% names(tbl)
+  # 1 variable with many categories or long labels reads as horizontal bars,
+  # the first category at the top.
+  flip <- !faceted && sframe_bars_flip(unique(tbl$Value))
+  lv <- unique(as.character(tbl$Value))
+  tbl$Value <- factor(tbl$Value, levels = if (flip) rev(lv) else lv)
+  # No title inside the chart: the figure's caption names it (APA 7), and
+  # the variable here is its id, which a reader never sees elsewhere.
+  p <- ggplot2::ggplot(tbl, ggplot2::aes(x = .data$Value, y = .data$Frequency)) +
     ggplot2::geom_col(fill = brand$fill, colour = brand$ink, linewidth = 0.3, width = 0.72) +
-    ggplot2::labs(
-      title = paste("Distribution of", result$variable %||% ""),
-      x = NULL, y = "Frequency"
-    ) +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    # The axis names the question by its label (or the tidied column name
+    # outside a plan run). Faceted bars name each question in their strips.
+    ggplot2::labs(x = if (!faceted && length(result$variable) == 1)
+                    sframe_wrap_label(.sframe_title_case_names(result$variable), 60) else "Response",
+                  y = "Frequency") +
+    theme_surveyframe(palette = palette)
+  if (flip) {
+    return(p + ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(x, 32)) +
+             ggplot2::coord_flip())
+  }
+  p + sframe_wrapped_x() +
+    # A block over 2 or more variables shows one panel per variable
+    if (faceted) {
+      ggplot2::facet_wrap(ggplot2::vars(.data$Variable), scales = "free_x")
+    } else NULL
 }
 
 # Word-cloud layout via the actual algorithm the wordcloud/ggwordcloud
@@ -286,8 +321,8 @@ sframe_plot_frequency <- function(result, palette = c("web", "print")) {
 # whenever positions happened to land close together (visible in the
 # 0.5 vignette/demo's word clouds: "comfortable" overlapping "respond").
 #
-# Still no new dependency (todo_text_analysis.md: "do not add a wordcloud/
-# ggwordcloud package for this"): text is measured with base
+# Still no new dependency (no wordcloud or ggwordcloud package): text is
+# measured with base
 # `grDevices::pdf(NULL)` (a null device, writes no file, the standard R
 # trick for off-screen `strwidth()`/`strheight()`) plus base graphics
 # string-metric functions, not the wordcloud/ggwordcloud packages
@@ -302,7 +337,7 @@ sframe_plot_frequency <- function(result, palette = c("web", "print")) {
 # ggplot2 draws `geom_text()` through the grid graphics system, so
 # measuring through grid tracks the actual rendered glyph size far more
 # closely than base graphics' `pdf(NULL)` + `strwidth()`/`strheight()`
-# trick did — that mismatch was exactly why the first fix needed a huge
+# trick did. That mismatch was exactly why the first fix needed a huge
 # (85%) padding buffer to avoid overlap, which produced the "still looks
 # scattered" complaint: most of the visible whitespace was safety margin
 # against a measurement the algorithm didn't actually trust. `padding`
@@ -329,13 +364,12 @@ sframe_plot_frequency <- function(result, palette = c("web", "print")) {
 # packing-inefficiency factor, since rectangular bounding boxes and a
 # spiral search never tile perfectly), and wraps the search back toward
 # the centre instead of growing past that radius once a word's natural
-# spiral would exceed it — so a smaller word placed later fills a real
+# spiral would exceed it, so a smaller word placed later fills a real
 # interior gap near the centre rather than spilling out past a ragged
 # organic edge. `shape = "organic"` (default) is uncapped, the original
 # freeform behaviour.
 #
-# Still no new dependency (todo_text_analysis.md: "do not add a wordcloud/
-# ggwordcloud package for this"): `grid` and `grDevices::pdf(NULL)` (a
+# Still no new dependency (no wordcloud or ggwordcloud package): `grid` and `grDevices::pdf(NULL)` (a
 # null device, writes no file) are both base R, not the wordcloud/
 # ggwordcloud packages themselves.
 .sframe_wordcloud_layout <- function(words, sizes, centers = NULL, padding = 0.15,
@@ -425,14 +459,14 @@ sframe_plot_frequency <- function(result, palette = c("web", "print")) {
 #'
 #' Top terms from a `term_freq` result as a horizontal bar chart, or a word
 #' cloud when `result$options$wordcloud` is `TRUE` (opt-in, default
-#' `FALSE`). Facets by group when the result carries a `group` role
-#' (todo_text_analysis.md section 1a).
+#' `FALSE`). Facets by group when the result carries a `group` role.
 #'
 #' @param result A `term_freq` result list from [run_analysis_plan()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no table.
 #' @export
-#' @seealso [run_analysis_plan()], [term_frequency()]
+#' @seealso [run_analysis_plan()], [sframe_term_frequency()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -441,10 +475,11 @@ sframe_plot_frequency <- function(result, palette = c("web", "print")) {
 #'   sframe_plot_term_frequency(res$RQ1)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot term frequency.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 || !"term" %in% names(tbl)) return(NULL)
   brand <- sframe_brand(palette)
   grouped <- "group" %in% names(tbl)
@@ -507,13 +542,13 @@ sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
         ggplot2::scale_size_identity() +
         ggplot2::scale_alpha_continuous(range = c(0.5, 1), guide = "none") +
         ggplot2::coord_fixed(xlim = xlim, ylim = ylim, expand = TRUE) +
-        ggplot2::labs(title = paste("Term cloud for", result$variable %||% "")) +
+        ggplot2::labs(title = paste("Term cloud for", result$variable_label %||% result$variable %||% "")) +
         ggplot2::theme_void() +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", hjust = 0.5))
     )
   }
 
-  .sframe_plot_term_bar(tbl, title = paste("Top terms for", result$variable %||% ""),
+  .sframe_plot_term_bar(tbl, title = paste("Top terms for", result$variable_label %||% result$variable %||% ""),
                         palette = palette, brand = brand, grouped = grouped)
 }
 
@@ -539,7 +574,9 @@ sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
   # make the factor level itself carry the group, sort per group, then
   # strip the group suffix back off only for the printed label.
   bar_tbl$term_facet <- paste(bar_tbl$term, bar_tbl$group, sep = "\r")
-  bar_tbl <- bar_tbl[order(bar_tbl$group, bar_tbl$n), ]
+  # Ties are broken by the table's own order, reversed with the rest, so
+  # the chart reads top to bottom in the order the table reads.
+  bar_tbl <- bar_tbl[order(bar_tbl$group, bar_tbl$n, -seq_len(nrow(bar_tbl))), ]
   # Ascending factor levels (smallest first, largest last): after
   # coord_flip(), ggplot2 draws the LAST level at the top, so this is
   # what puts the largest bar at the top of the chart, matching the
@@ -551,7 +588,7 @@ sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
     ggplot2::geom_col(fill = brand$fill, colour = brand$ink, linewidth = 0.3, width = 0.72) +
     ggplot2::coord_flip() +
     ggplot2::scale_x_discrete(labels = function(x) sub("\r.*$", "", x)) +
-    ggplot2::labs(title = title, x = NULL, y = "Frequency") +
+    ggplot2::labs(title = title, x = "Term", y = "Frequency") +
     theme_surveyframe(palette = palette)
   if (grouped) p <- p + ggplot2::facet_wrap(~ group, scales = "free_y")
   p
@@ -559,16 +596,16 @@ sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
 
 #' N-gram-frequency plot: horizontal bar
 #'
-#' Top 20 n-grams from an `ngram_freq` result as a horizontal bar chart.
-#' Shares its bar-building logic with [sframe_plot_term_frequency()]'s bar
-#' path via the internal `.sframe_plot_term_bar()` helper; unlike that
-#' function, there is no word-cloud mode and no group faceting for this id.
+#' Top 20 n-grams from an `ngram_freq` result as a horizontal bar chart, drawn
+#' as the bar chart of [sframe_plot_term_frequency()] is. Unlike that
+#' function, it has no word-cloud mode and no faceting by group.
 #'
 #' @param result An `ngram_freq` result list from [run_analysis_plan()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no table.
 #' @export
-#' @seealso [run_analysis_plan()], [ngram_frequency()]
+#' @seealso [run_analysis_plan()], [sframe_ngram_frequency()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -577,13 +614,14 @@ sframe_plot_term_frequency <- function(result, palette = c("web", "print")) {
 #'   sframe_plot_ngram_frequency(res$RQ2)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_ngram_frequency <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot n-gram frequency.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 || !"term" %in% names(tbl)) return(NULL)
   brand <- sframe_brand(palette)
-  .sframe_plot_term_bar(tbl, title = paste("Top n-grams for", result$variable %||% ""),
+  .sframe_plot_term_bar(tbl, title = paste("Top n-grams for", result$variable_label %||% result$variable %||% ""),
                         palette = palette, brand = brand, grouped = FALSE)
 }
 
@@ -592,15 +630,16 @@ sframe_plot_ngram_frequency <- function(result, palette = c("web", "print")) {
 #' Tile heatmap of pairwise within-response term co-occurrence counts for a
 #' `co_occurrence` result. The result's edge list (`term_a`, `term_b`, `n`)
 #' is pivoted into a full symmetric term-by-term grid before plotting, so
-#' each pair's tile appears twice, once on either side of the diagonal, the
-#' way the other tile heatmaps in this file (`sframe_plot_correlation_matrix()`,
-#' `sframe_plot_efa_loadings()`) read as a full grid rather than a triangle.
+#' each pair's tile appears twice, once on either side of the diagonal, and
+#' the chart reads as a full grid, as [sframe_plot_correlation_matrix()] and
+#' [sframe_plot_efa_loadings()] do.
 #'
 #' @param result A `co_occurrence` result list from [run_analysis_plan()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no table.
 #' @export
-#' @seealso [run_analysis_plan()], [term_frequency()]
+#' @seealso [run_analysis_plan()], [sframe_term_frequency()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -609,10 +648,11 @@ sframe_plot_ngram_frequency <- function(result, palette = c("web", "print")) {
 #'   sframe_plot_cooccurrence(res$RQ4)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_cooccurrence <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot term co-occurrence.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 ||
       !all(c("term_a", "term_b", "n") %in% names(tbl))) {
     return(NULL)
@@ -639,29 +679,46 @@ sframe_plot_cooccurrence <- function(result, palette = c("web", "print")) {
     ggplot2::scale_colour_identity() +
     ggplot2::scale_fill_gradient(low = "white", high = fill_high,
                                  limits = c(0, max(tbl$n))) +
-    ggplot2::labs(title = paste("Term co-occurrence for", result$variable %||% ""),
-                  x = NULL, y = NULL, fill = "n") +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    ggplot2::labs(title = paste("Term co-occurrence for", result$variable_label %||% result$variable %||% ""),
+                  x = "Term", y = "Co-occurring term", fill = "n") +
+    theme_surveyframe(palette = palette) + sframe_wrapped_x()
 }
 
 sframe_plot_crosstab <- function(result, palette = c("web", "print")) {
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0) return(NULL)
   brand <- sframe_brand(palette)
   long <- as.data.frame(as.table(as.matrix(tbl)), stringsAsFactors = FALSE)
   names(long) <- c("Row", "Column", "Count")
+  # Both axes keep the table's order, the order the instrument declares its
+  # options in, so a Likert legend reads Strongly disagree to Strongly agree
+  # and not alphabetically.
+  long$Row <- factor(long$Row, levels = unique(rownames(tbl)))
+  long$Column <- factor(long$Column, levels = unique(colnames(tbl)))
+  y_label <- "Count"
+  # With percent set, the bars show the percentages, totals left out.
+  pct <- result$percent_table
+  if (is.data.frame(pct) && !is.null(result$percent)) {
+    body <- pct[pct[[1]] != "Total", setdiff(names(pct), "Total"), drop = FALSE]
+    long$Count <- mapply(function(r, c) body[match(r, body[[1]]), c],
+                         as.character(long$Row), as.character(long$Column))
+    y_label <- c(row = "Percent of row", column = "Percent of column",
+                 total = "Percent of total")[[result$percent]]
+  }
   ggplot2::ggplot(long, ggplot2::aes(x = .data$Row, y = .data$Count,
                                      fill = .data$Column)) +
     ggplot2::geom_col(position = ggplot2::position_dodge(width = 0.78),
                       width = 0.7, colour = brand$ink, linewidth = 0.3) +
-    ggplot2::scale_fill_manual(
-      values = sframe_series_fill_colours(length(unique(long$Column)), palette)) +
+    ggplot2::scale_fill_manual(values = sframe_category_fills(levels(long$Column),
+                                                              result$column_categories, palette)) +
     ggplot2::labs(
-      title = paste("Association between", result$vars[1], "and", result$vars[2]),
-      x = result$vars[1], y = "Count", fill = result$vars[2]
+      title = paste("Association between", .sframe_title_case_names(result$vars[1]),
+                    "and", .sframe_title_case_names(result$vars[2])),
+      x = .sframe_title_case_names(result$vars[1]), y = y_label,
+      fill = .sframe_title_case_names(result$vars[2])
     ) +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    theme_surveyframe(palette = palette) + sframe_wrapped_x()
 }
 
 sframe_plot_correlation <- function(result, data, palette = c("web", "print")) {
@@ -683,8 +740,10 @@ sframe_plot_correlation <- function(result, data, palette = c("web", "print")) {
     ggplot2::labs(
       title    = paste("Relationship between", .sframe_title_case_names(vars[1]),
                        "and", .sframe_title_case_names(vars[2])),
-      subtitle = result$apa %||% NULL,
-      x = .sframe_title_case_names(vars[1]), y = .sframe_title_case_names(vars[2])
+      subtitle = sframe_apa_plain(result$apa),
+      x = .sframe_title_case_names(vars[1]),
+      # A long item label wraps, so the y title stays beside the panel.
+      y = sframe_wrap_label(.sframe_title_case_names(vars[2]), 36)
     ) +
     theme_surveyframe(palette = palette)
 }
@@ -711,8 +770,9 @@ sframe_plot_regression <- function(result, data, palette = c("web", "print")) {
       ggplot2::labs(
         title    = paste(.sframe_title_case_names(outcome), "predicted by",
                          .sframe_title_case_names(predictors)),
-        subtitle = result$apa %||% NULL,
-        x = .sframe_title_case_names(predictors), y = .sframe_title_case_names(outcome)
+        subtitle = sframe_apa_plain(result$apa),
+        x = .sframe_title_case_names(predictors),
+        y = sframe_wrap_label(.sframe_title_case_names(outcome), 36)
       )
   } else {
     fit <- stats::lm(
@@ -725,7 +785,7 @@ sframe_plot_regression <- function(result, data, palette = c("web", "print")) {
       ggplot2::geom_abline(colour = brand$ink, linetype = "dashed") +
       ggplot2::labs(
         title    = paste("Observed against fitted values for", .sframe_title_case_names(outcome)),
-        subtitle = result$apa %||% NULL,
+        subtitle = sframe_apa_plain(result$apa),
         x = "Fitted values", y = "Observed values"
       )
   }
@@ -739,36 +799,31 @@ sframe_plot_regression <- function(result, data, palette = c("web", "print")) {
 #' including from the Quarto report template, which runs in its own
 #' `library(surveyframe)` session and cannot see unexported functions.
 #' `counts` is a named numeric vector in scale order (names are the response
-#' labels, e.g. "Strongly disagree" .. "Strongly agree"), not sorted
-#' alphabetically or by frequency. The middle category of an odd-length
+#' labels, e.g. "Strongly disagree" to "Strongly agree"), from 1 pole to the
+#' other. The middle category of an odd-length
 #' scale is treated as neutral and split evenly across the zero line. An
 #' even-length scale has no neutral category. This is the standard
-#' survey-report convention (Pew Research, SurveyMonkey) for visualising an
-#' ordered agree/disagree scale, and reads in one glance which way opinion
-#' leans, unlike a plain frequency bar.
+#' survey-report convention for an ordered agree/disagree scale, and shows
+#' at a glance which way opinion leans.
 #'
-#' Kept horizontal deliberately: this is the one chart in the package where
-#' the horizontal orientation is the domain convention, not an accident, and
-#' a vertical diverging stack is materially harder to read for this specific
-#' shape (see the file-level note in the roxygen docs of the ggplot2
-#' equivalents above). Position (left of zero vs right of zero) carries the
-#' primary signal either way, so it also satisfies "do not rely on colour
-#' alone" regardless of palette. In print mode, the two poles are further
-#' distinguished by a diagonal hatch on the "disagree" side, not colour tone
-#' alone.
+#' The bars run horizontally, the convention for this chart, which reads more
+#' easily than a vertical diverging stack. Position, left or right of zero,
+#' carries the main signal, so the chart reads without colour in either
+#' palette. In print mode a diagonal hatch also marks the "disagree" side.
 #'
 #' @param counts Named numeric vector of response counts, in scale order.
 #' @param theme_color Character. Hex colour for the "agree" pole.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return Invisibly `NULL`, called for its plotting side effect on the
 #'   current graphics device.
-#' @export
+#' @noRd
 #' @keywords internal
-#' @seealso [sframe_plot_item_chart()]
 #' @examples
 #' counts <- c("Strongly disagree" = 5, "Disagree" = 10, "Neutral" = 15,
 #'             "Agree" = 40, "Strongly agree" = 30)
 #' sframe_draw_likert_diverging(counts)
+#' @family SurveyStudio helpers
 sframe_draw_likert_diverging <- function(counts, theme_color = "#16B3B1",
                                          palette = c("web", "print")) {
   palette <- match.arg(palette)
@@ -974,7 +1029,7 @@ sframe_draw_likert_diverging <- function(counts, theme_color = "#16B3B1",
     # a report-width chart, and ggplot2 does not reflow a bottom legend on
     # its own at a fixed export width.
     ggplot2::guides(fill = ggplot2::guide_legend(nrow = if (n > 3) 2 else 1, byrow = TRUE)) +
-    ggplot2::labs(title = title, x = "Percent", y = NULL, fill = NULL) +
+    ggplot2::labs(title = title, x = "Percent", y = "Item", fill = NULL) +
     theme_surveyframe(palette = palette) +
     ggplot2::theme(legend.position = "bottom", panel.grid = ggplot2::element_blank(),
                    legend.text = ggplot2::element_text(size = 9))
@@ -982,13 +1037,12 @@ sframe_draw_likert_diverging <- function(counts, theme_color = "#16B3B1",
 
 #' Grouped diverging chart for a Likert matrix question
 #'
-#' A matrix question asks several rows against one shared response scale
-#' (a "grid" of Likert items). Plotting each row as its own separate
-#' [sframe_draw_likert_diverging()] chart loses the grouping the question
-#' was designed with, so this draws every row as one diverging bar inside a
-#' single chart, sharing one x scale and one legend, the standard way a
-#' Likert matrix is reported (compare a typical multi-item satisfaction
-#' grid). Same diverging-stack convention as the single-item chart: the
+#' A matrix question asks 2 or more rows against one shared response scale
+#' (a "grid" of Likert items). A chart per row would lose the grouping the
+#' question was designed with, so this draws every row as one diverging bar
+#' inside a single chart, sharing one x scale and one legend, the standard
+#' way a Likert matrix is reported. It follows the single-item chart's
+#' diverging-stack convention: the
 #' middle category of an odd-length scale is neutral and split evenly
 #' across the zero line, and colour saturation increases toward each pole.
 #'
@@ -999,10 +1053,10 @@ sframe_draw_likert_diverging <- function(counts, theme_color = "#16B3B1",
 #'   [read_responses()].
 #' @param choice_set The item's choice set object (`values`, `labels`),
 #'   typically looked up from `instrument$choices` by `item$choice_set`.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if no row has response data.
 #' @export
-#' @seealso [sframe_draw_likert_diverging()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -1012,6 +1066,7 @@ sframe_draw_likert_diverging <- function(counts, theme_color = "#16B3B1",
 #'   sframe_plot_likert_matrix(item, demo$responses, cs)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_likert_matrix <- function(item, data, choice_set, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a Likert matrix.")
   palette <- match.arg(palette)
@@ -1033,13 +1088,13 @@ sframe_plot_likert_matrix <- function(item, data, choice_set, palette = c("web",
 
 #' Grouped diverging chart for a scale's Likert items
 #'
-#' Several *separate* Likert items that make up one [sf_scale()] (unlike a
+#' *Separate* Likert items that make up one [sframe_scale()] (unlike a
 #' `"matrix"` item's rows, which are one question) are, by default, each
 #' reported as their own single-item diverging chart. That scatters a
-#' related batch of items (a satisfaction scale's 2-3 items, say) across
-#' several charts instead of showing them the way a Likert matrix or a
-#' typical multi-item satisfaction grid is reported: one grouped chart, one
-#' diverging bar per item, sharing an x scale and a legend. Applies only
+#' related batch of items (a satisfaction scale's 2 or 3 items, say) across
+#' separate charts. This function draws them the way a Likert matrix is
+#' reported: 1 grouped chart, 1 diverging bar per item, sharing an x scale
+#' and a legend. Applies only
 #' when every item in the scale shares the same choice set. Scales that mix
 #' response scales fall back to one chart per item.
 #'
@@ -1048,19 +1103,22 @@ sframe_plot_likert_matrix <- function(item, data, choice_set, palette = c("web",
 #' @param data The response data.frame, with one column per item id.
 #' @param choice_set The shared choice set object (`values`, `labels`).
 #' @param title Chart title, typically the scale's label.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if no item has response data.
 #' @export
-#' @seealso [sframe_plot_likert_matrix()], [sf_scale()]
+#' @seealso [sframe_plot_likert_matrix()], [sframe_scale()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   demo <- sframe_demo("likert_scale")
-#'   groups <- sframe_likert_scale_groups(demo$instrument)
-#'   g <- groups[["organisation"]]
-#'   sframe_plot_likert_scale(g$items, demo$responses, g$choice_set, g$title)
+#'   scale <- sframe_get_scales(demo$instrument)[["organisation"]]
+#'   items <- sframe_get_items(demo$instrument)[scale$items]
+#'   agree <- sframe_get_choice_sets(demo$instrument)[["agree5"]]
+#'   sframe_plot_likert_scale(items, demo$responses, agree, scale$label)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_likert_scale <- function(items, data, choice_set, title, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a scale's Likert items.")
   palette <- match.arg(palette)
@@ -1095,12 +1153,13 @@ sframe_plot_likert_scale <- function(items, data, choice_set, title, palette = c
 #'   each a list with `scale_id`, `title` (the scale's label), `items` (the
 #'   member item objects, in scale order), and `choice_set` (the shared
 #'   choice set object). Empty list if no scale qualifies.
-#' @export
-#' @seealso [sframe_plot_likert_scale()], [sf_scale()]
+#' @noRd
+#' @seealso [sframe_plot_likert_scale()], [sframe_scale()]
 #' @examples
 #' demo <- sframe_demo("likert_scale")
 #' groups <- sframe_likert_scale_groups(demo$instrument)
 #' names(groups)
+#' @family SurveyStudio helpers
 sframe_likert_scale_groups <- function(instrument) {
   choice_by <- function(id) {
     for (cs in instrument$choices %||% list()) if (identical(cs$id, id)) return(cs)
@@ -1149,6 +1208,7 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
     t_test_pair         = ,
     wilcoxon_pair       = function() sframe_plot_paired_comparison(result, data, palette),
     ancova              = function() sframe_plot_group_comparison(result, data, palette),
+    anova_two           = function() sframe_plot_interaction(result, data, palette),
     fisher_exact        = function() sframe_plot_crosstab(result, palette),
     repeated_anova      = ,
     friedman            = function() sframe_plot_repeated_measures(result, data, palette),
@@ -1156,6 +1216,7 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
     regression_logistic_binary  = ,
     firth_logistic              = ,
     regression_logistic_ordinal = function() sframe_plot_logistic_coefficients(result, palette),
+    regression_logistic_multinomial = function() sframe_plot_multinomial(result, palette),
     topsis              = ,
     ahp                 = ,
     anp                 = ,
@@ -1163,18 +1224,18 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
     moora               = ,
     smart               = ,
     waspas              = ,
-    promethee           = ,
-    electre             = function() sframe_plot_decision_ranking(result, palette),
+    promethee           = function() sframe_plot_decision_ranking(result, palette),
+    electre             = function() sframe_plot_electre_graph(result, palette),
     dematel             = function() sframe_plot_dematel_influence(result, palette),
     moderation          = function() sframe_plot_moderation(result, data, palette),
     mediation           = function() sframe_plot_mediation(result, palette),
     missing_data        = function() {
-      if (is.null(result$report_obj)) return(NULL)
-      graphics::plot(result$report_obj, palette = palette)
+      if (is.null(sframe_runtime(result, "report"))) return(NULL)
+      graphics::plot(sframe_runtime(result, "report"), palette = palette)
     },
     # quality/reliability_*/efa_*/item_diagnostics results come from
     # sframe_result_from_report(), which keeps the original classed report
-    # object in $report_obj so plot() can dispatch normally instead of
+    # object as its runtime report so plot() can dispatch normally instead of
     # re-iterating the analysis-plan-field-merged result list as if it were
     # still report-shaped.
     quality             = ,
@@ -1183,8 +1244,12 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
     efa_readiness       = ,
     efa_solution        = ,
     descriptives        = function() {
-      if (is.null(result$report_obj)) return(NULL)
-      graphics::plot(result$report_obj, data = data, palette = palette)
+      if (is.null(sframe_runtime(result, "report"))) {
+        # Choice items alone are counted, so they plot as a frequency chart
+        if (is.data.frame(result$categorical)) return(sframe_plot_frequency(result, palette))
+        return(NULL)
+      }
+      graphics::plot(sframe_runtime(result, "report"), data = data, palette = palette)
     },
     item_diagnostics    = function() sframe_plot_item_diagnostics(result, palette),
     term_freq           = function() sframe_plot_term_frequency(result, palette),
@@ -1197,22 +1262,26 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
     NULL
   )
   if (is.null(builder)) return(NULL)
-  tryCatch(builder(), error = function(e) NULL)
+  # sframe_fit_plot() wraps text to the export width so nothing clips at 6.5 by 4
+  tryCatch(sframe_fit_plot(builder()), error = function(e) NULL)
 }
 
-#' Ranked-score bar chart for a decision-family result
+#' Ranked dot plot for a decision-family result
 #'
-#' The shared chart for every MCDM ranking method: one horizontal bar per
-#' alternative, ordered best first, with the leading alternative picked out.
-#' It is generic over the method rather than tied to one, so AHP criterion
-#' weights and any ranking method's scores all draw through it. The score
-#' column is whatever the method reports as its headline quantity (a
-#' closeness coefficient, a net flow, a priority weight), so the axis is
-#' labelled from the result rather than hard-coded.
+#' The shared chart for every MCDM ranking method and for AHP and ANP
+#' weights: 1 dot per alternative (or criterion) at its score, ordered by
+#' rank with the first at the top, and the value printed beside it. A dot
+#' plot shows close scores apart where bars from 0 hide the differences, so
+#' its axis need not start at 0. The score is the method's headline quantity
+#' (a closeness coefficient, VIKOR's Q, a net flow, a weight), and the axis
+#' takes its label from the result. VIKOR's Q is plotted as Q, lower is
+#' better. ELECTRE I is drawn as an outranking graph instead, by
+#' [sframe_plot_electre_graph()].
 #'
 #' @param result A decision-family result list from [run_analysis_plan()],
 #'   carrying either `scores` and `alternatives` or a ranking `table`.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no ranking.
 #' @export
 #' @seealso [run_analysis_plan()]
@@ -1224,48 +1293,133 @@ sframe_plot_for_result <- function(result, data, palette = c("web", "print")) {
 #'   sframe_plot_decision_ranking(res$RQ4)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_decision_ranking <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a decision ranking.")
   palette <- match.arg(palette)
   brand <- sframe_brand(palette)
+  test <- result$test %||% ""
+  if (identical(test, "electre")) return(sframe_plot_electre_graph(result, palette))
 
+  lower_better <- isTRUE(result$lower_is_better) || identical(test, "vikor")
   unit <- "Alternative"
-  if (!is.null(result$scores) && !is.null(result$alternatives) &&
-      length(result$scores) == length(result$alternatives)) {
-    df <- data.frame(
-      label = as.character(result$alternatives),
-      score = as.numeric(result$scores),
-      stringsAsFactors = FALSE
-    )
+  if (test %in% c("ahp", "anp") && !is.null(result$weights)) {
+    unit <- "Criterion"
+    df <- data.frame(label = names(result$weights), score = as.numeric(result$weights),
+                     stringsAsFactors = FALSE)
+  } else if (!is.null(result$alternatives) &&
+             length(values <- as.numeric(if (lower_better) result$Q %||% result$scores else result$scores)) ==
+               length(result$alternatives)) {
+    df <- data.frame(label = as.character(result$alternatives), score = values,
+                     stringsAsFactors = FALSE)
   } else {
-    tbl <- result$table
+    tbl <- result[["table"]]
     if (!is.data.frame(tbl) || nrow(tbl) == 0 || ncol(tbl) < 2) return(NULL)
     unit <- names(tbl)[1]
-    df <- data.frame(
-      label = as.character(tbl[[1]]),
-      score = suppressWarnings(as.numeric(tbl[[2]])),
-      stringsAsFactors = FALSE
-    )
+    df <- data.frame(label = as.character(tbl[[1]]),
+                     score = suppressWarnings(as.numeric(tbl[[2]])),
+                     stringsAsFactors = FALSE)
   }
   df <- df[!is.na(df$score), , drop = FALSE]
   if (nrow(df) == 0) return(NULL)
 
-  df <- df[order(df$score, decreasing = TRUE), , drop = FALSE]
-  # Ordering carries the ranking, so the bars stay one colour: a second
-  # encoding for "best" would add a colour-only distinction for no gain.
-  df$label <- factor(df$label, levels = rev(df$label))
+  # Ordered by the score's own direction, the first at the top: the order
+  # carries the ranking, so the dots stay one colour.
+  df <- df[order(df$score, decreasing = !lower_better), , drop = FALSE]
+  df$label <- factor(df$label, levels = rev(unique(df$label)))
+  df$value <- sframe_decision_num(df$score)
   score_label <- result$score_label %||% "Score"
-  method_label <- toupper(result$test %||% "decision")
+  if (lower_better && !grepl("lower is better", score_label)) score_label <- paste(score_label, "(lower is better)")
+  span <- diff(range(df$score))
+  pad <- if (span > 0) span * 0.18 else max(abs(df$score), 0.1) * 0.18
 
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$label, y = .data$score)) +
-    ggplot2::geom_col(fill = brand$fill, colour = brand$ink,
-                      linewidth = 0.3, width = 0.72) +
-    ggplot2::coord_flip() +
-    ggplot2::labs(
-      title = paste(method_label, "ranking"),
-      x = unit, y = score_label
-    ) +
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$score, y = .data$label)) +
+    ggplot2::geom_point(colour = brand$ink, size = 3) +
+    ggplot2::geom_text(ggplot2::aes(label = .data$value), colour = brand$ink,
+                       hjust = -0.45, size = 3.2) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = c(pad * 0.5, pad))) +
+    ggplot2::labs(x = score_label, y = unit) +
     theme_surveyframe(palette = palette)
+}
+
+#' Outranking graph for an ELECTRE I result
+#'
+#' ELECTRE I's result is a relation, not a score, so it is drawn as Roy
+#' (1968) draws it: 1 point per alternative, an arrow from each alternative
+#' to every alternative it outranks, and the kernel marked by filled points.
+#' Alternatives sit on a circle in rank order, clockwise from the top.
+#'
+#' @param result An `electre` result list from [run_analysis_plan()],
+#'   carrying `outranking`, `kernel` and `alternatives`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
+#' @return A ggplot2 object, or `NULL` when the result carries no relation.
+#' @export
+#' @seealso [sframe_plot_decision_ranking()]
+#' @examples
+#' \donttest{
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   demo <- sframe_demo("mcdm_choice")
+#'   res <- run_analysis_plan(demo$responses, demo$instrument)
+#'   sframe_plot_electre_graph(res$RQ10)
+#' }
+#' }
+#' @family Chart functions
+sframe_plot_electre_graph <- function(result, palette = c("web", "print")) {
+  rlang::check_installed("ggplot2", reason = "to plot an ELECTRE outranking graph.")
+  palette <- match.arg(palette)
+  brand <- sframe_brand(palette)
+  out <- result$outranking
+  alts <- as.character(result$alternatives %||% rownames(out))
+  if (!is.matrix(out) || nrow(out) != length(alts) || !length(alts)) return(NULL)
+  n <- length(alts)
+  ord <- order(result$ranks %||% seq_len(n))
+  angle <- pi / 2 - 2 * pi * (seq_len(n) - 1) / n
+  pos <- data.frame(x = numeric(n), y = numeric(n))
+  pos$x[ord] <- cos(angle)
+  pos$y[ord] <- sin(angle)
+  kernel_defined <- !isFALSE(result$kernel_defined)
+  in_kernel <- kernel_defined & as.logical(result$kernel %||% rep(FALSE, n))
+  nodes <- data.frame(
+    x = pos$x, y = pos$y, label = alts,
+    kernel = factor(ifelse(in_kernel, "In the kernel", "Outside the kernel"),
+                    levels = c("In the kernel", "Outside the kernel")),
+    hjust = ifelse(abs(pos$x) < 0.2, 0.5, ifelse(pos$x > 0, 0, 1)),
+    lx = pos$x * 1.18, ly = pos$y * 1.18 + ifelse(abs(pos$x) < 0.2, sign(pos$y) * 0.06, 0),
+    stringsAsFactors = FALSE)
+
+  # Each arrow stops short of the points it joins, and a pair that outranks
+  # each other both ways is drawn as 2 arrows side by side.
+  ij <- which(out & row(out) != col(out), arr.ind = TRUE)
+  edges <- data.frame(x = numeric(0), y = numeric(0), xend = numeric(0), yend = numeric(0))
+  if (nrow(ij)) {
+    edges <- do.call(rbind, lapply(seq_len(nrow(ij)), function(k) {
+      a <- ij[k, 1]; b <- ij[k, 2]
+      d <- c(pos$x[b] - pos$x[a], pos$y[b] - pos$y[a]); len <- sqrt(sum(d^2)); u <- d / len
+      shift <- if (out[b, a]) c(-u[2], u[1]) * 0.04 else c(0, 0)
+      data.frame(x = pos$x[a] + u[1] * 0.12 + shift[1], y = pos$y[a] + u[2] * 0.12 + shift[2],
+                 xend = pos$x[b] - u[1] * 0.12 + shift[1], yend = pos$y[b] - u[2] * 0.12 + shift[2])
+    }))
+  }
+
+  ggplot2::ggplot() +
+    ggplot2::geom_segment(data = edges,
+                          ggplot2::aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend),
+                          colour = brand$ink, linewidth = 0.45,
+                          arrow = grid::arrow(length = grid::unit(0.1, "inches"), type = "closed")) +
+    ggplot2::geom_point(data = nodes, ggplot2::aes(x = .data$x, y = .data$y, shape = .data$kernel),
+                        colour = brand$ink, fill = "white", size = 4, stroke = 1) +
+    ggplot2::geom_text(data = nodes, ggplot2::aes(x = .data$lx, y = .data$ly, label = .data$label,
+                                                  hjust = .data$hjust),
+                       colour = brand$ink, size = 3.4) +
+    ggplot2::scale_shape_manual(values = c("In the kernel" = 16, "Outside the kernel" = 21),
+                                drop = FALSE, name = if (kernel_defined) "Kernel" else "Kernel (undefined)") +
+    ggplot2::coord_equal(xlim = c(-1.9, 1.9), ylim = c(-1.35, 1.35), clip = "off") +
+    ggplot2::labs(x = NULL, y = NULL) +
+    theme_surveyframe(palette = palette) +
+    ggplot2::theme(axis.text = ggplot2::element_blank(), axis.title = ggplot2::element_blank(),
+                   axis.ticks = ggplot2::element_blank(), panel.grid = ggplot2::element_blank(),
+                   axis.line = ggplot2::element_blank(), legend.position = "bottom")
 }
 
 # Weight-sensitivity plot. One bar per criterion and direction, showing the
@@ -1278,7 +1432,7 @@ sframe_plot_sensitivity <- function(result, palette = c("web", "print")) {
   palette <- match.arg(palette)
   brand <- sframe_brand(palette)
 
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0) return(NULL)
   df <- tbl[!is.na(tbl$rho), , drop = FALSE]
   if (nrow(df) == 0) return(NULL)
@@ -1312,40 +1466,49 @@ sframe_plot_sensitivity <- function(result, palette = c("web", "print")) {
 
 #' Regression diagnostic plots for a regression_linear result
 #'
-#' The four standard diagnostic panels (residuals vs fitted, normal Q-Q,
+#' The 4 standard diagnostic panels (residuals vs fitted, normal Q-Q,
 #' scale-location, residuals vs leverage), built from the plain data frame
-#' [run_analysis_plan()] attaches to a `regression_linear` result rather than
-#' the `lm` object itself, so the result stays JSON-serialisable.
+#' [run_analysis_plan()] attaches to a `regression_linear` result, which keeps
+#' the result JSON-serialisable.
 #'
 #' @param result A `regression_linear` result list containing a `diagnostics`
 #'   data frame (as produced internally by [run_analysis_plan()]).
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
-#' @return A named list of four ggplot2 objects (`residuals_fitted`, `qq`,
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
+#' @return A named list of 4 ggplot2 objects (`residuals_fitted`, `qq`,
 #'   `scale_location`, `leverage`), or `NULL` if diagnostics are unavailable.
 #' @export
 #' @seealso [run_analysis_plan()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
+#'   demo <- sframe_demo("correlation_regression")
 #'   res <- run_analysis_plan(demo$responses, demo$instrument)
-#'   panels <- sframe_plot_regression_diagnostics(res$rq_predict_sat)
+#'   panels <- sframe_plot_regression_diagnostics(res$RQ5)
 #'   panels$residuals_fitted
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_regression_diagnostics <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot regression diagnostics.")
   palette <- match.arg(palette)
   d <- result$diagnostics
   if (!is.data.frame(d) || nrow(d) == 0) return(NULL)
   brand <- sframe_brand(palette)
+  # Each panel names the model's outcome, by its label in the instrument
+  # where there is one, so a panel saved on its own says what it checks.
+  outcome <- as.character(result$roles$dependent %||% "")[1]
+  subtitle <- if (!is.na(outcome) && nzchar(outcome)) {
+    paste("Outcome:", .sframe_title_case_names(outcome))
+  }
 
   residuals_fitted <- ggplot2::ggplot(d, ggplot2::aes(x = .data$fitted, y = .data$resid)) +
     ggplot2::geom_hline(yintercept = 0, colour = brand$muted, linetype = "dashed") +
     ggplot2::geom_point(colour = brand$teal, alpha = 0.75, size = 2) +
     ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
                          colour = brand$ink, linewidth = 0.6) +
-    ggplot2::labs(title = "Residuals vs fitted", x = "Fitted values", y = "Residuals") +
+    ggplot2::labs(title = "Residuals vs fitted", subtitle = subtitle,
+                  x = "Fitted values", y = "Residuals") +
     theme_surveyframe(palette = palette)
 
   qq_theoretical <- stats::qqnorm(d$std_resid, plot.it = FALSE)
@@ -1353,7 +1516,7 @@ sframe_plot_regression_diagnostics <- function(result, palette = c("web", "print
   qq <- ggplot2::ggplot(qq_df, ggplot2::aes(x = .data$theoretical, y = .data$sample)) +
     ggplot2::geom_abline(colour = brand$muted, linetype = "dashed") +
     ggplot2::geom_point(colour = brand$teal, alpha = 0.75, size = 2) +
-    ggplot2::labs(title = "Normal Q-Q", x = "Theoretical quantiles",
+    ggplot2::labs(title = "Normal Q-Q", subtitle = subtitle, x = "Theoretical quantiles",
                  y = "Standardised residuals") +
     theme_surveyframe(palette = palette)
 
@@ -1362,7 +1525,7 @@ sframe_plot_regression_diagnostics <- function(result, palette = c("web", "print
     ggplot2::geom_point(colour = brand$teal, alpha = 0.75, size = 2) +
     ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
                          colour = brand$ink, linewidth = 0.6) +
-    ggplot2::labs(title = "Scale-location", x = "Fitted values",
+    ggplot2::labs(title = "Scale-location", subtitle = subtitle, x = "Fitted values",
                  y = expression(sqrt("|Standardised residuals|"))) +
     theme_surveyframe(palette = palette)
 
@@ -1370,34 +1533,37 @@ sframe_plot_regression_diagnostics <- function(result, palette = c("web", "print
     ggplot2::geom_hline(yintercept = 0, colour = brand$muted, linetype = "dashed") +
     ggplot2::geom_point(ggplot2::aes(size = .data$cooksd), colour = brand$teal, alpha = 0.75) +
     ggplot2::scale_size_continuous(range = c(1, 5), guide = "none") +
-    ggplot2::labs(title = "Residuals vs leverage", x = "Leverage",
+    ggplot2::labs(title = "Residuals vs leverage", subtitle = subtitle, x = "Leverage",
                  y = "Standardised residuals") +
     theme_surveyframe(palette = palette)
 
-  list(residuals_fitted = residuals_fitted, qq = qq,
-       scale_location = scale_location, leverage = leverage)
+  # Fitted to the export width like every plan chart.
+  lapply(list(residuals_fitted = residuals_fitted, qq = qq,
+              scale_location = scale_location, leverage = leverage), sframe_fit_plot)
 }
 
 #' Scree plot from an EFA readiness report
 #'
-#' Plots the parallel-analysis eigenvalues from [efa_report()] (both the
+#' Plots the parallel-analysis eigenvalues from [sframe_efa_readiness_results()] (both the
 #' observed factor-analysis eigenvalues and the simulated comparison line),
 #' with the suggested factor count marked.
 #'
-#' @param x An `sframe_efa_report` object from [efa_report()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param x An `sframe_efa_report` object from [sframe_efa_readiness_results()].
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [efa_report()]
+#' @seealso [sframe_efa_readiness_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE) &&
 #'     requireNamespace("psych", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   er <- efa_report(demo$responses, demo$instrument)
+#'   demo <- sframe_demo("factor_structure")
+#'   er <- sframe_efa_readiness_results(demo$responses, demo$instrument)
 #'   sframe_plot_efa_scree(er)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_efa_scree <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot an EFA scree plot.")
   palette <- match.arg(palette)
@@ -1428,24 +1594,28 @@ sframe_plot_efa_scree <- function(x, palette = c("web", "print")) {
 
 #' Loadings heatmap from a fitted EFA solution
 #'
-#' @param x An `sframe_efa_solution` object from [efa_solution()].
+#' Draws each item's loading on each factor as a tile, so the item groups
+#' behind each factor stand out.
+#'
+#' @param x An `sframe_efa_solution` object from [sframe_efa_solution()].
 #' @param palette One of `"web"` (diverging red/teal gradient) or `"print"`
-#'   (white-to-black gradient by magnitude, with sign conveyed by the
-#'   printed label rather than colour, so it stays legible in monochrome). See
-#'   `sframe_brand()`.
+#'   (white-to-black gradient by magnitude, with the sign shown by the
+#'   printed label, so it stays legible in monochrome). See
+#'   [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [efa_solution()]
+#' @seealso [sframe_efa_solution()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE) &&
 #'     requireNamespace("psych", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   fit <- efa_solution(demo$responses, demo$instrument,
-#'                        scales = "service_quality", nfactors = 1)
+#'   demo <- sframe_demo("factor_structure")
+#'   fit <- sframe_efa_solution(demo$responses, demo$instrument,
+#'                        scales = c("organisation", "content"), nfactors = 2)
 #'   sframe_plot_efa_loadings(fit)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_efa_loadings <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot an EFA loadings heatmap.")
   palette <- match.arg(palette)
@@ -1470,7 +1640,7 @@ sframe_plot_efa_loadings <- function(x, palette = c("web", "print")) {
     ggplot2::geom_text(ggplot2::aes(label = sprintf("%.2f", .data$loading),
                                     colour = .data$label_colour), size = 3) +
     ggplot2::scale_colour_identity() +
-    ggplot2::labs(title = "EFA loadings", x = "Factor", y = NULL, fill = "Loading") +
+    ggplot2::labs(title = "EFA loadings", x = "Factor", y = "Item", fill = "Loading") +
     ggplot2::scale_y_discrete(labels = .sframe_title_case_names) +
     theme_surveyframe(palette = palette)
   if (palette == "web") {
@@ -1487,20 +1657,25 @@ sframe_plot_efa_loadings <- function(x, palette = c("web", "print")) {
 
 #' Reliability plot: alpha and omega by scale
 #'
-#' @param x An `sframe_reliability_report` object from [reliability_report()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' Draws Cronbach's alpha and McDonald's omega for each scale side by side,
+#' against the usual .70 threshold.
+#'
+#' @param x An `sframe_reliability_report` object from [sframe_reliability_results()].
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [reliability_report()]
+#' @seealso [sframe_reliability_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE) &&
 #'     requireNamespace("psych", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   rr <- reliability_report(demo$responses, demo$instrument, omega = FALSE)
+#'   demo <- sframe_demo("likert_scale")
+#'   rr <- sframe_reliability_results(demo$responses, demo$instrument, omega = FALSE)
 #'   sframe_plot_reliability(rr)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_reliability <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a reliability report.")
   palette <- match.arg(palette)
@@ -1536,15 +1711,15 @@ sframe_plot_reliability <- function(x, palette = c("web", "print")) {
                       colour = brand$ink, linewidth = 0.3) +
     ggplot2::scale_fill_manual(values = c(Alpha = brand$fill_duo[1], Omega = brand$fill_duo[2])) +
     ggplot2::labs(title = "Reliability by scale", subtitle = subtitle,
-                 x = NULL, y = NULL, fill = NULL) +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+                 x = "Scale", y = "Coefficient", fill = NULL) +
+    theme_surveyframe(palette = palette) + sframe_wrapped_x()
 }
 
 #' Mosaic plot for a two-way categorical result
 #'
 #' Base-graphics mosaic plot (via [graphics::mosaicplot()]), matching the
 #' existing base-graphics precedent in this file
-#' ([sframe_draw_likert_diverging()]) so it renders without ggplot2. An
+#' (`sframe_draw_likert_diverging()`) so it renders without ggplot2. An
 #' alternative view of the same crosstab data
 #' `sframe_plot_crosstab()` renders as a grouped bar. Use whichever reads
 #' better for the table's shape (mosaic scales better to unbalanced group
@@ -1552,18 +1727,19 @@ sframe_plot_reliability <- function(x, palette = c("web", "print")) {
 #'
 #' @param result A `crosstab`/`chi_square` result list with a contingency
 #'   `table`.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return Invisibly `NULL`, called for its plotting side effect on the
 #'   current graphics device.
-#' @export
+#' @noRd
 #' @keywords internal
 #' @seealso `sframe_plot_crosstab()`
 #' @examples
-#' instr <- sf_instrument("Crosstab demo", components = list(
-#'   sf_item("arm", "Arm", type = "text"),
-#'   sf_item("outcome", "Outcome", type = "text")
+#' instr <- sframe_instrument("Crosstab demo", components = list(
+#'   sframe_item("arm", "Arm", type = "text"),
+#'   sframe_item("outcome", "Outcome", type = "text")
 #' ))
-#' sf_plan(instr) <- list(list(
+#' sframe_plan(instr) <- list(list(
 #'   id = "RQ1", research_question = "Does the outcome differ by arm?",
 #'   family = "categorical", method = "chi_square",
 #'   roles = list(row = "arm", column = "outcome")
@@ -1575,9 +1751,10 @@ sframe_plot_reliability <- function(x, palette = c("web", "print")) {
 #' )
 #' res <- run_analysis_plan(responses, instr)
 #' sframe_draw_mosaic(res$RQ1)
+#' @family SurveyStudio helpers
 sframe_draw_mosaic <- function(result, palette = c("web", "print")) {
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0) return(invisible(NULL))
   brand <- sframe_brand(palette)
   mat <- as.matrix(tbl)
@@ -1591,29 +1768,32 @@ sframe_draw_mosaic <- function(result, palette = c("web", "print")) {
 
 #' Correlation matrix heatmap
 #'
-#' Computes and plots a full pairwise correlation matrix, independent of
-#' [run_analysis_plan()]'s pairwise `correlation_pearson`/`_spearman`/
-#' `_kendall` runners (which plot one variable pair at a time via
-#' `sframe_plot_correlation()`). Useful directly, and as the visual
-#' companion to [validity_report()]'s discriminant-validity checks.
+#' Computes and plots a full pairwise correlation matrix of the chosen
+#' columns. A correlation analysis of [run_analysis_plan()] charts 1 pair of
+#' variables, and this chart shows every pair at once. It is also the visual
+#' companion to the discriminant-validity checks of
+#' [sframe_validity_results()].
 #'
 #' @param data A data frame of survey responses.
 #' @param vars Character vector of column names to correlate.
-#' @param method One of `"pearson"`, `"spearman"`, `"kendall"`.
+#' @param method One of `"pearson"` (the default), `"spearman"` or
+#'   `"kendall"`.
 #' @param palette One of `"web"` (diverging red/teal gradient) or `"print"`
 #'   (white-to-black gradient by magnitude, signed label). See
-#'   `sframe_brand()`.
+#'   [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [validity_report()]
+#' @seealso [sframe_validity_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
+#'   demo <- sframe_demo("correlation_regression")
 #'   sframe_plot_correlation_matrix(demo$responses,
-#'                                  c("sq_1", "sq_2", "sq_3", "sat_1", "sat_2"))
+#'                                  c("sessions_attended", "networking_minutes",
+#'                                    "overall_value", "age"))
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_correlation_matrix <- function(data, vars, method = "pearson",
                                            palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a correlation matrix heatmap.")
@@ -1634,8 +1814,8 @@ sframe_plot_correlation_matrix <- function(data, vars, method = "pearson",
     ggplot2::scale_colour_identity() +
     ggplot2::labs(title = sprintf("%s correlation matrix",
                                   tools::toTitleCase(method)),
-                 x = NULL, y = NULL, fill = "r") +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
+                 x = "Variable", y = "Variable", fill = "r") +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
     ggplot2::scale_y_discrete(labels = .sframe_title_case_names) +
     theme_surveyframe(palette = palette)
   if (palette == "web") {
@@ -1649,19 +1829,23 @@ sframe_plot_correlation_matrix <- function(data, vars, method = "pearson",
 
 #' Quality report plot: straight-lining flag rate by scale
 #'
-#' @param x An `sframe_quality_report` object from [quality_report()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' Draws the share of respondents flagged for straight-lining in each scale.
+#'
+#' @param x An `sframe_quality_report` object from [sframe_quality_results()].
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [quality_report()]
+#' @seealso [sframe_quality_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   demo <- sframe_demo("likert_scale")
-#'   qr <- quality_report(demo$responses, demo$instrument)
+#'   qr <- sframe_quality_results(demo$responses, demo$instrument)
 #'   sframe_plot_quality(qr)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_quality <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a quality report.")
   palette <- match.arg(palette)
@@ -1679,7 +1863,7 @@ sframe_plot_quality <- function(x, palette = c("web", "print")) {
   # items) produced an empty frame and a silently missing chart. The NULL is
   # kept, because there is genuinely nothing to draw, but it now carries the
   # reason so the caller can say which case it is instead of guessing.
-  if (nrow(df) == 0) return(NULL)
+  if (is.null(df) || nrow(df) == 0) return(NULL)
   # Web keeps the deliberate red "flagged" warning colour; print swaps to
   # the light neutral fill (a large solid red-analogue area would be just
   # as ink-heavy as black, and the point here is the bar height, not colour).
@@ -1687,10 +1871,10 @@ sframe_plot_quality <- function(x, palette = c("web", "print")) {
   ggplot2::ggplot(df, ggplot2::aes(x = stats::reorder(.data$scale, -.data$flag_rate),
                                    y = .data$flag_rate)) +
     ggplot2::geom_col(fill = bar_fill, colour = brand$ink, linewidth = 0.3, width = 0.65) +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
     ggplot2::scale_y_continuous(labels = scales_percent_fallback) +
-    ggplot2::labs(title = "Straight-lining flag rate by scale", x = NULL, y = "Flag rate") +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    ggplot2::labs(title = "Straight-lining flag rate by scale", x = "Scale", y = "Flag rate") +
+    theme_surveyframe(palette = palette) + sframe_wrapped_x(scale = FALSE)
 }
 
 # Minimal percent-label formatter so the quality plot does not need the
@@ -1724,11 +1908,15 @@ plot.sframe_efa_solution <- function(x, ..., palette = c("web", "print")) {
 
 #' Validity report plot: composite reliability and AVE by construct
 #'
-#' @param x An `sframe_validity_report` object from [validity_report()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' Draws composite reliability and average variance extracted for each
+#' construct, against their usual thresholds of .70 and .50.
+#'
+#' @param x An `sframe_validity_report` object from [sframe_validity_results()].
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object.
 #' @export
-#' @seealso [validity_report()]
+#' @seealso [sframe_validity_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -1736,10 +1924,11 @@ plot.sframe_efa_solution <- function(x, ..., palette = c("web", "print")) {
 #'     sq  = c(sq_1 = 0.80, sq_2 = 0.75, sq_3 = 0.78),
 #'     sat = c(sat_1 = 0.85, sat_2 = 0.82)
 #'   )
-#'   vr <- validity_report(loadings)
+#'   vr <- sframe_validity_results(loadings)
 #'   sframe_plot_validity(vr)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_validity <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a validity report.")
   palette <- match.arg(palette)
@@ -1762,9 +1951,9 @@ sframe_plot_validity <- function(x, palette = c("web", "print")) {
     ggplot2::scale_fill_manual(values = c(CR = brand$fill_duo[1], AVE = brand$fill_duo[2])) +
     ggplot2::labs(title = "Construct validity",
                   subtitle = "Dashed line: 0.70 CR threshold. Dotted line: 0.50 AVE threshold.",
-                  x = NULL, y = NULL, fill = NULL) +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+                  x = "Scale", y = "Value", fill = NULL) +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
+    theme_surveyframe(palette = palette) + sframe_wrapped_x(scale = FALSE)
 }
 
 #' @export
@@ -1774,28 +1963,32 @@ plot.sframe_validity_report <- function(x, ..., palette = c("web", "print")) {
 
 #' Missing-data report plot: missingness rate by item
 #'
+#' Draws the share of missing answers for each item, highest first.
+#'
 #' @param x An `sframe_missing_data_report` object from
-#'   [missing_data_report()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#'   [sframe_missing_data_results()].
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object. When no item has missing values, this is a
-#'   short "no missing responses" message rather than an empty bar chart.
+#'   short "no missing responses" message.
 #' @export
-#' @seealso [missing_data_report()]
+#' @seealso [sframe_missing_data_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   mr <- missing_data_report(demo$responses, demo$instrument)
+#'   demo <- sframe_demo("first_survey")
+#'   mr <- sframe_missing_data_results(demo$responses, demo$instrument)
 #'   sframe_plot_missingness(mr)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_missingness <- function(x, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a missing-data report.")
   palette <- match.arg(palette)
   stopifnot(inherits(x, "sframe_missing_data_report"))
   brand <- sframe_brand(palette)
   df <- x$item_missing
-  df <- df[!is.na(df$missing_pct) & df$missing_pct > 0, , drop = FALSE]
+  df <- df[!is.na(df$missing_prop) & df$missing_prop > 0, , drop = FALSE]
   if (nrow(df) == 0) {
     # An empty bar chart with no bars reads as a rendering failure, not a
     # result, so a completely clean dataset gets its own reassuring chart
@@ -1815,13 +2008,13 @@ sframe_plot_missingness <- function(x, palette = c("web", "print")) {
     )
   }
   bar_fill <- if (palette == "web") brand$teal else brand$fill
-  ggplot2::ggplot(df, ggplot2::aes(x = stats::reorder(.data$variable, -.data$missing_pct),
-                                   y = .data$missing_pct)) +
+  ggplot2::ggplot(df, ggplot2::aes(x = stats::reorder(.data$variable, -.data$missing_prop),
+                                   y = .data$missing_prop)) +
     ggplot2::geom_col(fill = bar_fill, colour = brand$ink, linewidth = 0.3, width = 0.65) +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
     ggplot2::scale_y_continuous(labels = scales_percent_fallback) +
-    ggplot2::labs(title = "Missing responses by item", x = NULL, y = "Missing") +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    ggplot2::labs(title = "Missing responses by item", x = "Item", y = "Missing") +
+    theme_surveyframe(palette = palette) + sframe_wrapped_x(scale = FALSE)
 }
 
 #' @export
@@ -1839,11 +2032,12 @@ plot.sframe_missing_data_report <- function(x, ..., palette = c("web", "print"))
 #'
 #' @param x An `sframe_analysis_results` object from [run_analysis_plan()].
 #' @param ... Ignored.
-#' @param which A research-question number or a plan block id selecting one
+#' @param which A research-question number or a research question id selecting one
 #'   chart, or NULL for all.
 #' @return A ggplot2 object when `which` is supplied, otherwise an invisible
-#'   named list of ggplot2 objects keyed by plan block id.
+#'   named list of ggplot2 objects keyed by research question id.
 #' @export
+#' @family Chart functions
 plot.sframe_analysis_results <- function(x, ..., which = NULL) {
   plots <- list()
   for (i in seq_along(x)) {
@@ -1862,7 +2056,7 @@ plot.sframe_analysis_results <- function(x, ..., which = NULL) {
   if (!is.null(which)) {
     if (is.numeric(which)) {
       if (length(which) != 1 || which < 1 || which > length(x)) {
-        rlang::abort("`which` must select one research question by number or block id.",
+        rlang::abort("`which` must select one research question by number or id.",
                      class = "sframe_error")
       }
       r <- x[[which]]
@@ -1874,7 +2068,7 @@ plot.sframe_analysis_results <- function(x, ..., which = NULL) {
     }
     key <- as.character(which)[[1]]
     if (is.null(plots[[key]])) {
-      rlang::abort(sprintf("No chart is attached for block id '%s'.", key),
+      rlang::abort(sprintf("No chart is attached for the research question '%s'.", key),
                    class = "sframe_error")
     }
     return(plots[[key]])
@@ -1885,33 +2079,34 @@ plot.sframe_analysis_results <- function(x, ..., which = NULL) {
 
 #' Plot an item response distribution
 #'
-#' Draws how one item was answered, as the dashboard and SurveyStudio panels
-#' show it. It returns `NULL` where it has nothing to draw, so a caller can
+#' Draws how one item was answered, as SurveyStudio's Explore screen shows
+#' it. It returns `NULL` where it has nothing to draw, so a caller can
 #' fall back to its own chart.
 #'
-#' Shared by `launch_dashboard()` (`inst/shiny/dashboard/app.R`) and the
-#' SurveyStudio dashboard tab (`inst/shiny/app.R`), which otherwise
-#' duplicated this base-graphics chart. Callers fall back to their own base
-#' graphics when this returns `NULL` (ggplot2 not installed, unsupported
-#' item type, or no data), so the dashboard keeps working without ggplot2.
+#' Used by the SurveyStudio Explore screen (`inst/shiny/app.R`). Callers
+#' fall back to their own base graphics when this returns `NULL` (ggplot2 not
+#' installed, unsupported item type or no data), so the screen keeps working
+#' without ggplot2.
 #'
 #' @param item A list with at least `type` and `label` (an sframe item).
 #' @param col_data The response column for this item.
 #' @param choice_set A list with `values` and `labels` (an sframe choice
 #'   set), or `NULL` if the item has none.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if this item type/data is unsupported.
 #' @keywords internal
-#' @export
+#' @noRd
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   item <- Filter(function(i) i$id == "sat_1", demo$instrument$items)[[1]]
+#'   demo <- sframe_demo("likert_scale")
+#'   item <- Filter(function(i) i$id == "org_1", demo$instrument$items)[[1]]
 #'   cs   <- Filter(function(c) c$id == item$choice_set, demo$instrument$choices)[[1]]
-#'   sframe_plot_item_chart(item, demo$responses$sat_1, cs)
+#'   sframe_plot_item_chart(item, demo$responses$org_1, cs)
 #' }
 #' }
+#' @family SurveyStudio helpers
 sframe_plot_item_chart <- function(item, col_data, choice_set = NULL,
                                    palette = c("web", "print")) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) return(NULL)
@@ -1927,43 +2122,70 @@ sframe_plot_item_chart <- function(item, col_data, choice_set = NULL,
     }
     if (!sum(freq)) return(NULL)
     df <- data.frame(label = names(freq), freq = as.numeric(freq))
-    df$label <- factor(df$label, levels = df$label)
-    ggplot2::ggplot(df, ggplot2::aes(x = .data$label, y = .data$freq)) +
+    # Many categories or long labels read as horizontal bars, the first
+    # category at the top.
+    flip <- sframe_bars_flip(df$label)
+    df$label <- factor(df$label, levels = if (flip) rev(df$label) else df$label)
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$label, y = .data$freq)) +
       ggplot2::geom_col(fill = brand$fill, colour = brand$ink, linewidth = 0.3, width = 0.72) +
-      ggplot2::labs(x = NULL, y = "Frequency") +
-      theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+      ggplot2::labs(x = sframe_axis_name(item), y = "Frequency") +
+      theme_surveyframe(palette = palette)
+    if (flip) {
+      p + ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(x, 32)) +
+        ggplot2::coord_flip()
+    } else {
+      p + sframe_wrapped_x()
+    }
   } else if (t %in% c("numeric", "slider", "rating")) {
     num <- suppressWarnings(as.numeric(col_data)); num <- num[!is.na(num)]
     if (!length(num)) return(NULL)
+    # Sturges' rule, hist()'s default, so 40 ages make about 7 bars, not 30
+    # with gaps between them; never more bars than distinct values.
+    bins <- min(30, length(unique(num)), max(5, grDevices::nclass.Sturges(num)))
     ggplot2::ggplot(data.frame(x = num), ggplot2::aes(x = .data$x)) +
       ggplot2::geom_histogram(fill = brand$fill, colour = brand$ink, linewidth = 0.3,
-                              bins = min(30, max(5, length(unique(num))))) +
-      ggplot2::labs(x = item$label %||% "", y = "Count") +
+                              bins = bins) +
+      ggplot2::labs(x = sframe_axis_name(item), y = "Count") +
       theme_surveyframe(palette = palette)
   } else {
     NULL
   }
 }
 
+# The variable's name for an axis title: the item id in words ("age" reads
+# "Age", "sessions_attended" "Sessions attended"), as a paper names a
+# variable; the question belongs in the figure title. An id that is a code,
+# such as q3 or item12, says nothing, so the question is used, wrapped.
+sframe_axis_name <- function(item) {
+  id <- as.character(item$id %||% "")[1]
+  if (is.na(id) || !nzchar(id) || grepl("^[A-Za-z]{0,6}[_.]?[0-9]+[A-Za-z]?$", id)) {
+    return(sframe_wrap_label(as.character(item$label %||% id), 60))
+  }
+  words <- gsub("[_.]+", " ", id)
+  paste0(toupper(substring(words, 1, 1)), substring(words, 2))
+}
+
 #' Scale score distribution chart, ggplot2 equivalent of the dashboard panel
 #'
-#' Same sharing rationale as [sframe_plot_item_chart()].
+#' Same sharing rationale as `sframe_plot_item_chart()`.
 #'
 #' @param scores Numeric vector of scale scores (already averaged/summed).
 #' @param label Character. Scale label, used as the x-axis title.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if ggplot2 is unavailable or `scores`
 #'   is empty.
 #' @keywords internal
-#' @export
+#' @noRd
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
+#'   demo <- sframe_demo("likert_scale")
 #'   scored <- score_scales(demo$responses, demo$instrument)
-#'   sframe_plot_scale_chart(scored$satisfaction, "Satisfaction")
+#'   sframe_plot_scale_chart(scored$organisation, "Organisation")
 #' }
 #' }
+#' @family SurveyStudio helpers
 sframe_plot_scale_chart <- function(scores, label, palette = c("web", "print")) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) return(NULL)
   palette <- match.arg(palette)
@@ -1983,33 +2205,37 @@ sframe_plot_scale_chart <- function(scores, label, palette = c("web", "print")) 
 
 #' Distribution shape by variable, standardised
 #'
-#' One violin per variable in a [descriptives_report()] table, built from
-#' the underlying response data rather than from the summary skewness and
-#' kurtosis numbers, so the reader sees the actual shape (asymmetry,
-#' multimodality, tails) instead of reading it off a bar height. Each
-#' variable is standardised (z-scored) before plotting so variables on
-#' different original scales (a 5-point Likert item next to a 0-100 slider)
-#' share one comparable y-axis. Standardising is a linear transform and does
-#' not change skewness. Each violin's subtitle-free panel keeps the
-#' variable's skewness value in its axis label. Grouped `descriptives_report()`
+#' One violin per variable in an [sframe_descriptives_results()] table, built from
+#' the underlying response data, so the reader sees the shape that the
+#' skewness and kurtosis numbers summarise: asymmetry, multimodality and
+#' tails. When the variables sit on different original scales (a 5-point
+#' Likert item next to a 0-100 slider), each is standardised (z-scored) so
+#' they share one comparable y-axis. A single variable, or several on the same
+#' scale, is plotted in its own units. Standardising is a linear transform and
+#' does not change skewness. Each variable's axis label gives its skewness.
+#' Grouped `sframe_descriptives_results()`
 #' output (one row per variable per `split_by` group) is faceted by group.
 #'
-#' @param x An `sframe_descriptives_report` object from [descriptives_report()].
-#' @param data The same data.frame passed to [descriptives_report()]. Required:
-#'   `x` only carries the summary table, not the raw values the violins need.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param x An `sframe_descriptives_report` object from [sframe_descriptives_results()].
+#' @param data The same data.frame passed to [sframe_descriptives_results()].
+#'   Required, because the violins need the raw values and `x` carries the
+#'   summary table.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if none of the report's variables have
 #'   enough data to draw.
 #' @export
-#' @seealso [descriptives_report()]
+#' @seealso [sframe_descriptives_results()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   dr <- descriptives_report(demo$responses, variables = c("sat_1", "sat_2"))
+#'   demo <- sframe_demo("likert_scale")
+#'   dr <- sframe_descriptives_results(demo$responses,
+#'                                     variables = c("org_1", "org_2", "org_3", "org_4"))
 #'   sframe_plot_descriptives(dr, demo$responses)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_descriptives <- function(x, data, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot distribution shape by variable.")
   palette <- match.arg(palette)
@@ -2018,7 +2244,7 @@ sframe_plot_descriptives <- function(x, data, palette = c("web", "print")) {
   if (!is.data.frame(tbl) || nrow(tbl) == 0) return(NULL)
   if (!is.data.frame(data)) {
     rlang::abort(
-      "sframe_plot_descriptives() needs `data` (the data.frame passed to descriptives_report()) to draw the distribution shape.",
+      "sframe_plot_descriptives() needs `data` (the data.frame passed to sframe_descriptives_results()) to draw the distribution shape.",
       class = "sframe_error"
     )
   }
@@ -2039,12 +2265,20 @@ sframe_plot_descriptives <- function(x, data, palette = c("web", "print")) {
     if (length(vals) < 2 || stats::sd(vals) == 0) return(NULL)
     data.frame(
       variable = var, group = tbl$group[i],
-      value = as.numeric(scale(vals)),
+      value = vals,
       stringsAsFactors = FALSE
     )
   })
   long <- do.call(rbind, Filter(Negate(is.null), rows))
   if (is.null(long) || nrow(long) == 0) return(NULL)
+  # Standardise only when the variables sit on different scales, so they
+  # can share 1 axis. A single variable, or several on 1 scale (Likert items
+  # coded 1 to 5), keeps its own units.
+  standardised <- sframe_descriptives_needs_z(long)
+  if (standardised) {
+    long$value <- stats::ave(long$value, long$variable, long$group,
+                             FUN = function(v) as.numeric(scale(v)))
+  }
   long$variable <- factor(long$variable, levels = unique(tbl$variable))
 
   # One skewness label per variable (per group, when grouped), placed above
@@ -2064,12 +2298,13 @@ sframe_plot_descriptives <- function(x, data, palette = c("web", "print")) {
     ggplot2::geom_text(data = skew_tbl,
                        ggplot2::aes(x = .data$variable, y = .data$value, label = .data$label),
                        vjust = -0.6, size = 3, colour = brand$muted, inherit.aes = FALSE) +
-    ggplot2::labs(title = "Distribution shape by variable (standardised)",
+    ggplot2::labs(title = if (standardised) "Distribution shape by variable (standardised)"
+                          else "Distribution shape by variable",
                  subtitle = "Skewness shown above each violin",
-                 x = NULL, y = "Standardised value") +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
+                 x = "Variable", y = if (standardised) "Standardised value" else "Value") +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
-    theme_surveyframe(palette = palette) + sframe_theme_angled_x()
+    theme_surveyframe(palette = palette) + sframe_wrapped_x(scale = FALSE)
   if (has_groups && length(unique(long$group)) > 1) {
     p <- p + ggplot2::facet_wrap(~group)
   }
@@ -2083,30 +2318,30 @@ plot.sframe_descriptives_report <- function(x, data, ..., palette = c("web", "pr
 
 #' Group-comparison boxplot
 #'
-#' Boxplot with jittered points, shared across every runner whose result
-#' carries `vars = c(group_column, outcome_column)`: `t_test_ind`,
-#' `mann_whitney`, `kruskal_wallis`, and `anova_one`. One function instead of
-#' four, since the underlying comparison (an outcome split by a grouping
-#' factor) and the data shape needed to plot it are identical across all
-#' four tests, and only the inferential statistic differs.
+#' Boxplot with jittered points for a `t_test_ind`, `mann_whitney`,
+#' `kruskal_wallis` or `anova_one` research question, whose result carries
+#' `vars = c(group_column, outcome_column)`. The 4 tests compare the same
+#' thing, an outcome split by a grouping factor, so 1 chart serves them all.
 #'
-#' @param result A result list from one of the four runners above, with
+#' @param result A result list from one of the 4 methods above, with
 #'   `vars = c(group_column, outcome_column)`.
 #' @param data The response data frame the result was computed from.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` if the columns are missing, fewer
-#'   than two groups remain after removing missing values, or ggplot2 is
+#'   than 2 groups remain after removing missing values, or ggplot2 is
 #'   unavailable.
 #' @export
 #' @seealso [run_analysis_plan()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
+#'   demo <- sframe_demo("two_group")
 #'   res <- run_analysis_plan(demo$responses, demo$instrument)
-#'   sframe_plot_group_comparison(res$rq_visit_bi, demo$responses)
+#'   sframe_plot_group_comparison(res$RQ1, demo$responses)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_group_comparison <- function(result, data, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a group comparison.")
   palette <- match.arg(palette)
@@ -2119,6 +2354,7 @@ sframe_plot_group_comparison <- function(result, data, palette = c("web", "print
   )
   df <- df[!is.na(df$group) & !is.na(df$outcome), , drop = FALSE]
   if (nrow(df) < 2 || length(unique(df$group)) < 2) return(NULL)
+  df$group <- droplevels(.sframe_plot_value_labels(group_col, df$group))
   brand <- sframe_brand(palette)
   ggplot2::ggplot(df, ggplot2::aes(x = .data$group, y = .data$outcome,
                                    fill = .data$group)) +
@@ -2135,15 +2371,99 @@ sframe_plot_group_comparison <- function(result, data, palette = c("web", "print
                                guide = "none") +
     ggplot2::labs(title = sprintf("%s by %s", .sframe_title_case_names(outcome_col),
                                   .sframe_title_case_names(group_col)),
-                 subtitle = result$apa %||% NULL,
+                 subtitle = sframe_apa_plain(result$apa),
                  x = .sframe_title_case_names(group_col),
-                 y = .sframe_title_case_names(outcome_col)) +
+                 y = sframe_wrap_label(.sframe_title_case_names(outcome_col), 36)) +
+    theme_surveyframe(palette = palette)
+}
+
+#' Two-way ANOVA interaction plot
+#'
+#' The mean of the outcome in each cell of a two-factor design, drawn as one
+#' line per level of the second factor across the levels of the first, with
+#' 95% confidence intervals. Lines that run apart or cross show an
+#' interaction, and parallel lines show none. Each line has its own colour,
+#' line type and point shape, so the levels stay apart in greyscale, and the
+#' legend names the second factor and its levels by their labels.
+#'
+#' @param result An `anova_two` result from [run_analysis_plan()], with
+#'   `vars = c(factor1, factor2, outcome)`.
+#' @param data The response data frame the result was computed from.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
+#' @return A ggplot2 object, or `NULL` if fewer than 2 cells have answers.
+#'   The plotted means and intervals equal those in `result$cell_means`.
+#' @export
+#' @seealso [run_analysis_plan()]
+#' @examples
+#' \donttest{
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   demo <- sframe_demo("multi_group")
+#'   res <- run_analysis_plan(demo$responses, demo$instrument)
+#'   two_way <- Filter(function(r) identical(r$test, "anova_two"), res)[[1]]
+#'   sframe_plot_interaction(two_way, demo$responses)
+#' }
+#' }
+#' @family Chart functions
+sframe_plot_interaction <- function(result, data, palette = c("web", "print")) {
+  rlang::check_installed("ggplot2", reason = "to plot a two-way interaction.")
+  palette <- match.arg(palette)
+  vars <- result$vars
+  if (length(vars) < 3 || !all(vars[1:3] %in% colnames(data))) return(NULL)
+  f1 <- vars[1]; f2 <- vars[2]; outcome <- vars[3]
+  # The stored cell means, in the declared order the run used, so the chart
+  # plots what the result holds. A result without them is recomputed.
+  cells <- result$cell_means
+  if (!is.data.frame(cells) || !all(c(f1, f2) %in% names(cells))) {
+    cells <- sframe_cell_means(data[, vars, drop = FALSE], f1, f2, outcome)
+  }
+  cells <- cells[cells$n > 0, , drop = FALSE]
+  if (nrow(cells) < 2) return(NULL)
+  n_used <- sum(cells$n)
+  x_lab <- .sframe_title_case_names(f1)
+  g_lab <- .sframe_title_case_names(f2)
+  y_lab <- .sframe_title_case_names(outcome)
+  df <- data.frame(mean = cells$mean, ci_low = cells$ci_low, ci_high = cells$ci_high)
+  # Labels in the cells' own order, which is the declared order.
+  in_order <- function(col) {
+    shown <- as.character(.sframe_plot_value_labels(col, cells[[col]]))
+    factor(shown, levels = unique(shown))
+  }
+  df$x <- in_order(f1)
+  df$line <- in_order(f2)
+  k <- nlevels(df$line)
+  dodge <- ggplot2::position_dodge(width = 0.25)
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$x, y = .data$mean, group = .data$line,
+                                   colour = .data$line, linetype = .data$line,
+                                   shape = .data$line)) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$ci_low, ymax = .data$ci_high),
+                           width = 0.12, linewidth = 0.4, linetype = "solid",
+                           position = dodge, na.rm = TRUE) +
+    ggplot2::geom_line(linewidth = 0.7, position = dodge) +
+    ggplot2::geom_point(size = 2.6, position = dodge) +
+    ggplot2::scale_colour_manual(values = sframe_series_colours(k, palette), name = g_lab) +
+    ggplot2::scale_linetype_manual(values = rep(c("solid", "dashed", "dotted", "dotdash",
+                                                  "longdash", "twodash"), length.out = k),
+                                   name = g_lab) +
+    ggplot2::scale_shape_manual(values = rep(c(16, 17, 15, 18, 1, 2), length.out = k),
+                                name = g_lab) +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(x)) +
+    ggplot2::labs(
+      title = sprintf("%s by %s and %s", y_lab, x_lab, g_lab),
+      # No subtitle: the result sentence reports 3 effects, too long for a
+      # chart's width, and every report prints it beside the chart. Its
+      # Greek symbols also stopped R's pdf() device under R CMD check.
+      x = x_lab, y = sframe_wrap_label(y_lab),
+      caption = sprintf(paste(
+        "Points are cell means and error bars are 95%% confidence intervals.",
+        "%d respondents with all 3 answers, as the test used."), n_used)
+    ) +
     theme_surveyframe(palette = palette)
 }
 
 #' Paired-comparison slope plot
 #'
-#' One line per respondent connecting their two paired values, shared by
+#' One line per respondent connecting their 2 paired values, shared by
 #' `t_test_pair` and `wilcoxon_pair` (both carry `vars = c(x_column,
 #' y_column)` on the same respondents). The standard visual for a paired
 #' design: it shows the direction and consistency of individual change,
@@ -2152,19 +2472,21 @@ sframe_plot_group_comparison <- function(result, data, palette = c("web", "print
 #' @param result A result list from `t_test_pair`/`wilcoxon_pair`, with
 #'   `vars = c(x_column, y_column)`.
 #' @param data The response data frame the result was computed from.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
-#' @return A ggplot2 object, or `NULL` if fewer than two complete pairs
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
+#' @return A ggplot2 object, or `NULL` if fewer than 2 complete pairs
 #'   remain, or ggplot2 is unavailable.
 #' @export
 #' @seealso [run_analysis_plan()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
+#'   demo <- sframe_demo("paired")
 #'   res <- run_analysis_plan(demo$responses, demo$instrument)
-#'   sframe_plot_paired_comparison(res$rq_ttest_pair, demo$responses)
+#'   sframe_plot_paired_comparison(res$RQ1, demo$responses)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_paired_comparison <- function(result, data, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot a paired comparison.")
   palette <- match.arg(palette)
@@ -2188,7 +2510,7 @@ sframe_plot_paired_comparison <- function(result, data, palette = c("web", "prin
     ggplot2::geom_point(ggplot2::aes(colour = .data$condition), size = 2) +
     ggplot2::scale_colour_manual(values = sframe_series_colours(2, palette), guide = "none") +
     ggplot2::labs(title = sprintf("%s vs %s (paired)", labels[1], labels[2]),
-                 subtitle = result$apa %||% NULL, x = NULL, y = "Value") +
+                 subtitle = sframe_apa_plain(result$apa), x = "Condition", y = "Value") +
     theme_surveyframe(palette = palette)
 }
 
@@ -2239,10 +2561,10 @@ sframe_plot_repeated_measures <- function(result, data, palette = c("web", "prin
     )
   }
   p +
-    ggplot2::scale_x_discrete(labels = .sframe_title_case_names) +
+    ggplot2::scale_x_discrete(labels = function(x) sframe_wrap_label(.sframe_title_case_names(x))) +
     ggplot2::labs(
-      title = "Ratings across conditions", subtitle = result$apa %||% NULL,
-      x = NULL, y = if (use_median) "Median" else "Mean (\u00B1 SE)",
+      title = "Ratings across conditions", subtitle = sframe_apa_plain(result$apa),
+      x = "Condition", y = if (use_median) "Median" else "Mean (\u00B1 SE)",
       caption = sprintf(
         "%d respondents with a complete set of measures, as the test used.",
         n_complete)
@@ -2280,9 +2602,9 @@ sframe_plot_partial_correlation <- function(result, data, palette = c("web", "pr
     ggplot2::labs(
       title = sprintf("Partial relationship between %s and %s",
                       .sframe_title_case_names(x_col), .sframe_title_case_names(y_col)),
-      subtitle = result$apa %||% NULL,
+      subtitle = sframe_apa_plain(result$apa),
       x = sprintf("%s (residualised)", .sframe_title_case_names(x_col)),
-      y = sprintf("%s (residualised)", .sframe_title_case_names(y_col))
+      y = sframe_wrap_label(sprintf("%s (residualised)", .sframe_title_case_names(y_col)), 36)
     ) +
     theme_surveyframe(palette = palette)
 }
@@ -2320,7 +2642,7 @@ sframe_plot_logistic_coefficients <- function(result, palette = c("web", "print"
     ggplot2::scale_y_discrete(labels = .sframe_title_case_names) +
     ggplot2::labs(
       title = "Odds ratios with 95% confidence intervals",
-      subtitle = result$apa %||% NULL, x = "Odds ratio", y = NULL
+      subtitle = sframe_apa_plain(result$apa), x = "Odds ratio (95% CI)", y = "Predictor"
     ) +
     theme_surveyframe(palette = palette)
 }
@@ -2401,9 +2723,9 @@ sframe_plot_moderation <- function(result, data, palette = c("web", "print")) {
       title = sprintf("%s moderates the effect of %s on %s",
                       .sframe_title_case_names(moderator), .sframe_title_case_names(predictor),
                       .sframe_title_case_names(outcome)),
-      subtitle = result$apa %||% NULL,
+      subtitle = sframe_apa_plain(result$apa),
       caption = caption,
-      x = .sframe_title_case_names(predictor), y = .sframe_title_case_names(outcome),
+      x = .sframe_title_case_names(predictor), y = sframe_wrap_label(.sframe_title_case_names(outcome), 36),
       colour = .sframe_title_case_names(moderator)
     ) +
     theme_surveyframe(palette = palette)
@@ -2433,19 +2755,19 @@ sframe_plot_mediation <- function(result, palette = c("web", "print")) {
       orientation = "y", width = 0.15, colour = brand$ink, na.rm = TRUE
     ) +
     ggplot2::labs(
-      title = "Direct, indirect, and total effects", subtitle = result$apa %||% NULL,
-      x = "Estimate", y = NULL
+      title = "Direct, indirect, and total effects", subtitle = sframe_apa_plain(result$apa),
+      x = "Estimate (95% CI)", y = "Effect"
     ) +
     theme_surveyframe(palette = palette)
 }
 
-# Item-rest correlation by scale, from item_report()'s per-scale
+# Item-rest correlation by scale, from sframe_item_results()'s per-scale
 # diagnostics: the standard way to spot a weak or miskeyed item (commonly
 # flagged below 0.30) at a glance, across every scale at once.
 sframe_plot_item_diagnostics <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot item-rest correlations.")
   palette <- match.arg(palette)
-  ir <- result$report_obj
+  ir <- sframe_runtime(result, "report")
   if (is.null(ir)) return(NULL)
   tbl <- sframe_item_diagnostics_table(ir)
   if (is.null(tbl) || !"item_rest_r" %in% colnames(tbl)) return(NULL)
@@ -2459,56 +2781,81 @@ sframe_plot_item_diagnostics <- function(result, palette = c("web", "print")) {
     ggplot2::labs(
       title = "Item-rest correlation by scale",
       subtitle = "Dashed line: commonly used 0.30 acceptability guideline",
-      x = "Item-rest correlation", y = NULL, fill = "Scale"
+      x = "Item-rest correlation", y = "Item", fill = "Scale"
     ) +
     theme_surveyframe(palette = palette)
 }
 
-#' Raw-variable distribution panels: histogram, boxplot, and Q-Q
+#' Raw-variable distribution panels: histogram, boxplot and Q-Q
 #'
-#' Unlike [sframe_plot_descriptives()], which summarises skewness and
-#' kurtosis *across* the variables in a [descriptives_report()] table, this
-#' operates on one variable's raw values directly (the report table only
-#' stores summary statistics, not the underlying vector), matching the
-#' pattern [sframe_plot_correlation_matrix()] already uses for
-#' report-independent, data-driven plots.
+#' Draws a histogram, a boxplot and a normal Q-Q plot of one variable's raw
+#' values. [sframe_plot_descriptives()] compares the shape of several
+#' variables from a descriptives report, and this looks at one variable in
+#' detail, from the response data itself.
 #'
 #' @param data A data frame of survey responses.
 #' @param variable Character. Column name of the variable to plot.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
-#' @return A named list of three ggplot2 objects (`histogram`, `boxplot`,
-#'   `qq`), or `NULL` if fewer than two complete values remain.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
+#' @param instrument Optional `sframe` instrument. When given, the titles and
+#'   axes name the variable by its question label (a matrix row reads as its
+#'   question and its row), an answer coded on a choice set is marked with its
+#'   choice labels on the value axis, and a value outside the declared codes
+#'   or limits is treated as missing, as in every analysis. Without it the
+#'   column name is tidied into a title.
+#' @return A named list of 3 ggplot2 objects (`histogram`, `boxplot`,
+#'   `qq`), or `NULL` if fewer than 2 complete values remain.
 #' @export
-#' @seealso [descriptives_report()], [sframe_plot_descriptives()]
+#' @seealso [sframe_descriptives_results()], [sframe_plot_descriptives()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   demo <- sframe_demo_data()
-#'   panels <- sframe_plot_variable_distribution(demo$responses, "sat_1")
+#'   demo <- sframe_demo("two_group")
+#'   panels <- sframe_plot_variable_distribution(demo$responses, "sessions_attended")
 #'   panels$histogram
 #' }
 #' }
-sframe_plot_variable_distribution <- function(data, variable, palette = c("web", "print")) {
+#' @family Chart functions
+sframe_plot_variable_distribution <- function(data, variable, palette = c("web", "print"),
+                                              instrument = NULL) {
   rlang::check_installed("ggplot2", reason = "to plot a variable's distribution.")
   palette <- match.arg(palette)
   if (!variable %in% colnames(data)) return(NULL)
-  x <- suppressWarnings(as.numeric(data[[variable]]))
+  raw <- data[[variable]]
+  if (inherits(instrument, "sframe")) raw <- sframe_clean_column(raw, variable, instrument)
+  x <- suppressWarnings(as.numeric(raw))
   x <- x[!is.na(x)]
   if (length(x) < 2) return(NULL)
   brand <- sframe_brand(palette)
-  var_label <- .sframe_title_case_names(variable)
+  # The question label, read through the instrument when there is one, so a
+  # matrix row titles as its question and row and not as session__Lectures.
+  lookup <- sframe_label_lookup(instrument)
+  var_label <- if (variable %in% names(lookup)) unname(lookup[[variable]]) else
+    .sframe_title_case_names(variable)
+  # Codes on a numeric choice set are marked with their labels.
+  value_labels <- sframe_item_value_labels(instrument, variable)
+  coded <- length(value_labels) > 0 && sframe_codes_are_numbers(names(value_labels))
+  value_scale <- function(axis) {
+    if (!coded) return(NULL)
+    codes <- suppressWarnings(as.numeric(names(value_labels)))
+    keep <- !is.na(codes)
+    fun <- if (identical(axis, "x")) ggplot2::scale_x_continuous else ggplot2::scale_y_continuous
+    fun(breaks = codes[keep], labels = unname(value_labels[keep]))
+  }
 
   histogram <- ggplot2::ggplot(data.frame(x = x), ggplot2::aes(x = .data$x)) +
     ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)),
                             fill = brand$fill, colour = brand$ink, linewidth = 0.3,
                             bins = min(30, max(5, length(unique(x))))) +
     ggplot2::geom_density(colour = brand$ink, linewidth = 0.7) +
+    value_scale("x") +
     ggplot2::labs(title = paste("Distribution of", var_label), x = var_label, y = "Density") +
     theme_surveyframe(palette = palette)
 
   boxplot <- ggplot2::ggplot(data.frame(x = x), ggplot2::aes(x = "", y = .data$x)) +
     ggplot2::geom_boxplot(fill = brand$fill, colour = brand$ink, linewidth = 0.35,
                           width = 0.35, alpha = 0.85, outlier.colour = brand$accent) +
+    value_scale("y") +
     ggplot2::labs(title = paste("Boxplot of", var_label), x = NULL, y = var_label) +
     theme_surveyframe(palette = palette)
 
@@ -2537,19 +2884,20 @@ sframe_plot_variable_distribution <- function(data, variable, palette = c("web",
 
 #' Topic-model top-terms plot: faceted bars, one facet per topic
 #'
-#' Serves both [sframe_run_topic_model_lda()] and [sframe_run_stm_topics()]
-#' results with no dispatch on `result$test`: both runners emit a `$table`
-#' with the same `topic`/`term`/`beta` columns (LDA's beta from
+#' Draws the top terms of each topic from a `topic_model_lda` or
+#' `stm_topics` research question of [run_analysis_plan()]. Both methods give a `$table`
+#' with the same `topic`, `term` and `beta` columns (LDA's beta from
 #' `tidytext::tidy()`, STM's from its fitted word-topic distribution), so
-#' this function reads that shared shape directly.
+#' the plot reads either one the same way.
 #'
 #' @param result A `topic_model_lda` or `stm_topics` result list from
 #'   [run_analysis_plan()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no usable
 #'   table.
 #' @export
-#' @seealso [sframe_run_topic_model_lda()], [sframe_run_stm_topics()]
+#' @seealso [run_analysis_plan()], [sframe_extract_quotes()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE) &&
@@ -2560,10 +2908,11 @@ sframe_plot_variable_distribution <- function(data, variable, palette = c("web",
 #'   sframe_plot_topics(res$RQ10)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_topics <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot topic terms.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 ||
       !all(c("topic", "term", "beta") %in% names(tbl))) {
     return(NULL)
@@ -2587,7 +2936,7 @@ sframe_plot_topics <- function(result, palette = c("web", "print")) {
   # path). Ascending within each topic, largest last: coord_flip() draws
   # the last level at the top.
   plot_tbl$term_facet <- paste(plot_tbl$term, plot_tbl$topic, sep = "\r")
-  plot_tbl <- plot_tbl[order(plot_tbl$topic, plot_tbl$beta), ]
+  plot_tbl <- plot_tbl[order(plot_tbl$topic, plot_tbl$beta, -seq_len(nrow(plot_tbl))), ]
   plot_tbl$term_facet <- factor(plot_tbl$term_facet, levels = unique(plot_tbl$term_facet))
 
   p <- ggplot2::ggplot(plot_tbl, ggplot2::aes(x = .data$term_facet, y = .data$beta)) +
@@ -2595,8 +2944,8 @@ sframe_plot_topics <- function(result, palette = c("web", "print")) {
     ggplot2::coord_flip() +
     ggplot2::scale_x_discrete(labels = function(x) sub("\r.*$", "", x)) +
     ggplot2::facet_wrap(~ topic, scales = "free_y") +
-    ggplot2::labs(title = paste("Top terms per topic for", result$variable %||% ""),
-                  x = NULL, y = "Term probability") +
+    ggplot2::labs(title = paste("Top terms per topic for", result$variable_label %||% result$variable %||% ""),
+                  x = "Term", y = "Term probability") +
     theme_surveyframe(palette = palette)
   p
 }
@@ -2606,36 +2955,32 @@ sframe_plot_topics <- function(result, palette = c("web", "print")) {
 # network plot, plus a 9th "Other" grey bucket for a 9th-or-later cluster.
 # Deliberately NOT sframe_series_colours()/sframe_series_fill_colours():
 # those interpolate a colour ramp past their fixed 5-colour set, which is
-# exactly the "hue-cycling" the dataviz skill says not to do for a
-# categorical channel. Per the dataviz skill's colour-formula guidance,
-# more series than the fixed hue count should fold into an explicit "Other"
+# exactly the "hue-cycling" to avoid for a categorical channel. More
+# series than the fixed hue count should fold into an explicit "Other"
 # bucket rather than generate a new, unvalidated hue.
 #
-# The `web` 8 hues are the dataviz skill's own documented default
-# categorical palette (references/palette.md, light-mode column), already
-# validated there: all 8 pass the *adjacent*-pair CVD/contrast gates used
+# The `web` 8 hues are a validated default categorical palette (light-mode
+# column): all 8 pass the *adjacent*-pair CVD/contrast gates used
 # for bar/stack/line charts. This network plot draws points, an *all-pairs*
 # form (any two nodes can sit side by side), where the same reference
 # documents that no ordering of the full eight clears the all-pairs floor
 # past the first three slots; a true all-pairs-safe cap would be 3, not 8.
-# The brief for this method id fixes the boundary at 8 explicitly, so that
-# is what is implemented and tested here; the shortfall past slot 3 is
+# The boundary is fixed at 8, which is what is implemented and tested here; the shortfall past slot 3 is
 # mitigated, not eliminated, by three secondary encodings already in the
 # plot (point size = term frequency, edges = topology, and the legend/table
-# = text) rather than colour alone carrying cluster identity. Flagged for
-# the lead rather than silently narrowed to 3.
+# = text) rather than colour alone carrying cluster identity.
 .sframe_cluster_palette <- function(n_clusters, palette = c("web", "print")) {
   palette <- match.arg(palette)
   hues <- if (palette == "web") {
     c("#2a78d6", "#eb6834", "#1baf7a", "#eda100",
       "#e87ba4", "#008300", "#4a3aa7", "#e34948")
   } else {
-    # Print: an 8-step black-to-light grey ramp, consistent with
-    # sframe_brand("print")'s existing achromatic convention for series.
-    c("#141414", "#333333", "#4d4d4d", "#666666",
-      "#808080", "#999999", "#b3b3b3", "#cccccc")
+    # Print: an 8-step grey ramp spaced evenly in relative luminance
+    # (about 0.07 apart), so clusters stay apart when printed in greyscale.
+    c("#141414", "#4b4b4b", "#696969", "#7e7e7e",
+      "#909090", "#a0a0a0", "#adadad", "#bababa")
   }
-  other <- if (palette == "web") "#8a8a86" else "#a6a6a6"
+  other <- if (palette == "web") "#8a8a86" else "#c5c5c5"
   n_clusters <- max(1L, as.integer(n_clusters))
   if (n_clusters <= length(hues)) {
     out <- hues[seq_len(n_clusters)]
@@ -2654,17 +2999,17 @@ sframe_plot_topics <- function(result, palette = c("web", "print")) {
 #' line segments underneath, nodes as points sized by term frequency and
 #' coloured by Louvain cluster, with term labels on the larger points only.
 #' Labelling every point on a dense network risks overlap chaos, so only
-#' the top 15 nodes by frequency are labelled; the full term list stays
-#' available in `result$table`.
+#' the top 15 nodes by frequency are labelled, and the full term list stays
+#' available in `result[["table"]]`.
 #'
 #' Clusters beyond the first 8 (ranked largest first) are folded into a
-#' single "Other" bucket rather than cycling or interpolating a new hue,
-#' per the dataviz skill's categorical-colour guidance; see
-#' `.sframe_cluster_palette()`.
+#' single "Other" group with 1 colour, so every colour on the chart stays
+#' distinct.
 #'
 #' @param result A `co_occurrence_network` result list from
 #'   [run_analysis_plan()], carrying `table` and `edges`.
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no table.
 #' @export
 #' @seealso [run_analysis_plan()]
@@ -2677,10 +3022,11 @@ sframe_plot_topics <- function(result, palette = c("web", "print")) {
 #'   sframe_plot_cooccurrence_network(res$RQ6)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot the co-occurrence network.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 || !all(c("term", "x", "y", "cluster") %in% names(tbl))) {
     return(NULL)
   }
@@ -2739,7 +3085,7 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
 
   # Label only the top 15 nodes by frequency: a legible plot without labels
   # on every node beats an unreadable one with them, and the full term list
-  # is already in result$table for anyone who wants it.
+  # is already in result[["table"]] for anyone who wants it.
   label_tbl <- utils::head(tbl[order(-tbl$frequency), , drop = FALSE], 15)
   p <- p + ggplot2::geom_text(
     data = label_tbl,
@@ -2748,7 +3094,7 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
   )
 
   p +
-    ggplot2::labs(title = paste("Term co-occurrence network for", result$variable %||% ""),
+    ggplot2::labs(title = paste("Term co-occurrence network for", result$variable_label %||% result$variable %||% ""),
                   x = NULL, y = NULL) +
     theme_surveyframe(palette = palette) +
     ggplot2::theme(
@@ -2768,8 +3114,8 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
 # tidytext comparison cloud (bookdown.org/jdholster1/idsr/text-analysis.html
 # section 8.4: count(word, sentiment) %>% acast() %>% comparison.cloud()),
 # without adding the wordcloud/reshape2 dependency that reference code
-# uses — consistent with todo_text_analysis.md's "no wordcloud/ggwordcloud package"
-# rule for the plain term-frequency cloud.
+# uses, as the plain term-frequency cloud does without the wordcloud and
+# ggwordcloud packages.
 .sframe_sentiment_cloud_layout <- function(word_sentiment, max_per_side = 25) {
   neg <- utils::head(word_sentiment[word_sentiment$sentiment == "negative", , drop = FALSE], max_per_side)
   pos <- utils::head(word_sentiment[word_sentiment$sentiment == "positive", , drop = FALSE], max_per_side)
@@ -2794,12 +3140,10 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
 #' Sentiment plot: diverging bar, or a positive/negative comparison cloud
 #'
 #' A ggplot2 diverging bar for a `tidy_sentiment` result by default:
-#' positive counts extend one direction, negative counts the other, so bar
-#' position (not colour alone) carries the primary polarity signal, the
-#' same convention [sframe_draw_likert_diverging()] uses for Likert
-#' agreement (dark ramp toward the pole) rebuilt here in ggplot2 rather
-#' than called directly, since that helper is base-graphics and
-#' Likert-scale-specific. Facets by group when `result$table` carries a
+#' positive counts extend one direction and negative counts the other, so bar
+#' position carries the polarity and the chart reads without colour. Likert
+#' charts follow the same convention, with a darker shade toward each pole.
+#' Facets by group when `result[["table"]]` carries a
 #' `group` column, mirroring [sframe_plot_term_frequency()]'s grouped
 #' branch.
 #'
@@ -2807,16 +3151,17 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
 #' matching [sframe_plot_term_frequency()]'s own word-cloud toggle),
 #' draws a comparison cloud instead: negative-sentiment words above the
 #' centre line, positive-sentiment words below it, each word sized by how
-#' often it occurred, using the internal `tidy_sentiment` runner's
-#' `$word_sentiment` word-by-sentiment counts. Answers a different
+#' often it occurred, from the word-by-sentiment counts the result holds in
+#' `$word_sentiment`. Answers a different
 #' question from the diverging bar: not "how many responses leaned
 #' positive," but "which *words* drove that."
 #'
 #' @param result A `tidy_sentiment` result list from [run_analysis_plan()].
-#' @param palette One of `"web"` or `"print"`. See `sframe_brand()`.
+#' @param palette One of `"web"` (brand colours) or `"print"` (black, grey and
+#'   white). See [theme_surveyframe()].
 #' @return A ggplot2 object, or `NULL` when the result carries no table.
 #' @export
-#' @seealso [run_analysis_plan()], [sframe_draw_likert_diverging()]
+#' @seealso [run_analysis_plan()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("ggplot2", quietly = TRUE) &&
@@ -2826,20 +3171,24 @@ sframe_plot_cooccurrence_network <- function(result, palette = c("web", "print")
 #'   sframe_plot_sentiment(res$RQ7)
 #' }
 #' }
+#' @family Chart functions
 sframe_plot_sentiment <- function(result, palette = c("web", "print")) {
   rlang::check_installed("ggplot2", reason = "to plot sentiment.")
   palette <- match.arg(palette)
-  tbl <- result$table
+  tbl <- result[["table"]]
   if (!is.data.frame(tbl) || nrow(tbl) == 0 || !"sentiment" %in% names(tbl)) return(NULL)
   brand <- sframe_brand(palette)
   grouped <- "group" %in% names(tbl)
+  # Print: the 2 poles a dark and a light grey, which the accent and teal
+  # are not once printed in greyscale.
+  poles <- if (palette == "print") brand$fill_duo else c(brand$accent, brand$teal)
 
   if (isTRUE(result$options$wordcloud)) {
     ws <- result$word_sentiment
     if (!is.data.frame(ws) || nrow(ws) == 0) return(NULL)
     cloud_tbl <- .sframe_sentiment_cloud_layout(ws)
     if (is.null(cloud_tbl)) return(NULL)
-    fill_map <- stats::setNames(c(brand$accent, brand$teal), c("negative", "positive"))
+    fill_map <- stats::setNames(poles, c("negative", "positive"))
     # Tight coordinate limits from the actual placed extents (each word's
     # anchor point +/- its own measured half-width/half-height), the same
     # fix sframe_plot_term_frequency()'s single cloud needed: without it,
@@ -2881,7 +3230,7 @@ sframe_plot_sentiment <- function(result, palette = c("web", "print")) {
         ggplot2::scale_colour_manual(values = fill_map, guide = "none") +
         ggplot2::scale_alpha_continuous(range = c(0.5, 1), guide = "none") +
         ggplot2::coord_fixed(xlim = xlim, ylim = ylim, expand = TRUE) +
-        ggplot2::labs(title = paste("Sentiment terms for", result$variable %||% "")) +
+        ggplot2::labs(title = paste("Sentiment terms for", result$variable_label %||% result$variable %||% "")) +
         ggplot2::theme_void() +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", hjust = 0.5))
     )
@@ -2897,7 +3246,7 @@ sframe_plot_sentiment <- function(result, palette = c("web", "print")) {
   # secondary cue.
   bar_tbl$signed_n <- ifelse(bar_tbl$sentiment == "negative", -bar_tbl$n, bar_tbl$n)
   bar_tbl$sentiment <- factor(bar_tbl$sentiment, levels = c("negative", "positive"))
-  fill_map <- stats::setNames(c(brand$accent, brand$teal), c("negative", "positive"))
+  fill_map <- stats::setNames(poles, c("negative", "positive"))
 
   p <- ggplot2::ggplot(bar_tbl, ggplot2::aes(x = if (grouped) .data$group else "", y = .data$signed_n,
                                              fill = .data$sentiment)) +
@@ -2906,10 +3255,149 @@ sframe_plot_sentiment <- function(result, palette = c("web", "print")) {
     ggplot2::coord_flip() +
     ggplot2::scale_fill_manual(values = fill_map, name = NULL) +
     ggplot2::labs(
-      title = paste("Sentiment for", result$variable %||% ""),
-      x = NULL, y = "Response count (negative | positive)"
+      title = paste("Sentiment for", result$variable_label %||% result$variable %||% ""),
+      x = if (grouped) "Group" else "Responses", y = "Response count (negative | positive)"
     ) +
     theme_surveyframe(palette = palette)
   if (grouped) p <- p + ggplot2::facet_wrap(~ group, scales = "free_y")
   p
+}
+
+
+# --- Regression charts ----------------
+
+# Standardised estimates with their confidence intervals, 1 row per
+# predictor, beside the observed-against-fitted chart of a linear regression
+# with 2 predictors or more. Every variable is put on z scores and the model
+# fitted again, so the estimates share 1 scale.
+sframe_plot_coefficients <- function(result, data, palette = c("web", "print")) {
+  rlang::check_installed("ggplot2", reason = "to plot regression coefficients.")
+  palette <- match.arg(palette)
+  vars <- result$vars
+  if (length(vars) < 3 || !all(vars %in% colnames(data))) return(NULL)
+  outcome <- vars[length(vars)]
+  predictors <- vars[-length(vars)]
+  num <- as.data.frame(lapply(data[vars], function(v) suppressWarnings(as.numeric(v))))
+  num <- num[stats::complete.cases(num), , drop = FALSE]
+  if (nrow(num) < length(vars) + 2) return(NULL)
+  z <- as.data.frame(lapply(num, function(v) {
+    s <- stats::sd(v)
+    if (!is.finite(s) || s == 0) return(rep(NA_real_, length(v)))
+    (v - mean(v)) / s
+  }))
+  if (anyNA(z)) return(NULL)
+  fit <- stats::lm(stats::reformulate(sprintf("`%s`", predictors), sprintf("`%s`", outcome)), data = z)
+  est <- stats::coef(fit)[-1]
+  ci <- stats::confint(fit)[-1, , drop = FALSE]
+  df <- data.frame(term = factor(predictors, levels = rev(predictors)),
+                   estimate = unname(est), lo = ci[, 1], hi = ci[, 2])
+  brand <- sframe_brand(palette)
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$estimate, y = .data$term)) +
+    ggplot2::geom_vline(xintercept = 0, colour = brand$grid, linewidth = 0.6) +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi),
+                            width = 0.2, orientation = "y", colour = brand$ink, linewidth = 0.6) +
+    ggplot2::geom_point(colour = brand$teal, size = 3) +
+    ggplot2::labs(x = "Standardised estimate (95% CI)", y = "Predictor") +
+    theme_surveyframe()
+}
+
+# Puts the instrument's labels on a chart's variable ids: the term axis of a
+# coefficient chart and the nodes of a path diagram. Long labels wrap.
+sframe_relabel_terms <- function(p, labels) {
+  if (!inherits(p, "ggplot") || !length(labels)) return(p)
+  map <- function(x) {
+    x <- as.character(x)
+    hit <- x %in% names(labels)
+    x[hit] <- sframe_wrap_text(unname(labels[x[hit]]), 30)
+    x
+  }
+  if (is.data.frame(p$data) && "term" %in% names(p$data)) {
+    lv <- levels(factor(p$data$term))
+    p$data$term <- factor(map(p$data$term), levels = unique(map(lv)))
+  }
+  for (k in seq_along(p$layers)) {
+    d <- p$layers[[k]]$data
+    if (is.data.frame(d) && "label" %in% names(d)) p$layers[[k]]$data$label <- map(d$label)
+  }
+  p
+}
+
+# A multinomial logistic regression: 1 panel per outcome category, the odds
+# ratio of each predictor against the reference category, with its interval
+# on a log scale.
+sframe_plot_multinomial <- function(result, palette = c("web", "print")) {
+  rlang::check_installed("ggplot2", reason = "to plot a multinomial model.")
+  palette <- match.arg(palette)
+  co <- result$coefficients
+  se <- result$std_errors
+  if (!is.matrix(co) || !is.matrix(se) || !identical(dim(co), dim(se))) return(NULL)
+  keep <- colnames(co) != "(Intercept)"
+  if (!any(keep)) return(NULL)
+  level <- result$conf_level %||% 0.95
+  q <- stats::qnorm(1 - (1 - level) / 2)
+  rows <- lapply(rownames(co), function(k) {
+    b <- co[k, keep]
+    s <- se[k, keep]
+    data.frame(category = k, term = colnames(co)[keep], or = exp(b),
+               lo = exp(b - q * s), hi = exp(b + q * s), stringsAsFactors = FALSE)
+  })
+  df <- do.call(rbind, rows)
+  df$category <- factor(df$category, levels = rownames(co))
+  brand <- sframe_brand(palette)
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$or, y = .data$term)) +
+    ggplot2::geom_vline(xintercept = 1, colour = brand$grid, linewidth = 0.6) +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$lo, xmax = .data$hi),
+                            width = 0.2, orientation = "y", colour = brand$ink, linewidth = 0.6) +
+    ggplot2::geom_point(colour = brand$teal, size = 3) +
+    ggplot2::scale_x_log10() +
+    ggplot2::facet_wrap(~ category, ncol = 1) +
+    ggplot2::labs(x = sprintf("Odds ratio against %s, with its %d%% confidence interval (log scale)",
+                              result$reference %||% "the reference category", round(level * 100)),
+                  y = "Predictor") +
+    theme_surveyframe()
+}
+
+# A mediation's path diagram: the predictor, the mediator and the outcome
+# with a, b, the direct effect c-prime and, in brackets, the total effect c.
+sframe_plot_mediation_path <- function(result, palette = c("web", "print")) {
+  rlang::check_installed("ggplot2", reason = "to draw a path diagram.")
+  palette <- match.arg(palette)
+  ro <- result$roles %||% list()
+  pick <- function(keys) as.character(unlist(ro[intersect(keys, names(ro))]))[1]
+  v <- c(pick(c("predictor", "x")), pick("mediator"), pick(c("outcome", "y")))
+  if (anyNA(v) || is.null(result$a_path) || is.null(result$b_path)) return(NULL)
+  fmt <- function(x) formatC(as.numeric(x), format = "f", digits = 2)
+  nodes <- data.frame(x = c(0, 1, 2), y = c(0, 1, 0), label = v[1:3])
+  edges <- data.frame(x = c(0.12, 1.12, 0.25), y = c(0.12, 0.88, 0),
+                      xend = c(0.88, 1.88, 1.75), yend = c(0.88, 0.12, 0))
+  labs_df <- data.frame(
+    x = c(0.38, 1.62, 1), y = c(0.58, 0.58, -0.24),
+    label = c(paste0("a = ", fmt(result$a_path)), paste0("b = ", fmt(result$b_path)),
+              paste0("c\u2032 = ", fmt(result$direct), "  (c = ", fmt(result$total), ")")))
+  brand <- sframe_brand(palette)
+  ggplot2::ggplot() +
+    ggplot2::geom_segment(data = edges, ggplot2::aes(x = .data$x, y = .data$y,
+                                                     xend = .data$xend, yend = .data$yend),
+                          arrow = grid::arrow(length = grid::unit(0.18, "inches"), type = "closed"),
+                          colour = brand$ink, linewidth = 0.6) +
+    ggplot2::geom_label(data = nodes, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
+                        fill = "white", colour = brand$ink, label.padding = grid::unit(0.4, "lines")) +
+    ggplot2::geom_text(data = labs_df, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label),
+                       colour = brand$teal, size = 3.6) +
+    ggplot2::coord_cartesian(xlim = c(-0.9, 2.9), ylim = c(-0.3, 1.25)) +
+    ggplot2::theme_void()
+}
+
+# TRUE when the variables in a long violin table sit on different scales:
+# more than 1 variable, and their observed ranges differ by more than a
+# factor of 2 or barely overlap.
+sframe_descriptives_needs_z <- function(long) {
+  vars <- unique(as.character(long$variable))
+  if (length(vars) < 2) return(FALSE)
+  lo <- tapply(long$value, as.character(long$variable), min)
+  hi <- tapply(long$value, as.character(long$variable), max)
+  span <- hi - lo
+  if (any(span <= 0)) return(TRUE)
+  overlap <- min(hi) - max(lo)
+  max(span) / min(span) > 2 || overlap < 0.5 * min(span)
 }
